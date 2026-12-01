@@ -85,7 +85,7 @@ Gradle 9.6.1 là bản vá của nhánh 9.6. AGP 9.3.1 và Gradle Wrapper 9.6.1 
 
 Để chạy smoke test iOS, vào **Actions → iOS Simulator smoke test → Run workflow**. Workflow build và kiểm tra màn Home trên các runtime iOS 26.4 và iOS 27.2. Artifact riêng tư của từng job lưu ảnh màn hình, kết quả OCR, log khởi chạy và crash report khi có. [Workflow iOS Simulator](.github/workflows/ios-smoke.yml)
 
-## Ghi công
+## Nguồn thiết kế và giấy phép
 
 Giao diện chuyển thể từ **Orbit: Your Ultimate Travel Companion!** của Rohan (@patilrohan) theo giấy phép CC BY 4.0. [Thiết kế gốc trên Figma Community](https://www.figma.com/community/file/1448038428005819520/orbit-your-ultimate-travel-companion) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
