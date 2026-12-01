@@ -1,6 +1,6 @@
 # Travel Planner · Orbit
 
-Travel Planner is an offline travel planning app for Android and iOS. Find a destination, choose travel dates, and build a day-by-day itinerary that stays on the device. Both platforms share their UI, navigation, and data layer through Kotlin Multiplatform.
+Travel Planner is an offline travel planning app for Android phones. Find a destination, choose travel dates, and build a day-by-day itinerary that stays on the device.
 
 <p>
   <img src="docs/screenshots/android-home.png" width="270" alt="Travel Planner on Android showing the search bar and destination carousel">
@@ -25,16 +25,13 @@ Travel Planner is an offline travel planning app for Android and iOS. Find a des
 
 ## Beta releases
 
-Releases use Semantic Versioning with a pre-release suffix such as `v0.2.0-beta.2`. Download the signed Android APK or the iOS Simulator ZIP from the private [release page](https://github.com/DragYin/travel-planner/releases).
+Releases use Semantic Versioning with a pre-release suffix such as `v0.2.0-beta.2`. Download the signed Android APK from the private [release page](https://github.com/DragYin/travel-planner/releases).
 
 | Package | Intended use |
 | --- | --- |
 | `TravelPlanner-0.2.0-beta.2-Android.apk` | Signed Android beta for devices and emulators. It uses `com.example.travelplanner.beta` and can be installed alongside the debug app. |
-| `TravelPlanner-0.2.0-beta.2-iOS-Simulator.zip` | Release build for iPhone Simulator on Apple silicon. The ZIP contains `TravelPlanner.app`. A physical iPhone requires a build signed through Xcode. |
 
 For an Android release build, supply `TRAVEL_PLANNER_BETA_KEYSTORE`, `TRAVEL_PLANNER_BETA_STORE_PASSWORD`, `TRAVEL_PLANNER_BETA_KEY_ALIAS`, and `TRAVEL_PLANNER_BETA_KEY_PASSWORD` outside the repository, then run `:androidApp:assembleRelease`. Use the same beta signing key for future APK updates.
-
-To package the iOS simulator build, select **Release** and the **standard** device profile when dispatching the iOS smoke workflow. The iOS 26.4 job uploads the ZIP after the launch check succeeds. iOS uses the numeric marketing version `0.2.0` and build number `3` for this beta.
 
 ## Run the app
 
@@ -57,22 +54,7 @@ Build a debug APK from PowerShell on Windows.
 .\gradlew.bat :androidApp:assembleDebug
 ```
 
-On macOS or Linux, run `./gradlew :androidApp:assembleDebug`. The APK is written to `androidApp/build/outputs/apk/debug/androidApp-debug.apk`. Install it on a connected device with Android SDK Platform-Tools.
-
-### iOS
-
-1. Use a Mac with Apple silicon, JDK 21, Xcode, and iOS Simulator. JetBrains lists Xcode 26.4 for Kotlin 2.4.21. [Kotlin Multiplatform compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html)
-2. Open `iosApp/iosApp.xcodeproj`, select the **TravelPlanner** scheme and an iPhone simulator, then choose **Run**.
-3. Xcode runs Gradle to build and embed the `ComposeApp` framework. To run on a physical iPhone, select your development team in **Signing & Capabilities** and use a bundle identifier that the team can sign.
-
-Build for the simulator from a macOS terminal.
-
-```sh
-export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
-xcodebuild -project iosApp/iosApp.xcodeproj -scheme TravelPlanner \
-  -configuration Debug -destination 'generic/platform=iOS Simulator' \
-  ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
-```
+From a Bash shell, run `./gradlew :androidApp:assembleDebug`. The APK is written to `androidApp/build/outputs/apk/debug/androidApp-debug.apk`. Install it on a connected device with Android SDK Platform-Tools.
 
 ## Tech stack and configuration
 
@@ -83,8 +65,7 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme TravelPlanner \
 | Navigation | Navigation 3 Multiplatform 1.2.0 |
 | Offline storage | Room 2.8.5, SQLite Bundled 2.6.2, Kotlinx Datetime 0.8.0 |
 | Android integration | AndroidX Activity Compose 1.13.0, `minSdk 26`, `compileSdk 37`, `targetSdk 37` |
-| iOS integration | SwiftUI host, iOS 16 deployment target, `iosArm64` and `iosSimulatorArm64` |
-| iOS CI JDK | Temurin 21 |
+| Build JDK | 21 |
 
 Gradle 9.6.1 is a patch release in the 9.6 series. AGP 9.3.1 and Gradle Wrapper 9.6.1 fall within the compatibility ranges that JetBrains documents for Kotlin 2.4.21. [Gradle release notes](https://docs.gradle.org/9.6.1/release-notes.html) · [Kotlin Multiplatform compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html)
 
@@ -94,18 +75,14 @@ Gradle 9.6.1 is a patch release in the 9.6 series. AGP 9.3.1 and Gradle Wrapper 
 | --- | --- |
 | `composeApp/src/commonMain` | Compose screens, navigation, the sample catalog, Room trip storage, translations, and bundled assets. |
 | `composeApp/schemas` | Exported Room schemas for migration and review. |
-| `composeApp/src/iosMain` | Creates the `ComposeUIViewController` that hosts the Kotlin UI in SwiftUI. |
+| `composeApp/src/androidMain` | Opens the on-device Room database for the Android app. |
 | `androidApp` | Android entry point, platform resources, and APK configuration. |
-| `iosApp` | SwiftUI entry point, Xcode project, and app signing configuration. |
 
 ## Verification
 
 - **Android** passed debug build and lint. Milestone 3 was tested offline on Android 16 and 17, including demo sign-in, companion selections across restarts, the destination guides, and sample weather. The companion list was checked in English and Vietnamese in both themes. An itinerary saved in Milestone 2 reopened after updating, with both activity records intact. A 320 dp screen at 135% text size was used to verify companion selection and activity entry with the keyboard.
 - **Milestone 4** passed Android build and lint, offline discovery and itinerary checks, and layout checks on phone and tablet-sized windows. The Pixel Fold emulator was tested open and closed, with simulated separating folds in both orientations. [Interface review results](docs/milestone-4.md#verification)
 - **Milestone 5** passed Android debug build, lint, and an offline upgrade test on Android 16. Bookmarks and removals survived force-stop and relaunch. The existing trip, activity, appearance, demo profile, and companion choices remained available. [Offline upgrade results](docs/milestone-5.md#verification)
-- **iOS** smoke tests passed for Milestone 4 on iPhone simulators running iOS 26.4 and 27.2. [Milestone 4 CI](https://github.com/DragYin/travel-planner/actions/runs/46590427711)
-
-Run the iOS smoke test from **Actions → iOS Simulator smoke test → Run workflow**. Choose the **standard** profile for the iOS 26.4 and 27.2 iPhone simulators or the **adaptive** profile for iPad and iPhone Duo on runtime 27.2. Each job identifies its simulator and saves screenshot evidence, launch logs, and any available crash reports. If Vision OCR fails, a rendered screenshot and a running app process provide the launch evidence. Check window resizing and fold poses separately in Xcode Device Hub. [iOS Simulator workflow](.github/workflows/ios-smoke.yml) · [Milestone 5 plan](docs/milestone-5.md)
 
 ## Design sources and licenses
 

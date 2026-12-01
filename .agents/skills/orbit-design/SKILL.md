@@ -1,6 +1,6 @@
 ---
 name: orbit-design
-description: Design, implement, or review Travel Planner screens against the original Orbit Figma and approved Refined Extensions. Use for visual changes and new Compose Multiplatform screens in this repository.
+description: Design, implement, or review Travel Planner screens against the original Orbit Figma and approved Refined Extensions. Use for visual changes and new Compose screens on Android phones, including foldables.
 ---
 
 # Orbit design

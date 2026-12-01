@@ -18,14 +18,6 @@ kotlin {
         androidResources.enable = true
     }
 
-    val appleTargets = listOf(iosArm64(), iosSimulatorArm64())
-    appleTargets.forEach { target ->
-        target.binaries.framework {
-            baseName = "ComposeApp"
-            isStatic = true
-        }
-    }
-
     sourceSets {
         commonMain.dependencies {
             implementation("org.jetbrains.compose.runtime:runtime:1.12.2")
@@ -43,8 +35,6 @@ kotlin {
 
 dependencies {
     add("kspAndroid", "androidx.room:room-compiler:$roomVersion")
-    add("kspIosArm64", "androidx.room:room-compiler:$roomVersion")
-    add("kspIosSimulatorArm64", "androidx.room:room-compiler:$roomVersion")
 }
 
 room {
