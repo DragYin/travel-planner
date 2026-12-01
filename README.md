@@ -14,10 +14,12 @@ Travel Planner is an offline travel planning app for Android phones. Find a dest
 
 - Splash screen and destination browsing in carousel and list views.
 - Search destinations by name or region and clear unmatched searches in one tap. The sort sheet offers **Most Viewed**, **Nearby**, and **Latest** using bundled sample data.
-- Explore destinations in the **Overview** and **Details** tabs. Prices, weather, and ratings come from the offline catalog.
+- Explore destinations in the **Overview** and **Details** tabs. Sample prices and ratings come from the bundled catalog.
 - Add or remove bookmarks and revisit them in **Saved places**, with destination photos and locations. The app saves bookmark changes on the device, including when offline.
 - Create a trip from a destination, choose an inclusive date range, and add, edit, or remove timed activities for each day. Save the itinerary and find it again under **Trips**, even after restarting the app offline.
-- Open a destination’s **Travel guide** or **Weather** from its details. Guides use bundled travel tips, and weather screens show labeled examples.
+- Open **For you** from Home and choose **Explore** or **Relax**. Orbit adjusts suggestions on this device using bookmarks and places you mark visited or skip.
+- Open **Visit conditions** in a destination guide or while planning a trip. Compare recommended seasons, estimated crowds, and listed holidays, festivals, and closures for a selected date. [Planning coverage](docs/milestone-6.md)
+- Check current conditions and daily forecasts from **Weather**. Open-Meteo provides weather at the catalog’s destination coordinates, with up to 16 days of forecast data. Forecasts can use a labeled saved copy when offline. [Open-Meteo](https://open-meteo.com/)
 - Open **Profile** from Home to try the demo profile and choose sample travel companions. The app saves those choices on the device.
 - Use the app in English or Vietnamese. It follows the language selected for the app in system settings or the device language when no app-specific language is set.
 - Choose **Follow system**, **Light**, or **Dark** under **Settings → Appearance**. The selection is saved on the device.

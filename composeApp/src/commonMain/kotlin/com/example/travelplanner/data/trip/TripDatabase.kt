@@ -17,6 +17,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.example.travelplanner.data.planning.TravelPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -80,6 +81,12 @@ internal abstract class TripDao {
         val selected = decodePreferenceIds(loadPreference(key))
         val updated = if (id in selected) selected - id else selected + id
         savePreference(AppPreference(key, updated.sorted().joinToString(",")))
+    }
+
+    @Transaction
+    open suspend fun updateTravelPreferences(update: (TravelPreferences) -> TravelPreferences) {
+        val preferences = decodeTravelPreferences(loadPreference(TravelPreferencesKey))
+        savePreference(update(preferences).toAppPreference())
     }
 
     @Transaction

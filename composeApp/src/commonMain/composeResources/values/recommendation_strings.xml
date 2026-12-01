@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recommend_for_you">For you</string>
+    <string name="recommend_travel_style">Travel style</string>
+    <string name="recommend_explore">Explore</string>
+    <string name="recommend_explore_description">Discover new places and activities</string>
+    <string name="recommend_relax">Relax</string>
+    <string name="recommend_relax_description">Take your time in quieter places</string>
+    <string name="recommend_style_choose">How do you like to travel?</string>
+    <string name="recommend_style_active">Travel style · %1$s</string>
+    <string name="recommend_preferences">Travel preferences</string>
+    <string name="recommend_local_learning">Orbit uses your saved places and your visit and skip choices to suggest places. These choices stay on this device.</string>
+    <string name="recommend_reset_preferences">Reset style and feedback</string>
+    <string name="recommend_empty">No suggestions right now. Review your travel preferences to see more places.</string>
+    <string name="recommend_reason_bookmark">In your saved places</string>
+    <string name="recommend_reason_discover">A place to discover</string>
+    <string name="recommend_reason_explore">Matches your Explore style</string>
+    <string name="recommend_reason_relax">Matches your Relax style</string>
+    <string name="recommend_reason_similar_saved">Similar to places you saved</string>
+    <string name="recommend_reason_similar_visited">Similar to places you visited</string>
+    <string name="recommend_mark_visited">Mark as visited</string>
+    <string name="recommend_undo_visited">Undo visit</string>
+    <string name="recommend_skip">Skip suggestion</string>
+    <string name="recommend_restore">Undo skip</string>
+</resources>

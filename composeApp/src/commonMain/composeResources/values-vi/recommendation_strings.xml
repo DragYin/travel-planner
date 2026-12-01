@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recommend_for_you">Gợi ý cho bạn</string>
+    <string name="recommend_travel_style">Phong cách du lịch</string>
+    <string name="recommend_explore">Khám phá</string>
+    <string name="recommend_explore_description">Tìm điểm đến và hoạt động mới</string>
+    <string name="recommend_relax">Thư giãn</string>
+    <string name="recommend_relax_description">Thong thả ở những nơi yên tĩnh</string>
+    <string name="recommend_style_choose">Bạn thích đi du lịch theo cách nào?</string>
+    <string name="recommend_style_active">Phong cách · %1$s</string>
+    <string name="recommend_preferences">Tùy chọn du lịch</string>
+    <string name="recommend_local_learning">Orbit gợi ý dựa trên những nơi bạn lưu, đánh dấu đã ghé hoặc bỏ qua. Các lựa chọn này được lưu trên thiết bị.</string>
+    <string name="recommend_reset_preferences">Đặt lại phong cách và lựa chọn</string>
+    <string name="recommend_empty">Chưa có gợi ý phù hợp. Bạn có thể điều chỉnh tùy chọn du lịch để xem thêm điểm đến.</string>
+    <string name="recommend_reason_bookmark">Nằm trong danh sách đã lưu</string>
+    <string name="recommend_reason_discover">Một nơi đáng khám phá</string>
+    <string name="recommend_reason_explore">Hợp phong cách Khám phá</string>
+    <string name="recommend_reason_relax">Hợp phong cách Thư giãn</string>
+    <string name="recommend_reason_similar_saved">Tương tự những nơi bạn đã lưu</string>
+    <string name="recommend_reason_similar_visited">Tương tự những nơi bạn đã ghé</string>
+    <string name="recommend_mark_visited">Đánh dấu đã ghé</string>
+    <string name="recommend_undo_visited">Bỏ đánh dấu đã ghé</string>
+    <string name="recommend_skip">Bỏ qua gợi ý</string>
+    <string name="recommend_restore">Hiện lại trong gợi ý</string>
+</resources>

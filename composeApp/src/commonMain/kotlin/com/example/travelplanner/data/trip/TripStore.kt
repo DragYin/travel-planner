@@ -1,5 +1,8 @@
 package com.example.travelplanner.data.trip
 
+import com.example.travelplanner.data.planning.PlaceFeedback
+import com.example.travelplanner.data.planning.TravelPreferences
+import com.example.travelplanner.data.planning.TravelStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
@@ -31,6 +34,8 @@ class TripStore internal constructor(private val dao: TripDao) {
     val demoProfileActive: Flow<Boolean> = dao.observePreference(DemoProfileKey).map { it == "true" }
     val selectedCompanions: Flow<Set<String>> = dao.observePreference(SelectedCompanionsKey).map(::decodePreferenceIds)
     val savedPlaceIds: Flow<Set<String>> = dao.observePreference(SavedPlaceIdsKey).map(::decodePreferenceIds)
+    val travelPreferences: Flow<TravelPreferences> =
+        dao.observePreference(TravelPreferencesKey).map(::decodeTravelPreferences)
 
     suspend fun setThemeMode(mode: ThemeMode) {
         dao.savePreference(AppPreference(ThemeModeKey, mode.name))
@@ -48,6 +53,25 @@ class TripStore internal constructor(private val dao: TripDao) {
     suspend fun toggleSavedPlace(id: String) {
         require(id.isNotBlank() && ',' !in id) { "Invalid place ID." }
         dao.togglePreferenceId(SavedPlaceIdsKey, id)
+    }
+
+    suspend fun setTravelStyle(style: TravelStyle) {
+        dao.updateTravelPreferences { it.copy(style = style) }
+    }
+
+    suspend fun setPlaceFeedback(placeId: String, feedback: PlaceFeedback?) {
+        require(placeId.isNotBlank() && placeId.all { it.isLetterOrDigit() || it == '-' || it == '_' }) {
+            "Invalid place ID."
+        }
+        dao.updateTravelPreferences { preferences ->
+            val updated = if (feedback == null) preferences.feedback - placeId
+            else preferences.feedback + (placeId to feedback)
+            preferences.copy(feedback = updated)
+        }
+    }
+
+    suspend fun resetTravelPreferences() {
+        dao.savePreference(TravelPreferences().toAppPreference())
     }
 
     suspend fun loadTrip(id: Long): TripPlan? {
@@ -94,8 +118,32 @@ private const val ThemeModeKey = "theme_mode"
 private const val DemoProfileKey = "demo_profile_active"
 private const val SelectedCompanionsKey = "selected_companions"
 private const val SavedPlaceIdsKey = "saved_place_ids"
+internal const val TravelPreferencesKey = "travel_preferences"
 
 internal fun decodePreferenceIds(value: String?): Set<String> =
     value.orEmpty().split(',').filter { it.isNotBlank() }.toSet()
+
+internal fun decodeTravelPreferences(value: String?): TravelPreferences {
+    val lines = value.orEmpty().lineSequence()
+    val styleName = lines.firstOrNull()
+    val style = TravelStyle.entries.firstOrNull { it.name == styleName }
+    val feedback = lines.drop(1).mapNotNull { line ->
+        val id = line.substringBefore(':', "")
+        val feedbackName = line.substringAfter(':', "")
+        val state = PlaceFeedback.entries.firstOrNull { it.name == feedbackName }
+        if (id.isBlank() || state == null) null else id to state
+    }.toMap()
+    return TravelPreferences(style, feedback)
+}
+
+internal fun TravelPreferences.toAppPreference(): AppPreference =
+    AppPreference(TravelPreferencesKey, buildString {
+        appendLine(style?.name.orEmpty())
+        feedback.entries.sortedBy { it.key }.forEach { (placeId, state) ->
+            append(placeId)
+            append(':')
+            appendLine(state.name)
+        }
+    })
 
 private fun TripEntity.toSummary(): TripSummary = TripSummary(id, placeId, startEpochDay, endEpochDay)

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="planning_data_manali_best_season">April to June is a useful starting window for sightseeing around Manali. For a quieter visit, consider a weekday and check road conditions before heading toward the tunnel.</string>
+    <string name="planning_data_munnar_best_season">November to February is Kerala Tourism’s recommended window for Munnar and other hill stations. Consider a weekday for a quieter visit.</string>
+    <string name="planning_data_republic_day">Republic Day</string>
+    <string name="planning_data_independence_day">Independence Day</string>
+    <string name="planning_data_gandhi_jayanti">Gandhi Jayanti</string>
+    <string name="planning_data_christmas">Christmas Day</string>
+    <string name="planning_data_himachal_statehood">Himachal Pradesh Statehood Day</string>
+    <string name="planning_data_himachal_day">Himachal Day</string>
+    <string name="planning_data_dussehra">Dussehra</string>
+    <string name="planning_data_diwali">Diwali</string>
+    <string name="planning_data_vishu">Vishu</string>
+    <string name="planning_data_holiday_central">Listed holiday in India’s central government calendar. Opening hours vary by venue.</string>
+    <string name="planning_data_holiday_state">Listed holiday in the state calendar. Local hours and traffic may change.</string>
+    <string name="planning_data_rohtang_pass">Rohtang Pass winter access</string>
+    <string name="planning_data_rohtang_pass_season">Snow typically closes the pass road in winter. This advisory applies to Rohtang Pass. Check the district road status separately for the Atal Tunnel route.</string>
+    <string name="planning_data_manali_carnival">Manali Winter Carnival</string>
+    <string name="planning_data_manali_carnival_period">Manali typically holds its winter carnival in January. Check the local schedule for the selected year.</string>
+    <string name="planning_data_kullu_dussehra">Kullu Dussehra festival</string>
+    <string name="planning_data_kullu_dussehra_period">The festival takes place in Kullu around Dussehra. Check the district programme for exact dates and traffic arrangements.</string>
+    <string name="planning_data_eravikulam">Eravikulam National Park access</string>
+    <string name="planning_data_eravikulam_confirmed">The park near Munnar was closed to visitors from 1 February through 31 March 2026 during the Nilgiri tahr calving season.</string>
+    <string name="planning_data_eravikulam_season">Eravikulam National Park near Munnar may close during the Nilgiri tahr calving season. The Forest Department sets the dates each year.</string>
+    <string name="planning_data_onam">Onam holiday period</string>
+    <string name="planning_data_onam_period">Kerala lists 11 to 14 September 2027 for Onam holidays. Local celebration times and opening hours vary.</string>
+    <string name="planning_data_source_india_calendar">India government holiday calendar</string>
+    <string name="planning_data_source_manali">Himachal Tourism · Manali</string>
+    <string name="planning_data_source_himachal_calendar">Himachal Pradesh holiday calendar</string>
+    <string name="planning_data_source_kullu">Kullu district · festivals</string>
+    <string name="planning_data_source_road_status">Lahaul and Spiti district · road status</string>
+    <string name="planning_data_source_kerala_tourism">Kerala Tourism · visitor information</string>
+    <string name="planning_data_source_kerala_calendar">Kerala government holiday calendar</string>
+    <string name="planning_data_source_eravikulam">Kerala Forest Department · park closure order</string>
+</resources>

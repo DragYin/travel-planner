@@ -24,7 +24,6 @@
     <string name="places_overview">Overview</string>
     <string name="places_details">Details</string>
     <string name="places_duration">Duration</string>
-    <string name="places_temperature">Temperature</string>
     <string name="places_rating">Rating</string>
     <string name="places_plan">Enter the plan</string>
     <string name="places_view_other">View other</string>

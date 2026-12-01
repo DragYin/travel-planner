@@ -96,6 +96,7 @@ fun ItineraryScreen(
     isExistingTrip: Boolean,
     isSaving: Boolean,
     onBack: () -> Unit,
+    onVisit: (Long) -> Unit,
     onSave: (List<TripActivity>) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -138,6 +139,9 @@ fun ItineraryScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             state = activityScroll,
         ) {
+            if (!isSaving) {
+                item { VisitConditionsLink(selectedDay) { onVisit(selectedDay) } }
+            }
             if (selectedDayActivities.isEmpty()) {
                 item { EmptyItineraryDay() }
             } else {

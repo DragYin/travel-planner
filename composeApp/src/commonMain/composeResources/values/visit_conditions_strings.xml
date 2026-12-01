@@ -1,0 +1,24 @@
+<resources>
+    <string name="visit_title">Visit conditions</string>
+    <string name="visit_change_date">Visit date</string>
+    <string name="visit_forecast">Weather for this date</string>
+    <string name="visit_best_season">Best time to go</string>
+    <string name="visit_in_season">Your date is in a recommended season.</string>
+    <string name="visit_crowd_estimate">Estimated crowds</string>
+    <string name="visit_crowd_quiet">Likely quiet</string>
+    <string name="visit_crowd_moderate">Likely moderate</string>
+    <string name="visit_crowd_busy">Likely busy</string>
+    <string name="visit_factor_weekend">Weekend</string>
+    <string name="visit_factor_peak">Peak season</string>
+    <string name="visit_factor_holiday">Public holiday</string>
+    <string name="visit_factor_festival">Festival period</string>
+    <string name="visit_estimate_limited">Based on seasons, weekends and listed events. Actual crowds can vary.</string>
+    <string name="visit_notices">Holidays and notices</string>
+    <string name="visit_holiday">Public holiday</string>
+    <string name="visit_festival">Festival</string>
+    <string name="visit_closure">Closure advisory</string>
+    <string name="visit_schedule_unconfirmed">Check the official schedule before travelling.</string>
+    <string name="visit_no_notices">No notices are listed for this date. Check the sources below for changes.</string>
+    <string name="visit_no_details">Visit information is unavailable for this destination.</string>
+    <string name="visit_sources">Planning sources</string>
+</resources>
