@@ -7,10 +7,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -21,11 +23,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,7 +43,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -56,13 +61,13 @@ import com.example.travelplanner.resources.core_settings
 import com.example.travelplanner.resources.core_theme_dark
 import com.example.travelplanner.resources.core_theme_light
 import com.example.travelplanner.resources.core_theme_system
+import com.example.travelplanner.resources.core_theme_system_description
 import com.example.travelplanner.resources.home_decor_inner
 import com.example.travelplanner.resources.home_decor_outer
 import com.example.travelplanner.resources.icon_back
 import com.example.travelplanner.resources.inter_medium
 import com.example.travelplanner.resources.inter_semibold
 import com.example.travelplanner.resources.montserrat_bold
-import com.example.travelplanner.resources.montserrat_semibold
 import com.example.travelplanner.ui.theme.LocalDarkTheme
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
@@ -71,6 +76,9 @@ import org.jetbrains.compose.resources.stringResource
 private val SettingsContentWidth = 520.dp
 private val SettingsInset = 24.dp
 private val SelectionGradient = Brush.horizontalGradient(listOf(Color(0xFFFC4B08), Color(0xFFFFA360)))
+private val AppearanceShape = RoundedCornerShape(22.dp)
+private val PreviewShape = RoundedCornerShape(14.dp)
+private val TileSpacing = 14.dp
 
 @Composable
 internal fun SettingsScreen(
@@ -83,7 +91,6 @@ internal fun SettingsScreen(
     val dark = LocalDarkTheme.current
     val headings = FontFamily(
         Font(Res.font.montserrat_bold, FontWeight.Bold),
-        Font(Res.font.montserrat_semibold, FontWeight.SemiBold),
     )
     val optionFont = FontFamily(
         Font(Res.font.inter_medium, FontWeight.Medium),
@@ -135,22 +142,39 @@ internal fun SettingsScreen(
         ) {
             Text(
                 stringResource(Res.string.core_appearance),
-                modifier = Modifier.padding(bottom = 12.dp).semantics { heading() },
-                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 14.dp).semantics { heading() },
+                color = colors.onSurface,
                 fontFamily = headings,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                lineHeight = 24.sp,
             )
-            Column(Modifier.selectableGroup()) {
-                ThemeMode.entries.forEachIndexed { index, mode ->
-                    if (index > 0) {
-                        HorizontalDivider(
-                            Modifier.padding(start = 62.dp),
-                            color = if (dark) colors.surfaceContainerHigh else Color(0xFFF3F3F3),
-                        )
+            BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
+                val minimumTileWidth = 132.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+                val showTilesSideBySide = maxWidth >= minimumTileWidth * 2 + TileSpacing
+                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    val tiles: @Composable (Modifier) -> Unit = { tileModifier ->
+                        for (mode in listOf(ThemeMode.LIGHT, ThemeMode.DARK)) {
+                            key(mode) {
+                                AppearanceTile(mode, mode == themeMode, enabled, optionFont, tileModifier) {
+                                    onSelect(mode)
+                                }
+                            }
+                        }
                     }
-                    AppearanceOption(mode, selected = mode == themeMode, enabled = enabled, optionFont = optionFont) {
-                        onSelect(mode)
+                    if (showTilesSideBySide) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(TileSpacing)) {
+                            tiles(Modifier.weight(1f))
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(TileSpacing)) {
+                            tiles(Modifier.fillMaxWidth())
+                        }
+                    }
+                    key(ThemeMode.SYSTEM) {
+                        SystemAppearanceRow(themeMode == ThemeMode.SYSTEM, enabled, optionFont) {
+                            onSelect(ThemeMode.SYSTEM)
+                        }
                     }
                 }
             }
@@ -180,91 +204,174 @@ private fun SettingsArcs(modifier: Modifier, dark: Boolean) {
 }
 
 @Composable
-private fun AppearanceOption(
+private fun AppearanceTile(
     mode: ThemeMode,
     selected: Boolean,
     enabled: Boolean,
     optionFont: FontFamily,
+    modifier: Modifier,
     onSelect: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val label = when (mode) {
-        ThemeMode.SYSTEM -> Res.string.core_theme_system
-        ThemeMode.LIGHT -> Res.string.core_theme_light
-        ThemeMode.DARK -> Res.string.core_theme_dark
-    }
-    val iconColor = if (selected) colors.primary else colors.onSurfaceVariant
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 68.dp)
+    val darkPreview = mode == ThemeMode.DARK
+    val label = if (darkPreview) Res.string.core_theme_dark else Res.string.core_theme_light
+    Column(
+        modifier.clip(AppearanceShape)
+            .background(appearanceSurface(selected))
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) colors.primary else colors.outlineVariant, AppearanceShape)
             .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
-            .padding(top = 10.dp, bottom = 10.dp, end = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(start = 10.dp, top = 10.dp, end = 10.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            Modifier.size(48.dp).background(
-                if (selected) colors.primaryContainer else colors.surfaceContainerLow,
-                CircleShape,
-            ),
-            contentAlignment = Alignment.Center,
+        HomeAppearancePreview(darkPreview)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 28.dp).padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppearanceIcon(mode, iconColor)
-        }
-        Text(
-            stringResource(label),
-            modifier = Modifier.weight(1f),
-            color = if (selected) colors.primary else colors.onSurface,
-            style = MaterialTheme.typography.bodyLarge,
-            fontFamily = optionFont,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-        )
-        Box(Modifier.size(26.dp)) {
-            if (selected) {
-                Canvas(Modifier.fillMaxSize().background(SelectionGradient, CircleShape)) {
-                    val check = Path().apply {
-                        moveTo(size.width * 0.31f, size.height * 0.50f)
-                        lineTo(size.width * 0.44f, size.height * 0.63f)
-                        lineTo(size.width * 0.69f, size.height * 0.37f)
-                    }
-                    drawPath(check, Color(0xFF351407), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                }
-            }
+            Text(
+                stringResource(label),
+                modifier = Modifier.weight(1f),
+                color = if (selected) colors.primary else colors.onSurface,
+                style = MaterialTheme.typography.bodyMedium,
+                fontFamily = optionFont,
+                fontWeight = FontWeight.SemiBold,
+            )
+            SelectionMark(selected)
         }
     }
 }
 
 @Composable
-private fun AppearanceIcon(mode: ThemeMode, color: Color) {
+private fun SystemAppearanceRow(selected: Boolean, enabled: Boolean, optionFont: FontFamily, onSelect: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(AppearanceShape)
+            .background(appearanceSurface(selected))
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) colors.primary else colors.outlineVariant, AppearanceShape)
+            .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(40.dp).background(
+                if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
+                CircleShape,
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            DeviceGlyph(if (selected) colors.primary else colors.onSurfaceVariant)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                stringResource(Res.string.core_theme_system),
+                color = if (selected) colors.primary else colors.onSurface,
+                style = MaterialTheme.typography.bodyMedium,
+                fontFamily = optionFont,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                stringResource(Res.string.core_theme_system_description),
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = optionFont,
+                fontWeight = FontWeight.Medium,
+            )
+        }
+        SelectionMark(selected, showUnselected = true)
+    }
+}
+
+@Composable
+private fun appearanceSurface(selected: Boolean): Color {
+    val colors = MaterialTheme.colorScheme
+    return if (selected) lerp(colors.surfaceContainerLow, colors.primaryContainer, 0.16f) else colors.surfaceContainerLow
+}
+
+@Composable
+private fun SelectionMark(selected: Boolean, showUnselected: Boolean = false) {
+    Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+        if (selected) {
+            Canvas(Modifier.fillMaxSize().background(SelectionGradient, CircleShape)) {
+                val check = Path().apply {
+                    moveTo(size.width * 0.31f, size.height * 0.50f)
+                    lineTo(size.width * 0.44f, size.height * 0.63f)
+                    lineTo(size.width * 0.69f, size.height * 0.37f)
+                }
+                drawPath(check, Color(0xFF351407), style = Stroke(1.65.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+        } else if (showUnselected) {
+            Box(Modifier.size(18.dp).border(1.5.dp, MaterialTheme.colorScheme.onSurfaceVariant, CircleShape))
+        }
+    }
+}
+
+private data class PreviewColors(
+    val canvas: Color,
+    val outline: Color,
+    val title: Color,
+    val search: Color,
+    val accent: Color,
+    val peach: Color,
+    val mountainCard: Color,
+    val mountains: Color,
+    val gardenCard: Color,
+)
+
+private val LightPreview = PreviewColors(
+    canvas = Color.White, outline = Color(0xFFE3DAD5), title = Color(0xFF222222), search = Color(0xFFF4F1F0),
+    accent = Color(0xFFAD3400), peach = Color(0xFFFFE4D7), mountainCard = Color(0xFFA1BEC2),
+    mountains = Color(0xFFD3E0E0), gardenCard = Color(0xFFAFBE99),
+)
+
+private val DarkPreview = PreviewColors(
+    canvas = Color(0xFF13141A), outline = Color(0xFF4B454F), title = Color(0xFFF6F2F3), search = Color(0xFF20212A),
+    accent = Color(0xFFFFA378), peach = Color(0xFF502A20), mountainCard = Color(0xFF425664),
+    mountains = Color(0xFF758D99), gardenCard = Color(0xFF556856),
+)
+
+@Composable
+private fun HomeAppearancePreview(dark: Boolean) {
+    val colors = if (dark) DarkPreview else LightPreview
+    Canvas(
+        Modifier.widthIn(max = 220.dp).fillMaxWidth().height(112.dp).clip(PreviewShape)
+            .background(colors.canvas).border(1.dp, colors.outline, PreviewShape),
+    ) {
+        scale(size.width / 144f, size.height / 112f, pivot = Offset.Zero) {
+            drawRoundRect(colors.title, Offset(11f, 15f), Size(44f, 7f), CornerRadius(3.5f))
+            drawCircle(colors.peach, 7f, Offset(123f, 18.5f))
+            drawRoundRect(colors.search, Offset(11f, 34f), Size(121f, 12f), CornerRadius(6f))
+            drawRoundRect(colors.accent, Offset(11f, 54f), Size(40f, 8f), CornerRadius(4f))
+            drawRoundRect(colors.peach, Offset(57f, 54f), Size(38f, 8f), CornerRadius(4f))
+            drawRoundRect(colors.mountainCard, Offset(11f, 70f), Size(70f, 31f), CornerRadius(6f))
+            val mountains = Path().apply {
+                moveTo(14f, 96f)
+                lineTo(33f, 80f)
+                lineTo(43f, 88f)
+                lineTo(58f, 75f)
+                lineTo(78f, 96f)
+                close()
+            }
+            drawPath(mountains, colors.mountains)
+            drawRoundRect(colors.gardenCard, Offset(86f, 70f), Size(45f, 31f), CornerRadius(6f))
+        }
+    }
+}
+
+@Composable
+private fun DeviceGlyph(color: Color) {
     Canvas(Modifier.size(24.dp)) {
         val stroke = Stroke(1.65.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        when (mode) {
-            ThemeMode.SYSTEM -> {
-                drawRoundRect(color, Offset(3.dp.toPx(), 4.dp.toPx()), Size(18.dp.toPx(), 13.dp.toPx()),
-                    CornerRadius(2.dp.toPx()), style = stroke)
-                drawLine(color, Offset(center.x, 17.dp.toPx()), Offset(center.x, 20.dp.toPx()), stroke.width, stroke.cap)
-                drawLine(color, Offset(8.dp.toPx(), 20.dp.toPx()), Offset(16.dp.toPx(), 20.dp.toPx()), stroke.width, stroke.cap)
-            }
-            ThemeMode.LIGHT -> {
-                drawCircle(color, 4.3.dp.toPx(), style = stroke)
-                repeat(8) { ray ->
-                    rotate(ray * 45f) {
-                        drawLine(color, Offset(center.x, 2.5.dp.toPx()), Offset(center.x, 4.8.dp.toPx()), stroke.width, stroke.cap)
-                    }
-                }
-            }
-            ThemeMode.DARK -> {
-                val unit = 1.dp.toPx()
-                val crescent = Path().apply {
-                    moveTo(19.5f * unit, 15.3f * unit)
-                    cubicTo(17.9f * unit, 19.2f * unit, 13.2f * unit, 21.1f * unit, 9.2f * unit, 19f * unit)
-                    cubicTo(5.1f * unit, 17f * unit, 3.4f * unit, 12.3f * unit, 5.4f * unit, 8.3f * unit)
-                    cubicTo(6.4f * unit, 6.3f * unit, 8.3f * unit, 5f * unit, 10.2f * unit, 4.4f * unit)
-                    cubicTo(8.8f * unit, 7.8f * unit, 9.3f * unit, 11.3f * unit, 11.8f * unit, 13.8f * unit)
-                    cubicTo(13.9f * unit, 15.8f * unit, 16.8f * unit, 16.3f * unit, 19.5f * unit, 15.3f * unit)
-                    close()
-                }
-                drawPath(crescent, color, style = stroke)
-            }
-        }
+        drawRoundRect(color, Offset(6.5.dp.toPx(), 3.dp.toPx()), Size(11.dp.toPx(), 18.dp.toPx()),
+            CornerRadius(2.5.dp.toPx()), style = stroke)
+        drawLine(
+            color,
+            start = Offset(10.5.dp.toPx(), 18.dp.toPx()),
+            end = Offset(13.5.dp.toPx(), 18.dp.toPx()),
+            strokeWidth = stroke.width,
+            cap = stroke.cap,
+        )
     }
 }

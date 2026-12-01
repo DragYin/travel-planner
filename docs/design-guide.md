@@ -15,7 +15,7 @@ The original Figma page includes the screens above. Settings and the dark palett
 
 <p>
   <img src="screenshots/android-settings-light.png" width="220" alt="Settings in English with the Light option selected">
-  <img src="screenshots/android-vietnamese-settings.png" width="220" alt="Settings in Vietnamese following the system's dark theme">
+  <img src="screenshots/android-vietnamese-settings.png" width="220" alt="Settings in Vietnamese with the Dark option selected and a phone icon for Follow system">
 </p>
 
 ## Shared visual rules
@@ -25,6 +25,11 @@ The original Figma page includes the screens above. Settings and the dark palett
 - **Color.** Orbit’s warm gradient runs from `#FC4B08` to `#FFA360`. Use it as the reference for a primary action or a selected state. Use `TravelPlannerTheme` for foreground and surface colors and `TripPrimaryButton` for planning actions with contrast-adjusted gradients. In dark mode, preserve surface hierarchy and selection cues.
 - **Controls.** Reuse `TripTopBar` for focused planning steps and `TripPlaceBanner` for relevant destination context. Carry over round controls, soft outlines, and fine dividers where the reference uses them. Give new controls at least a 48 dp touch target and pair color with a check, icon, or semantic selection state.
 - **Content.** Use photos for destinations and purposeful icons for actions. Use localized resources for each label. Check the actual Vietnamese text at the intended width and font scale.
+
+## Appearance and saved trips
+
+- Give each appearance choice a preview of the same Home layout. Changing a theme should preserve the information hierarchy. Use the phone outline for the option that follows the device. [Apple HIG on layout](https://developer.apple.com/design/human-interface-guidelines/layout) · [Apple HIG on color](https://developer.apple.com/design/human-interface-guidelines/color)
+- Show a recognizable destination crop on saved trips. Keep the trip name and dates easy to scan on a solid surface below the photo. An empty list should lead the traveler to browse destinations. [Polarsteps on trip cover photos](https://support.polarsteps.com/hc/en-us/articles/24267106363282-Can-I-change-the-cover-photo-of-my-trip)
 
 ## Review a new screen
 

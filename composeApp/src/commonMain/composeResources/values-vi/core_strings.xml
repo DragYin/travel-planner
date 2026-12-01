@@ -14,6 +14,7 @@
     <string name="core_settings">Cài đặt</string>
     <string name="core_appearance">Giao diện</string>
     <string name="core_theme_system">Theo hệ thống</string>
+    <string name="core_theme_system_description">Dùng giao diện của thiết bị</string>
     <string name="core_theme_light">Sáng</string>
     <string name="core_theme_dark">Tối</string>
     <string name="core_theme_save_failed">Không lưu được chế độ giao diện. Hãy thử lại.</string>
