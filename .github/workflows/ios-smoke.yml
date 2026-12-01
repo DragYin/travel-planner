@@ -79,6 +79,10 @@ jobs:
           screen="$RUNNER_TEMP/travel-planner-home.png"
           candidate="$RUNNER_TEMP/travel-planner-current.png"
           ocr_log="$RUNNER_TEMP/travel-planner-ocr.log"
+          stdout_log="$RUNNER_TEMP/travel-planner-stdout.log"
+          stderr_log="$RUNNER_TEMP/travel-planner-stderr.log"
+          crash_reports="$RUNNER_TEMP/travel-planner-crashes"
+          mkdir -p "$crash_reports"
           test -d "$app"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = "$BUNDLE_ID"
 
@@ -115,11 +119,12 @@ jobs:
           }
 
           report_launch_diagnostics() {
-            xcrun simctl spawn "$SIMULATOR_ID" launchctl list | \
-              awk -v bundle="$BUNDLE_ID" 'index($0, bundle) && count < 8 { print; count++ }' || true
-            xcrun simctl spawn "$SIMULATOR_ID" log show --last 1m --info --style compact --predicate \
-              '(process == "SpringBoard" OR process == "runningboardd" OR process == "launchd_sim" OR process == "ReportCrash") AND eventMessage CONTAINS[c] "travelplanner"' \
-              | tail -n 45 | cut -c 1-360 || true
+            for log in "$stdout_log" "$stderr_log"; do
+              if [[ -f "$log" ]]; then
+                printf '\nLast app output from %s\n' "$(basename "$log")"
+                tail -n 90 "$log" | cut -c 1-500 || true
+              fi
+            done
             for directory in "$HOME/Library/Logs/DiagnosticReports" \
               "$HOME/Library/Developer/CoreSimulator/Devices/$SIMULATOR_ID/data/Library/Logs/CrashReporter" \
               "$HOME/Library/Developer/CoreSimulator/Devices/$SIMULATOR_ID/data/Library/Logs/DiagnosticReports"; do
@@ -127,10 +132,23 @@ jobs:
                 find "$directory" -maxdepth 1 -type f \( -name 'TravelPlanner*.ips' -o -name 'TravelPlanner*.crash' \) \
                   -mmin -10 -print
               fi
-            done | sed -n '1,3p' | while IFS= read -r report; do
-              printf 'Crash report: %s\n' "$report"
-              sed -n '1,65p' "$report" | cut -c 1-360
-            done || true
+            done | (
+              report_count=0
+              while IFS= read -r report; do
+                report_count=$((report_count + 1))
+                filename="$report_count-$(basename "$report")"
+                cp -p "$report" "$crash_reports/$filename"
+                if ((report_count <= 3)); then
+                  printf 'Saved complete crash report: %s\n' "$filename"
+                  head -n 3 "$report" | cut -c 1-360 || true
+                fi
+              done
+            ) || true
+            xcrun simctl spawn "$SIMULATOR_ID" launchctl list | \
+              awk -v bundle="$BUNDLE_ID" 'index($0, bundle) && count < 8 { print; count++ }' || true
+            xcrun simctl spawn "$SIMULATOR_ID" log show --last 1m --info --style compact --predicate \
+              '(process == "SpringBoard" OR process == "runningboardd" OR process == "launchd_sim" OR process == "ReportCrash") AND eventMessage CONTAINS[c] "travelplanner"' \
+              | tail -n 45 | cut -c 1-360 || true
           }
 
           if ! xcrun simctl list devices booted -j | jq -e --arg udid "$SIMULATOR_ID" \
@@ -139,7 +157,8 @@ jobs:
           fi
           xcrun simctl bootstatus "$SIMULATOR_ID" -b
           xcrun simctl install "$SIMULATOR_ID" "$app"
-          if ! xcrun simctl launch --terminate-running-process "$SIMULATOR_ID" "$BUNDLE_ID"; then
+          if ! xcrun simctl launch --terminate-running-process \
+            --stdout="$stdout_log" --stderr="$stderr_log" "$SIMULATOR_ID" "$BUNDLE_ID"; then
             capture_screen || true
             report_launch_diagnostics
             exit 1
@@ -162,11 +181,16 @@ jobs:
           report_launch_diagnostics
           exit 1
 
-      - name: Save simulator screenshot
+      - name: Save simulator evidence
         if: ${{ !cancelled() && steps.smoke.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: travel-planner-ios-${{ matrix.ios }}
-          path: ${{ runner.temp }}/travel-planner-home.png
+          path: |
+            ${{ runner.temp }}/travel-planner-home.png
+            ${{ runner.temp }}/travel-planner-ocr.log
+            ${{ runner.temp }}/travel-planner-stdout.log
+            ${{ runner.temp }}/travel-planner-stderr.log
+            ${{ runner.temp }}/travel-planner-crashes/
           if-no-files-found: warn
           retention-days: 7
