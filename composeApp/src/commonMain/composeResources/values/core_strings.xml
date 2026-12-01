@@ -3,10 +3,12 @@
     <string name="core_app_brand">Orbit</string>
     <string name="core_splash_tagline">Adventure Awaits, Let’s Orbit</string>
     <string name="core_back">Back</string>
+    <string name="core_loading">Loading</string>
     <string name="core_retry">Retry</string>
     <string name="core_place_unavailable">This place is unavailable.</string>
     <string name="core_saved_places">Saved places</string>
-    <string name="core_saved_places_empty">Save a place from its details to find it here.</string>
+    <string name="core_saved_places_empty_title">No saved places yet</string>
+    <string name="core_saved_places_empty">Tap the bookmark on a place to keep it here.</string>
     <string name="core_trip_unavailable">This trip is unavailable.</string>
     <string name="core_trip_load_failed">Couldn’t load this trip.</string>
     <string name="core_trips_load_failed">Couldn’t load your trips.</string>

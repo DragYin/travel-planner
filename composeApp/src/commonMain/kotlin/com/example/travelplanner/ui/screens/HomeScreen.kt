@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -33,13 +34,12 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -61,15 +61,15 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -85,10 +85,12 @@ import com.example.travelplanner.resources.icon_home
 import com.example.travelplanner.resources.icon_location
 import com.example.travelplanner.resources.icon_schedule
 import com.example.travelplanner.resources.icon_small_star
+import com.example.travelplanner.resources.inter_semibold
 import com.example.travelplanner.resources.montserrat_bold
 import com.example.travelplanner.resources.montserrat_semibold
 import com.example.travelplanner.resources.places_carousel
-import com.example.travelplanner.resources.places_done
+import com.example.travelplanner.resources.places_clear_search
+import com.example.travelplanner.resources.places_empty_catalog
 import com.example.travelplanner.resources.places_explore
 import com.example.travelplanner.resources.places_filter
 import com.example.travelplanner.resources.places_greeting
@@ -105,7 +107,6 @@ import com.example.travelplanner.resources.places_no_results
 import com.example.travelplanner.resources.places_popular
 import com.example.travelplanner.resources.places_search_description
 import com.example.travelplanner.resources.places_search_hint
-import com.example.travelplanner.resources.places_sort
 import com.example.travelplanner.resources.places_view_all
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.Font
@@ -117,8 +118,9 @@ private val Ink = Color(0xFF2C2C2C)
 private val Muted = Color(0xFF606060)
 private val Accent = Color(0xFFFC4B08)
 private val Peach = Color(0xFFFFA360)
+private val HomeContentWidth = 960.dp
 
-private enum class DiscoveryOrder(val label: StringResource) {
+internal enum class DiscoveryOrder(val label: StringResource) {
     MostViewed(Res.string.places_most_viewed),
     Nearby(Res.string.places_nearby),
     Latest(Res.string.places_latest),
@@ -136,7 +138,7 @@ fun HomeScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var order by rememberSaveable { mutableStateOf(DiscoveryOrder.MostViewed) }
     var showAll by rememberSaveable { mutableStateOf(false) }
-    var showFilters by rememberSaveable { mutableStateOf(false) }
+    var showSort by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val dark = colors.surface.luminance() < 0.5f
     val ink = if (dark) colors.onBackground else Ink
@@ -159,10 +161,18 @@ fun HomeScreen(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().background(colors.background)) {
-        val cardWidth = (maxWidth * 0.60f).coerceIn(172.dp, 256.dp)
+        val wide = maxWidth >= 600.dp
+        val contentWidth = maxWidth.coerceAtMost(HomeContentWidth)
+        val carouselInset = if (wide) 24.dp else 28.dp
+        val carouselGap = if (wide) 20.dp else 32.dp
+        val cardWidth = if (wide) {
+            (contentWidth - carouselInset * 2 - carouselGap) / 2
+        } else {
+            (maxWidth * 0.60f).coerceIn(172.dp, 256.dp)
+        }
         val cardHeight = (maxHeight - 405.dp).coerceIn(230.dp, 340.dp)
-        HomeDecoration(Modifier.fillMaxSize())
-        Column(Modifier.fillMaxSize()) {
+        HomeDecoration(Modifier.align(Alignment.Center).widthIn(max = HomeContentWidth).fillMaxSize())
+        Column(Modifier.align(Alignment.Center).widthIn(max = HomeContentWidth).fillMaxSize()) {
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             ) {
@@ -173,11 +183,11 @@ fun HomeScreen(
                 ) {
                     Column(Modifier.weight(1f).padding(top = 7.dp)) {
                         Text(
-                            stringResource(Res.string.places_greeting), color = ink, fontSize = 30.sp, lineHeight = 37.sp,
+                            stringResource(Res.string.places_greeting), color = ink, fontSize = 28.sp, lineHeight = 34.sp,
                             fontFamily = headings, fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            stringResource(Res.string.places_explore), color = muted, fontSize = 20.sp, lineHeight = 27.sp,
+                            stringResource(Res.string.places_explore), color = muted, fontSize = 18.sp, lineHeight = 25.sp,
                             fontFamily = headings, fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -192,7 +202,7 @@ fun HomeScreen(
                 SearchPlaces(
                     query = query,
                     onQueryChange = { query = it },
-                    onFilter = { showFilters = true },
+                    onSort = { showSort = true },
                     modifier = Modifier.padding(start = 24.dp, top = 24.dp, end = 24.dp),
                 )
                 Row(
@@ -213,7 +223,7 @@ fun HomeScreen(
                     }
                 }
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 13.dp).selectableGroup(),
+                    Modifier.fillMaxWidth().padding(horizontal = if (wide) 24.dp else 13.dp).selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     DiscoveryOrder.entries.forEach { option ->
@@ -237,37 +247,47 @@ fun HomeScreen(
 
                 when {
                     visiblePlaces.isEmpty() -> {
-                        Text(
-                            text = stringResource(Res.string.places_no_results),
-                            color = muted,
-                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
+                        EmptyDiscoveryResults(
+                            isSearching = searchTerm.isNotEmpty(),
+                            onClearSearch = { query = "" },
                         )
                     }
                     showAll -> {
+                        val columns = if (wide) 2 else 1
                         Column(
                             Modifier.fillMaxWidth().padding(horizontal = 24.dp),
                             verticalArrangement = Arrangement.spacedBy(18.dp),
                         ) {
-                            visiblePlaces.forEach { place ->
-                                PlacePreview(
-                                    place = place,
-                                    onClick = { onPlaceSelected(place.id) },
-                                    modifier = Modifier.fillMaxWidth().height(cardHeight.coerceAtMost(235.dp)),
-                                )
+                            visiblePlaces.chunked(columns).forEach { placesInRow ->
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                                ) {
+                                    placesInRow.forEach { place ->
+                                        PlacePreview(
+                                            place = place,
+                                            onClick = { onPlaceSelected(place.id) },
+                                            modifier = Modifier.weight(1f).height(cardHeight.coerceAtMost(235.dp)),
+                                        )
+                                    }
+                                    if (placesInRow.size < columns) Spacer(Modifier.weight(1f))
+                                }
                             }
                         }
                     }
                     else -> {
-                        LazyRow(
-                            contentPadding = PaddingValues(start = 28.dp, top = 4.dp, end = 28.dp, bottom = 15.dp),
-                            horizontalArrangement = Arrangement.spacedBy(32.dp),
-                        ) {
-                            items(visiblePlaces, key = { it.id }) { place ->
-                                PlacePreview(
-                                    place = place,
-                                    onClick = { onPlaceSelected(place.id) },
-                                    modifier = Modifier.width(cardWidth).height(cardHeight),
-                                )
+                        key(order, searchTerm) {
+                            LazyRow(
+                                contentPadding = PaddingValues(start = carouselInset, top = 4.dp, end = carouselInset, bottom = 15.dp),
+                                horizontalArrangement = Arrangement.spacedBy(carouselGap),
+                            ) {
+                                items(visiblePlaces, key = { it.id }) { place ->
+                                    PlacePreview(
+                                        place = place,
+                                        onClick = { onPlaceSelected(place.id) },
+                                        modifier = Modifier.width(cardWidth).height(cardHeight),
+                                    )
+                                }
                             }
                         }
                     }
@@ -288,34 +308,11 @@ fun HomeScreen(
         }
     }
 
-    if (showFilters) {
-        AlertDialog(
-            onDismissRequest = { showFilters = false },
-            title = { Text(stringResource(Res.string.places_sort)) },
-            text = {
-                Column(Modifier.selectableGroup()) {
-                    DiscoveryOrder.entries.forEach { option ->
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
-                                selected = order == option,
-                                role = Role.RadioButton,
-                                onClick = {
-                                    order = option
-                                    showFilters = false
-                                },
-                            ),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            RadioButton(selected = order == option, onClick = null)
-                            Text(stringResource(option.label))
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showFilters = false }) { Text(stringResource(Res.string.places_done)) }
-            },
+    if (showSort) {
+        OrbitSortSheet(
+            order = order,
+            onSelect = { order = it },
+            onDismiss = { showSort = false },
         )
     }
 }
@@ -350,7 +347,7 @@ private fun HomeDecoration(modifier: Modifier) {
 private fun SearchPlaces(
     query: String,
     onQueryChange: (String) -> Unit,
-    onFilter: () -> Unit,
+    onSort: () -> Unit,
     modifier: Modifier,
 ) {
     val focusManager = LocalFocusManager.current
@@ -360,7 +357,8 @@ private fun SearchPlaces(
     val muted = if (dark) colors.onSurfaceVariant else Muted
     val border = if (dark) colors.outlineVariant else Color(0xFFCEC9C7)
     val searchDescription = stringResource(Res.string.places_search_description)
-    val filterDescription = stringResource(Res.string.places_filter)
+    val sortDescription = stringResource(Res.string.places_filter)
+    val searchStyle = MaterialTheme.typography.bodyLarge
     val shape = RoundedCornerShape(20.dp)
     Row(
         modifier.fillMaxWidth().heightIn(min = 61.dp)
@@ -373,14 +371,16 @@ private fun SearchPlaces(
             value = query,
             onValueChange = onQueryChange,
             singleLine = true,
-            textStyle = TextStyle(color = ink, fontSize = 16.sp, fontWeight = FontWeight.Medium),
+            textStyle = searchStyle.copy(color = ink, fontWeight = FontWeight.Medium),
             cursorBrush = SolidColor(if (dark) colors.primary else Accent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
             modifier = Modifier.weight(1f).padding(vertical = 16.dp).semantics { contentDescription = searchDescription },
             decorationBox = { field ->
                 Box(Modifier.fillMaxWidth()) {
-                    if (query.isEmpty()) Text(stringResource(Res.string.places_search_hint), color = muted, fontSize = 16.sp)
+                    if (query.isEmpty()) {
+                        Text(stringResource(Res.string.places_search_hint), color = muted, style = searchStyle)
+                    }
                     field()
                 }
             },
@@ -388,14 +388,77 @@ private fun SearchPlaces(
         Box(Modifier.width(1.dp).height(32.dp).background(border))
         Box(
             Modifier.size(59.dp, 48.dp).clip(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button, onClick = onFilter)
-                .semantics { contentDescription = filterDescription },
+                .clickable(role = Role.Button) {
+                    focusManager.clearFocus()
+                    onSort()
+                }
+                .semantics { contentDescription = sortDescription },
             contentAlignment = Alignment.Center,
         ) {
             Image(
                 painterResource(Res.drawable.icon_filter), null, Modifier.size(30.dp),
                 colorFilter = if (dark) ColorFilter.tint(muted) else null,
             )
+        }
+    }
+}
+
+@Composable
+private fun EmptyDiscoveryResults(isSearching: Boolean, onClearSearch: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            Modifier.size(56.dp).background(colors.primaryContainer, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(24.dp)) {
+                val lens = Offset(size.width * 0.42f, size.height * 0.42f)
+                drawCircle(colors.onPrimaryContainer, size.minDimension * 0.26f, lens, style = Stroke(1.8.dp.toPx()))
+                drawLine(
+                    colors.onPrimaryContainer,
+                    Offset(size.width * 0.61f, size.height * 0.61f),
+                    Offset(size.width * 0.83f, size.height * 0.83f),
+                    strokeWidth = 1.8.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
+        Text(
+            stringResource(if (isSearching) Res.string.places_no_results else Res.string.places_empty_catalog),
+            modifier = Modifier.semantics { heading() },
+            color = colors.onSurface,
+            fontSize = 17.sp,
+            lineHeight = 24.sp,
+            fontFamily = FontFamily(Font(Res.font.montserrat_semibold, FontWeight.SemiBold)),
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+        )
+        if (isSearching) {
+            val focusManager = LocalFocusManager.current
+            val shape = RoundedCornerShape(14.dp)
+            Box(
+                Modifier.heightIn(min = 48.dp).clip(shape)
+                    .background(colors.surfaceContainerLow)
+                    .border(1.dp, colors.outlineVariant, shape)
+                    .clickable(role = Role.Button) {
+                        focusManager.clearFocus()
+                        onClearSearch()
+                    }
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(Res.string.places_clear_search),
+                    color = colors.primary,
+                    fontFamily = FontFamily(Font(Res.font.inter_semibold, FontWeight.SemiBold)),
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
@@ -412,9 +475,8 @@ private fun OrderChip(text: String, selected: Boolean, onSelect: () -> Unit, mod
         else -> listOf(Color(0xFFF3EAE6), Color(0xFFFFF2ED))
     }
     val textColor = when {
-        dark && selected -> Color(0xFF351407)
+        selected -> Color(0xFF351407)
         dark -> colors.onSurfaceVariant
-        selected -> Color.White
         else -> Muted
     }
     Box(
@@ -514,16 +576,11 @@ private fun HomeTab(
     ) {
         if (icon == null) {
             SettingsGlyph(tint)
-            Spacer(Modifier.height(3.dp))
-            Text(
-                label, Modifier.clearAndSetSemantics {}, color = if (dark) colors.onSurface else Muted,
-                fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1,
-            )
         } else {
             Image(painterResource(icon), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(tint))
-            Spacer(Modifier.height(7.dp))
-            Box(Modifier.size(8.dp).background(if (active) Color(0xFFFF4A4A) else Color.Transparent, CircleShape))
         }
+        Spacer(Modifier.height(7.dp))
+        Box(Modifier.size(8.dp).background(if (active) Color(0xFFFF4A4A) else Color.Transparent, CircleShape))
     }
 }
 

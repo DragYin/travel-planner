@@ -31,23 +31,23 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.core_back
 import com.example.travelplanner.resources.icon_back
-import com.example.travelplanner.resources.montserrat_bold
 import com.example.travelplanner.ui.theme.LocalDarkTheme
-import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+
+internal val OrbitCollectionWideMinWidth = 640.dp
+internal val OrbitCollectionWideMaxWidth = 1000.dp
 
 @Composable
 internal fun OrbitFeatureScreen(
     title: String,
     onBack: () -> Unit,
+    contentMaxWidth: Dp = 520.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -62,7 +62,7 @@ internal fun OrbitFeatureScreen(
             )
         }
         Column(
-            Modifier.widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+            Modifier.widthIn(max = contentMaxWidth).fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
@@ -83,10 +83,7 @@ internal fun OrbitFeatureScreen(
                 title,
                 modifier = Modifier.semantics { heading() },
                 color = colors.onSurface,
-                fontFamily = FontFamily(Font(Res.font.montserrat_bold, FontWeight.Bold)),
-                fontWeight = FontWeight.Bold,
-                fontSize = 32.sp,
-                lineHeight = 40.sp,
+                style = MaterialTheme.typography.headlineSmall,
             )
             content()
         }

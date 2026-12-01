@@ -2,6 +2,7 @@ package com.example.travelplanner.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -68,13 +70,14 @@ internal fun TripTopBar(title: String, onBack: () -> Unit, backEnabled: Boolean 
             fontWeight = FontWeight.Bold,
             color = colors.onSurface,
             textAlign = TextAlign.Center,
-            modifier = Modifier.align(Alignment.Center).padding(horizontal = 54.dp, vertical = 8.dp),
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 54.dp, vertical = 8.dp)
+                .semantics { heading() },
         )
         Box(
             Modifier.align(Alignment.CenterStart).size(48.dp).clip(CircleShape)
+                .background(colors.surfaceContainerLow).border(1.dp, colors.outlineVariant, CircleShape)
                 .clickable(enabled = backEnabled, role = Role.Button, onClick = onBack)
-                .semantics { contentDescription = backLabel }
-                .background(colors.surfaceVariant),
+                .semantics { contentDescription = backLabel },
             contentAlignment = Alignment.Center,
         ) {
             Image(

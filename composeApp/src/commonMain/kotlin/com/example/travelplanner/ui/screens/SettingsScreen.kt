@@ -67,7 +67,6 @@ import com.example.travelplanner.resources.home_decor_outer
 import com.example.travelplanner.resources.icon_back
 import com.example.travelplanner.resources.inter_medium
 import com.example.travelplanner.resources.inter_semibold
-import com.example.travelplanner.resources.montserrat_bold
 import com.example.travelplanner.ui.theme.LocalDarkTheme
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
@@ -89,9 +88,6 @@ internal fun SettingsScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
-    val headings = FontFamily(
-        Font(Res.font.montserrat_bold, FontWeight.Bold),
-    )
     val optionFont = FontFamily(
         Font(Res.font.inter_medium, FontWeight.Medium),
         Font(Res.font.inter_semibold, FontWeight.SemiBold),
@@ -129,10 +125,7 @@ internal fun SettingsScreen(
                     stringResource(Res.string.core_settings),
                     modifier = Modifier.semantics { heading() },
                     color = colors.onSurface,
-                    fontFamily = headings,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 30.sp,
-                    lineHeight = 37.sp,
+                    style = MaterialTheme.typography.headlineSmall,
                 )
             }
         }
@@ -144,7 +137,7 @@ internal fun SettingsScreen(
                 stringResource(Res.string.core_appearance),
                 modifier = Modifier.padding(bottom = 14.dp).semantics { heading() },
                 color = colors.onSurface,
-                fontFamily = headings,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 lineHeight = 24.sp,

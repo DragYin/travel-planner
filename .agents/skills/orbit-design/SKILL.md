@@ -16,13 +16,13 @@ Start with the user's chosen frame and record the composition that makes it reco
 ## Carry Orbit into the implementation
 
 - Give the screen one focal point. Let real destination photography lead browsing and trip cards, then put destination text and dates where they are easy to scan. Keep a focused planning screen centered on its next useful action.
-- Establish hierarchy with a Montserrat display heading, Inter supporting text where the app uses it, and a small set of weights. Reserve orange for the dominant action or a selected state. Repeat insets and row heights deliberately, with enough space to make groups legible.
+- Establish hierarchy with a restrained Montserrat heading, Inter for content and controls, and a small set of weights. Reserve orange for the dominant action or a selected state. Check the intended size, leading, insets, and touch targets before adding a new visual pattern. [Orbit size and spacing reference](references/size-and-spacing.md)
 - Keep Friend Partners on a flat surface. Place the outlined Home action at the upper right, then the left-aligned title and first profile row with its compact orange action. Align circular 48 dp portraits, names, subdued roles, and trailing actions in clean rows with fine dividers. Let row heights grow when text wraps.
 - Reuse the exact relevant Orbit photos and icons from the project's licensed assets or the referenced Figma export. Preserve meaningful crops. Read the reference's actual colors, then map their roles through `TravelPlannerTheme` for light and dark mode. Use the Orbit orange gradient `#FC4B08` to `#FFA360` where the reference calls for it and use the app's contrast-adjusted action colors for labels.
 
 ## Compare what ships
 
-Compare a rendered screen at roughly 390 dp against the reference. Check the first visible block, photo crops, type hierarchy, spacing, and emphasis of the main action. Then render English and Vietnamese in both themes and retry at a narrow width with enlarged text. Wrap labels and move the profile action below the copy when a single row gets crowded. Keep touch targets at least 48 dp and represent selection with an indicator and a checked semantic state. Report the comparison and any visual differences supported by the available evidence. [Android Developers on Compose accessibility](https://developer.android.com/develop/ui/compose/accessibility/api-defaults)
+Compare the default-size render at roughly 390 dp against the reference. Check the first visible block, photo crops, type hierarchy, spacing, and emphasis of the main action. Then render English and Vietnamese in both themes and retry at a narrow width with enlarged text. Expand or stack rows to accommodate the system text size. Represent selection with an indicator and a checked semantic state. Report the comparison and any visual differences supported by the available evidence. [Orbit size and spacing checks](references/size-and-spacing.md)
 
 Use these designers' ideas as review lenses for Orbit's own visual language.
 

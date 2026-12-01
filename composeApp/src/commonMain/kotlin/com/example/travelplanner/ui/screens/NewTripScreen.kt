@@ -2,12 +2,15 @@ package com.example.travelplanner.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -86,53 +90,87 @@ fun NewTripScreen(place: Place, onBack: () -> Unit, onNext: (Long, Long) -> Unit
         }
     }
 
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 520.dp).fillMaxSize().padding(horizontal = 20.dp)) {
+    val compactScroll = rememberScrollState()
+    val calendarScroll = rememberScrollState()
+    val start = selectedStart
+    val end = selectedEnd
+    val summary = when {
+        start == null -> stringResource(Res.string.trip_choose_start)
+        end == null -> stringResource(
+            Res.string.trip_date_range,
+            tripDateLabel(LocalDate.fromEpochDays(start)),
+            stringResource(Res.string.trip_choose_end),
+        )
+        else -> tripDateRange(start, end)
+    }
+    val calendar: @Composable () -> Unit = {
+        TripCalendar(
+            monthStart = monthStart,
+            selectedStart = start,
+            selectedEnd = end,
+            onPreviousMonth = { shownMonthEpochDay = monthStart.plus(-1, DateTimeUnit.MONTH).toEpochDays() },
+            onNextMonth = { shownMonthEpochDay = monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays() },
+            onSelectDate = ::selectDate,
+        )
+    }
+    val nextStep: @Composable () -> Unit = {
+        TripPrimaryButton(
+            stringResource(Res.string.trip_next_step),
+            enabled = start != null && end != null,
+            onClick = { if (start != null && end != null) onNext(start, end) },
+            modifier = Modifier.padding(top = 8.dp, bottom = 14.dp),
+        )
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val showContextPane = maxWidth >= 760.dp && maxHeight >= 420.dp
+        Column(
+            Modifier.widthIn(max = if (showContextPane) 1120.dp else 520.dp).fillMaxSize()
+                .padding(horizontal = if (showContextPane) 32.dp else 20.dp),
+        ) {
             TripTopBar(stringResource(Res.string.trip_new_plan), onBack)
-            Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                    .padding(top = 10.dp, bottom = 12.dp),
-            ) {
-                TripPlaceBanner(place, place.name, place.location, Modifier.fillMaxWidth().heightIn(min = 78.dp))
-                Spacer(Modifier.height(24.dp))
-                TripCalendar(
-                    monthStart = monthStart,
-                    selectedStart = selectedStart,
-                    selectedEnd = selectedEnd,
-                    onPreviousMonth = { shownMonthEpochDay = monthStart.plus(-1, DateTimeUnit.MONTH).toEpochDays() },
-                    onNextMonth = { shownMonthEpochDay = monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays() },
-                    onSelectDate = ::selectDate,
-                )
-                val start = selectedStart
-                val end = selectedEnd
-                val summary = when {
-                    start == null -> stringResource(Res.string.trip_choose_start)
-                    end == null -> stringResource(
-                        Res.string.trip_date_range,
-                        tripDateLabel(LocalDate.fromEpochDays(start)),
-                        stringResource(Res.string.trip_choose_end),
-                    )
-                    else -> tripDateRange(start, end)
+            if (showContextPane) {
+                Row(
+                    Modifier.weight(1f).fillMaxWidth().padding(top = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(28.dp),
+                ) {
+                    Column(Modifier.weight(0.72f).verticalScroll(rememberScrollState())) {
+                        TripPlaceBanner(place, place.name, place.location, Modifier.fillMaxWidth().heightIn(min = 184.dp))
+                        TripDateSummary(summary)
+                    }
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        Column(
+                            Modifier.weight(1f).fillMaxWidth().verticalScroll(calendarScroll).padding(bottom = 12.dp),
+                        ) {
+                            calendar()
+                        }
+                        nextStep()
+                    }
                 }
-                Text(
-                    summary,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
-                )
+            } else {
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(compactScroll)
+                        .padding(top = 10.dp, bottom = 12.dp),
+                ) {
+                    TripPlaceBanner(place, place.name, place.location, Modifier.fillMaxWidth().heightIn(min = 78.dp))
+                    Spacer(Modifier.height(24.dp))
+                    calendar()
+                    TripDateSummary(summary)
+                }
+                nextStep()
             }
-            TripPrimaryButton(
-                stringResource(Res.string.trip_next_step),
-                enabled = selectedStart != null && selectedEnd != null,
-                onClick = {
-                    val start = selectedStart
-                    val end = selectedEnd
-                    if (start != null && end != null) onNext(start, end)
-                },
-                modifier = Modifier.padding(top = 8.dp, bottom = 14.dp),
-            )
         }
     }
+}
+
+@Composable
+private fun TripDateSummary(summary: String) {
+    Text(
+        summary,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
+    )
 }
 
 @Composable
@@ -151,27 +189,28 @@ private fun TripCalendar(
     val daysInMonth = (monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays() - startOfMonth).toInt()
     val leadingSpaces = monthStart.dayOfWeek.ordinal
     val weeks = (leadingSpaces + daysInMonth + 6) / 7
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            stringResource(Res.string.trip_select_dates),
-            color = colors.onSurface,
-            fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.weight(1f),
-        )
-        TripMonthControl(stringResource(Res.string.trip_previous_month), false, onPreviousMonth)
-        Text(
-            stringResource(Res.string.trip_month_year, months[monthStart.month.ordinal], monthStart.year),
-            color = colors.onSurface,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(min = 96.dp, max = 120.dp),
-        )
-        TripMonthControl(stringResource(Res.string.trip_next_month), true, onNextMonth)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val fitsInline = maxWidth >= 336.dp && LocalDensity.current.fontScale <= 1.15f
+        Column {
+            if (!fitsInline) {
+                CalendarTitle(Modifier.padding(bottom = 4.dp))
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (fitsInline) {
+                    CalendarTitle(Modifier.weight(1f))
+                }
+                TripMonthControl(stringResource(Res.string.trip_previous_month), false, onPreviousMonth)
+                Text(
+                    stringResource(Res.string.trip_month_year, months[monthStart.month.ordinal], monthStart.year),
+                    color = colors.onSurface,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    modifier = if (fitsInline) Modifier.widthIn(min = 96.dp, max = 120.dp) else Modifier.weight(1f),
+                )
+                TripMonthControl(stringResource(Res.string.trip_next_month), true, onNextMonth)
+            }
+        }
     }
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         weekdays.forEach { label ->
@@ -206,6 +245,17 @@ private fun TripCalendar(
             }
         }
     }
+}
+
+@Composable
+private fun CalendarTitle(modifier: Modifier) {
+    Text(
+        stringResource(Res.string.trip_select_dates),
+        color = MaterialTheme.colorScheme.onSurface,
+        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -250,16 +300,23 @@ private fun TripCalendarDay(
 
 @Composable
 private fun TripMonthControl(label: String, forward: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     Box(
-        Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            painterResource(Res.drawable.icon_back),
-            contentDescription = null,
-            modifier = Modifier.size(12.dp).graphicsLayer { scaleX = if (forward) -1f else 1f },
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
-        )
+        Box(
+            Modifier.size(34.dp).background(colors.surfaceContainerLow, CircleShape)
+                .border(1.dp, colors.outlineVariant, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painterResource(Res.drawable.icon_back),
+                contentDescription = null,
+                modifier = Modifier.size(12.dp).graphicsLayer { scaleX = if (forward) -1f else 1f },
+                colorFilter = ColorFilter.tint(colors.onSurface),
+            )
+        }
     }
 }

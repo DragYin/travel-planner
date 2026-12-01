@@ -126,8 +126,8 @@ private fun WeatherHero(place: Place, condition: StringResource) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = place.temperature,
-                        fontSize = 40.sp,
-                        lineHeight = 46.sp,
+                        fontSize = 36.sp,
+                        lineHeight = 42.sp,
                         fontFamily = headingFont,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,

@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,8 +17,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +41,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.travelplanner.data.Place
 import com.example.travelplanner.data.PlaceCatalog
 import com.example.travelplanner.data.trip.TripSummary
@@ -57,7 +59,6 @@ import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val TripsContentWidth = 520.dp
 private val TripsInset = 24.dp
 private val TripImageShape = RoundedCornerShape(20.dp)
 
@@ -68,18 +69,21 @@ fun TripsScreen(trips: List<TripSummary>, onBack: () -> Unit, onExplore: () -> U
         Font(Res.font.montserrat_bold, FontWeight.Bold),
         Font(Res.font.montserrat_semibold, FontWeight.SemiBold),
     )
-    Box(Modifier.fillMaxSize().background(colors.background), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(colors.background), contentAlignment = Alignment.TopCenter) {
+        val wide = trips.isNotEmpty() && maxWidth >= OrbitCollectionWideMinWidth
         TripsArcs(Modifier.matchParentSize())
-        LazyColumn(
-            modifier = Modifier.widthIn(max = TripsContentWidth).fillMaxSize(),
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(if (wide) 2 else 1),
+            modifier = Modifier.widthIn(max = if (wide) OrbitCollectionWideMaxWidth else 520.dp).fillMaxSize(),
             contentPadding = PaddingValues(start = TripsInset, top = 24.dp, end = TripsInset, bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            item(key = "trips_header") {
-                TripsHeader(headings, onBack)
+            item(key = "trips_header", span = { GridItemSpan(maxLineSpan) }) {
+                TripsHeader(onBack)
             }
             if (trips.isEmpty()) {
-                item(key = "trips_empty") {
+                item(key = "trips_empty", span = { GridItemSpan(maxLineSpan) }) {
                     EmptyTrips(headings, onExplore)
                 }
             } else {
@@ -111,7 +115,7 @@ private fun TripsArcs(modifier: Modifier) {
 }
 
 @Composable
-private fun TripsHeader(headings: FontFamily, onBack: () -> Unit) {
+private fun TripsHeader(onBack: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Box(
@@ -131,10 +135,7 @@ private fun TripsHeader(headings: FontFamily, onBack: () -> Unit) {
             stringResource(Res.string.trip_list_title),
             modifier = Modifier.semantics { heading() },
             color = colors.onSurface,
-            fontFamily = headings,
-            fontWeight = FontWeight.Bold,
-            fontSize = 32.sp,
-            lineHeight = 40.sp,
+            style = MaterialTheme.typography.headlineSmall,
         )
     }
 }

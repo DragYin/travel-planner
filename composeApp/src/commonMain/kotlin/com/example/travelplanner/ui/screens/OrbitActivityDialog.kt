@@ -1,0 +1,163 @@
+package com.example.travelplanner.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.example.travelplanner.data.trip.TripActivity
+import com.example.travelplanner.resources.Res
+import com.example.travelplanner.resources.trip_activity_name
+import com.example.travelplanner.resources.trip_add_activity
+import com.example.travelplanner.resources.trip_cancel
+import com.example.travelplanner.resources.trip_edit_activity
+import com.example.travelplanner.resources.trip_hour
+import com.example.travelplanner.resources.trip_invalid_hour
+import com.example.travelplanner.resources.trip_invalid_minute
+import com.example.travelplanner.resources.trip_minute
+import com.example.travelplanner.resources.trip_remove_activity
+import com.example.travelplanner.resources.trip_save_activity
+import com.example.travelplanner.ui.layout.OrbitDialog
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun ActivityEditor(
+    existing: TripActivity?,
+    onDismiss: () -> Unit,
+    onRemove: () -> Unit,
+    onConfirm: (String, Int) -> Unit,
+) {
+    val initialTime = existing?.minuteOfDay ?: 540
+    var name by rememberSaveable(existing?.id) { mutableStateOf(existing?.title.orEmpty()) }
+    var hour by rememberSaveable(existing?.id) { mutableStateOf((initialTime / 60).toString().padStart(2, '0')) }
+    var minute by rememberSaveable(existing?.id) { mutableStateOf((initialTime % 60).toString().padStart(2, '0')) }
+    val validHour = hour.toIntOrNull()?.takeIf { it in 0..23 }
+    val validMinute = minute.toIntOrNull()?.takeIf { it in 0..59 }
+    val hourError = hour.isNotEmpty() && validHour == null
+    val minuteError = minute.isNotEmpty() && validMinute == null
+    val colors = MaterialTheme.colorScheme
+    val fieldShape = RoundedCornerShape(14.dp)
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = colors.surface,
+        unfocusedContainerColor = colors.surface,
+        errorContainerColor = colors.surface,
+    )
+
+    OrbitDialog(onDismiss) {
+        Surface(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp).widthIn(max = 400.dp).fillMaxWidth(),
+            shape = RoundedCornerShape(26.dp),
+            color = colors.surfaceContainer,
+            border = BorderStroke(1.dp, colors.outlineVariant),
+        ) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    stringResource(if (existing == null) Res.string.trip_add_activity else Res.string.trip_edit_activity),
+                    modifier = Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(Res.string.trip_activity_name)) },
+                    shape = fieldShape,
+                    colors = fieldColors,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = hour,
+                        onValueChange = { hour = cleanTimeInput(it) },
+                        label = { Text(stringResource(Res.string.trip_hour)) },
+                        supportingText = if (hourError) ({ Text(stringResource(Res.string.trip_invalid_hour)) }) else null,
+                        isError = hourError,
+                        shape = fieldShape,
+                        colors = fieldColors,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = minute,
+                        onValueChange = { minute = cleanTimeInput(it) },
+                        label = { Text(stringResource(Res.string.trip_minute)) },
+                        supportingText = if (minuteError) ({ Text(stringResource(Res.string.trip_invalid_minute)) }) else null,
+                        isError = minuteError,
+                        shape = fieldShape,
+                        colors = fieldColors,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (existing != null) {
+                    TextButton(
+                        onClick = onRemove,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
+                    ) {
+                        Text(stringResource(Res.string.trip_remove_activity))
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant),
+                    ) {
+                        Text(stringResource(Res.string.trip_cancel))
+                    }
+                    TripPrimaryButton(
+                        label = stringResource(Res.string.trip_save_activity),
+                        enabled = name.isNotBlank() && validHour != null && validMinute != null,
+                        onClick = {
+                            if (validHour != null && validMinute != null) {
+                                onConfirm(name.trim(), validHour * 60 + validMinute)
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun cleanTimeInput(value: String): String = value.filter { it in '0'..'9' }.take(2)

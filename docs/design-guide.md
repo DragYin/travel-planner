@@ -30,6 +30,8 @@ The original Figma page includes the screens above. Settings and the dark palett
 
 - Give each appearance choice a preview of the same Home layout. Changing a theme should preserve the information hierarchy. Use the phone outline for the option that follows the device. [Apple HIG on layout](https://developer.apple.com/design/human-interface-guidelines/layout) · [Apple HIG on color](https://developer.apple.com/design/human-interface-guidelines/color)
 - Show a recognizable destination crop on saved trips. Keep the trip name and dates easy to scan on a solid surface below the photo. An empty list should lead the traveler to browse destinations. [Polarsteps on trip cover photos](https://support.polarsteps.com/hc/en-us/articles/24267106363282-Can-I-change-the-cover-photo-of-my-trip)
+- Saved places takes its layout from refined Trips. Use a destination photo, a short explanation, and an Explore action when empty. Put the photo, name, and location in a single tappable card for each saved place. [Refined Extensions](https://www.figma.com/design/LiYB9tKeDk65sz2KdZfoKv/Travel-Planner-%C2%B7-Orbit?node-id=6312-387)
+- The sort sheet uses the same choices as Home. Mark the selected row with a check, apply changes when a row is selected, and give dismissal a round icon with an accessible label. [Home Screen](https://www.figma.com/design/LiYB9tKeDk65sz2KdZfoKv/Travel-Planner-%C2%B7-Orbit?node-id=2313-2)
 
 ## Review a new screen
 

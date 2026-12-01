@@ -7,23 +7,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -60,12 +53,8 @@ import com.example.travelplanner.data.trip.TripStore
 import com.example.travelplanner.data.trip.TripSummary
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.core_app_brand
-import com.example.travelplanner.resources.core_back
 import com.example.travelplanner.resources.core_place_unavailable
 import com.example.travelplanner.resources.core_preference_save_failed
-import com.example.travelplanner.resources.core_retry
-import com.example.travelplanner.resources.core_saved_places
-import com.example.travelplanner.resources.core_saved_places_empty
 import com.example.travelplanner.resources.core_splash_tagline
 import com.example.travelplanner.resources.core_theme_save_failed
 import com.example.travelplanner.resources.core_trip_load_failed
@@ -74,6 +63,8 @@ import com.example.travelplanner.resources.core_trip_unavailable
 import com.example.travelplanner.resources.core_trips_load_failed
 import com.example.travelplanner.resources.montserrat_bold
 import com.example.travelplanner.resources.orbit_globe
+import com.example.travelplanner.ui.layout.OrbitWindowHinge
+import com.example.travelplanner.ui.layout.OrbitWindowPane
 import com.example.travelplanner.ui.screens.CompanionsScreen
 import com.example.travelplanner.ui.screens.DemoProfileScreen
 import com.example.travelplanner.ui.screens.DestinationGuideScreen
@@ -81,7 +72,10 @@ import com.example.travelplanner.ui.screens.DestinationWeatherScreen
 import com.example.travelplanner.ui.screens.HomeScreen
 import com.example.travelplanner.ui.screens.ItineraryScreen
 import com.example.travelplanner.ui.screens.NewTripScreen
+import com.example.travelplanner.ui.screens.OrbitLoadingContent
+import com.example.travelplanner.ui.screens.OrbitUnavailableContent
 import com.example.travelplanner.ui.screens.PlaceDetailScreen
+import com.example.travelplanner.ui.screens.SavedPlacesScreen
 import com.example.travelplanner.ui.screens.SettingsScreen
 import com.example.travelplanner.ui.screens.TripsScreen
 import com.example.travelplanner.ui.theme.LocalDarkTheme
@@ -156,7 +150,11 @@ private val navigationConfiguration = SavedStateConfiguration {
 }
 
 @Composable
-fun App(tripStore: TripStore, onThemeChanged: (ThemeMode, Boolean) -> Unit = { _, _ -> }) {
+fun App(
+    tripStore: TripStore,
+    windowHinge: OrbitWindowHinge? = null,
+    onThemeChanged: (ThemeMode, Boolean) -> Unit = { _, _ -> },
+) {
     val backStack = rememberNavBackStack(navigationConfiguration, Splash)
     var savedIds by rememberSaveable(
         stateSaver = listSaver<Set<String>, String>(
@@ -251,7 +249,7 @@ fun App(tripStore: TripStore, onThemeChanged: (ThemeMode, Boolean) -> Unit = { _
 
     TravelPlannerTheme(darkTheme) {
         Surface(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            OrbitWindowPane(windowHinge, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 NavDisplay(
                     modifier = Modifier.fillMaxSize(),
                     backStack = backStack,
@@ -314,7 +312,7 @@ fun App(tripStore: TripStore, onThemeChanged: (ThemeMode, Boolean) -> Unit = { _
                         }
                         entry<SavedPlaces> {
                             SavedPlacesScreen(
-                                savedIds = savedIds,
+                                places = PlaceCatalog.places.filter { it.id in savedIds },
                                 onBack = ::popScreen,
                                 onPlaceSelected = { openScreen(PlaceDetail(it)) },
                             )
@@ -371,7 +369,7 @@ fun App(tripStore: TripStore, onThemeChanged: (ThemeMode, Boolean) -> Unit = { _
                         entry<DemoProfile> {
                             val active = demoProfileActive
                             if (active == null) {
-                                LoadingContent()
+                                OrbitLoadingContent()
                             } else {
                                 DemoProfileScreen(
                                     isDemoActive = active,
@@ -388,7 +386,7 @@ fun App(tripStore: TripStore, onThemeChanged: (ThemeMode, Boolean) -> Unit = { _
                             val companions = selectedCompanions
                             val active = demoProfileActive
                             if (companions == null || active == null) {
-                                LoadingContent()
+                                OrbitLoadingContent()
                             } else {
                                 CompanionsScreen(
                                     selectedIds = companions,
@@ -477,24 +475,7 @@ private fun SplashScreen(onReady: () -> Unit) {
 
 @Composable
 private fun MissingPlaceScreen(onBack: () -> Unit) {
-    UnavailableContent(stringResource(Res.string.core_place_unavailable), onBack)
-}
-
-@Composable
-private fun SavedPlacesScreen(savedIds: Set<String>, onBack: () -> Unit, onPlaceSelected: (String) -> Unit) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(24.dp)) {
-            TextButton(onClick = onBack) { Text(stringResource(Res.string.core_back)) }
-            Spacer(Modifier.size(12.dp))
-            Text(stringResource(Res.string.core_saved_places), style = MaterialTheme.typography.headlineMedium)
-            if (savedIds.isEmpty()) {
-                Text(stringResource(Res.string.core_saved_places_empty), modifier = Modifier.padding(top = 16.dp))
-            }
-            PlaceCatalog.places.filter { it.id in savedIds }.forEach { place ->
-                TextButton(onClick = { onPlaceSelected(place.id) }) { Text(place.name) }
-            }
-        }
-    }
+    OrbitUnavailableContent(stringResource(Res.string.core_place_unavailable), onBack)
 }
 
 private sealed interface DestinationLoad<out T> {
@@ -517,8 +498,8 @@ private fun TripsDestination(store: TripStore, onBack: () -> Unit, onTripSelecte
         }
     }
     when (val load = state) {
-        DestinationLoad.Loading -> LoadingContent()
-        DestinationLoad.Failed -> UnavailableContent(stringResource(Res.string.core_trips_load_failed), onBack) { attempt++ }
+        DestinationLoad.Loading -> OrbitLoadingContent()
+        DestinationLoad.Failed -> OrbitUnavailableContent(stringResource(Res.string.core_trips_load_failed), onBack) { attempt++ }
         is DestinationLoad.Loaded -> TripsScreen(load.data, onBack, onBack, onTripSelected)
     }
 }
@@ -543,13 +524,13 @@ private fun SavedItineraryDestination(
         }
     }
     when (val load = state) {
-        DestinationLoad.Loading -> LoadingContent()
-        DestinationLoad.Failed -> UnavailableContent(stringResource(Res.string.core_trip_load_failed), onBack) { attempt++ }
+        DestinationLoad.Loading -> OrbitLoadingContent()
+        DestinationLoad.Failed -> OrbitUnavailableContent(stringResource(Res.string.core_trip_load_failed), onBack) { attempt++ }
         is DestinationLoad.Loaded -> {
             val trip = load.data
             val place = trip?.let { value -> PlaceCatalog.places.firstOrNull { it.id == value.summary.placeId } }
             if (trip == null || place == null) {
-                UnavailableContent(stringResource(Res.string.core_trip_unavailable), onBack)
+                OrbitUnavailableContent(stringResource(Res.string.core_trip_unavailable), onBack)
             } else {
                 ItineraryScreen(
                     place = place,
@@ -563,19 +544,5 @@ private fun SavedItineraryDestination(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun LoadingContent() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-}
-
-@Composable
-private fun UnavailableContent(message: String, onBack: () -> Unit, onRetry: (() -> Unit)? = null) {
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(message, style = MaterialTheme.typography.titleLarge)
-        if (onRetry != null) Button(onClick = onRetry) { Text(stringResource(Res.string.core_retry)) }
-        TextButton(onClick = onBack) { Text(stringResource(Res.string.core_back)) }
     }
 }

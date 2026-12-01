@@ -21,18 +21,19 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.travelplanner.resources.Res
+import com.example.travelplanner.resources.companion_rohan
 import com.example.travelplanner.resources.icon_back
 import com.example.travelplanner.resources.icon_profile
-import com.example.travelplanner.resources.montserrat_bold
 import com.example.travelplanner.resources.orbit_globe
 import com.example.travelplanner.resources.profile_companions
 import com.example.travelplanner.resources.profile_companions_description
@@ -44,7 +45,6 @@ import com.example.travelplanner.resources.profile_demo_sign_out
 import com.example.travelplanner.resources.profile_guest
 import com.example.travelplanner.resources.profile_guest_description
 import com.example.travelplanner.resources.profile_title
-import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -59,16 +59,7 @@ internal fun DemoProfileScreen(
     OrbitFeatureScreen(title = stringResource(Res.string.profile_title), onBack = onBack) {
         Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
             DemoProfileCard(isDemoActive)
-            if (isDemoActive) {
-                OutlinedButton(
-                    onClick = { onToggleDemo(false) },
-                    enabled = !saving,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                ) {
-                    Text(stringResource(Res.string.profile_demo_sign_out), textAlign = TextAlign.Center)
-                }
-            } else {
+            if (!isDemoActive) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     TripPrimaryButton(
                         stringResource(Res.string.profile_demo_sign_in),
@@ -81,6 +72,16 @@ internal fun DemoProfileScreen(
                 }
             }
             ProfileCompanionsLink(onOpenCompanions)
+            if (isDemoActive) {
+                OutlinedButton(
+                    onClick = { onToggleDemo(false) },
+                    enabled = !saving,
+                    shape = RoundedCornerShape(22.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(Res.string.profile_demo_sign_out), textAlign = TextAlign.Center)
+                }
+            }
         }
     }
 }
@@ -94,38 +95,38 @@ private fun DemoProfileCard(isDemoActive: Boolean) {
         color = colors.surfaceContainerLow,
         border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 26.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        Row(
+            modifier = Modifier.padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Box(
                 modifier = Modifier.size(68.dp).background(colors.primaryContainer, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
-                    painter = painterResource(Res.drawable.orbit_globe),
+                    painter = painterResource(if (isDemoActive) Res.drawable.companion_rohan else Res.drawable.orbit_globe),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(colors.onPrimaryContainer),
-                    modifier = Modifier.size(36.dp),
+                    colorFilter = if (isDemoActive) null else ColorFilter.tint(colors.onPrimaryContainer),
+                    contentScale = ContentScale.Crop,
+                    modifier = if (isDemoActive) Modifier.size(68.dp).clip(CircleShape) else Modifier.size(36.dp),
                 )
             }
-            Text(
-                stringResource(if (isDemoActive) Res.string.profile_demo_active else Res.string.profile_guest),
-                style = MaterialTheme.typography.headlineSmall,
-                fontFamily = FontFamily(Font(Res.font.montserrat_bold, FontWeight.Bold)),
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                stringResource(
-                    if (isDemoActive) Res.string.profile_demo_active_description else Res.string.profile_guest_description,
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(
+                    stringResource(if (isDemoActive) Res.string.profile_demo_active else Res.string.profile_guest),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    stringResource(
+                        if (isDemoActive) Res.string.profile_demo_active_description else Res.string.profile_guest_description,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+            }
         }
     }
 }

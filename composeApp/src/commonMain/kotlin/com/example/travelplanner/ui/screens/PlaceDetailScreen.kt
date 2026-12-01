@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -41,6 +43,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -98,79 +101,119 @@ fun PlaceDetailScreen(
 ) {
     var showDetails by rememberSaveable(place.id) { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
-    val dark = colors.surface.luminance() < 0.5f
-    val tabFont = FontFamily(Font(Res.font.inter_semibold, FontWeight.SemiBold))
-    BoxWithConstraints(Modifier.fillMaxSize().background(colors.background)) {
-        val heroHeight = (maxHeight * 0.55f).coerceIn(230.dp, 434.dp)
-        val isLandscape = maxWidth > maxHeight
-        Column(Modifier.fillMaxSize()) {
-            Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                    .padding(start = 22.dp, end = 22.dp, top = if (isLandscape) 12.dp else 25.dp),
-            ) {
-                DestinationHero(place, isSaved, onBack, onToggleSaved, Modifier.fillMaxWidth().height(heroHeight))
-                Spacer(Modifier.height(17.dp))
-                Row(
-                    Modifier.fillMaxWidth().selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    DetailTab(stringResource(Res.string.places_overview), !showDetails, tabFont) { showDetails = false }
-                    DetailTab(stringResource(Res.string.places_details), showDetails, tabFont) { showDetails = true }
-                }
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    DestinationFact(
-                        Res.drawable.icon_clock,
-                        stringResource(Res.string.places_duration),
-                        pluralStringResource(Res.plurals.places_duration_hours, place.durationHours, place.durationHours),
-                        Modifier.weight(1.16f),
-                    )
-                    DestinationFact(
-                        Res.drawable.icon_weather, stringResource(Res.string.places_temperature), place.temperature,
-                        Modifier.weight(1f),
-                    )
-                    DestinationFact(
-                        Res.drawable.icon_rating, stringResource(Res.string.places_rating), place.rating,
-                        Modifier.weight(0.82f),
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    DetailResourceLink(
-                        stringResource(Res.string.guide_title), Res.drawable.icon_schedule, onGuide, Modifier.weight(1f),
-                    )
-                    DetailResourceLink(
-                        stringResource(Res.string.weather_title), Res.drawable.icon_weather, onWeather, Modifier.weight(1f),
-                    )
-                }
-                Text(
-                    text = stringResource(if (showDetails) place.details else place.overview),
-                    color = if (dark) colors.onSurfaceVariant else DetailMuted,
-                    fontSize = 17.sp,
-                    lineHeight = 23.sp,
-                    modifier = Modifier.padding(top = 22.dp, bottom = 18.dp),
-                )
-            }
-
+    val scrollState = rememberScrollState()
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(colors.background),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        val largeText = LocalDensity.current.fontScale > 1.2f
+        val compact = maxWidth < 360.dp || largeText
+        val heroHeight = (maxHeight * 0.55f).coerceIn(if (largeText) 268.dp else 230.dp, 434.dp)
+        val paneThreshold = if (largeText) 900.dp else 760.dp
+        if (maxWidth >= paneThreshold && maxHeight >= 440.dp) {
+            val wideHeroHeight = (maxHeight - 48.dp).coerceAtMost(460.dp)
             Row(
-                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 15.dp),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                Modifier.widthIn(max = 1080.dp).fillMaxSize().verticalScroll(scrollState)
+                    .padding(horizontal = 28.dp, vertical = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
             ) {
-                DetailAction(
-                    stringResource(Res.string.places_plan), primary = true, onClick = onEnterPlan, modifier = Modifier.weight(1f),
+                DestinationHero(
+                    place, isSaved, compact, onBack, onToggleSaved,
+                    Modifier.weight(1.08f).height(wideHeroHeight),
                 )
-                DetailAction(
-                    stringResource(Res.string.places_view_other), primary = false, onClick = onViewOther, modifier = Modifier.weight(1f),
+                Column(Modifier.weight(1f)) {
+                    DestinationDetails(place, showDetails, { showDetails = it }, onGuide, onWeather)
+                    DestinationActions(
+                        compact, onEnterPlan, onViewOther, Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                }
+            }
+        } else {
+            val isLandscape = maxWidth > maxHeight
+            Column(Modifier.widthIn(max = 620.dp).fillMaxSize()) {
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)
+                        .padding(start = 22.dp, end = 22.dp, top = if (isLandscape) 12.dp else 25.dp),
+                ) {
+                    DestinationHero(
+                        place, isSaved, compact, onBack, onToggleSaved, Modifier.fillMaxWidth().height(heroHeight),
+                    )
+                    Spacer(Modifier.height(17.dp))
+                    DestinationDetails(place, showDetails, { showDetails = it }, onGuide, onWeather)
+                }
+                DestinationActions(
+                    compact, onEnterPlan, onViewOther,
+                    Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 15.dp),
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun DestinationDetails(
+    place: Place,
+    showDetails: Boolean,
+    onShowDetails: (Boolean) -> Unit,
+    onGuide: () -> Unit,
+    onWeather: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.surface.luminance() < 0.5f
+    val tabFont = FontFamily(Font(Res.font.inter_semibold, FontWeight.SemiBold))
+    FlowRow(
+        Modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        DetailTab(stringResource(Res.string.places_overview), !showDetails, tabFont) { onShowDetails(false) }
+        DetailTab(stringResource(Res.string.places_details), showDetails, tabFont) { onShowDetails(true) }
+    }
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(13.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        DestinationFact(
+            Res.drawable.icon_clock,
+            stringResource(Res.string.places_duration),
+            pluralStringResource(Res.plurals.places_duration_hours, place.durationHours, place.durationHours),
+        )
+        DestinationFact(Res.drawable.icon_weather, stringResource(Res.string.places_temperature), place.temperature)
+        DestinationFact(Res.drawable.icon_rating, stringResource(Res.string.places_rating), place.rating)
+    }
+    Text(
+        text = stringResource(if (showDetails) place.details else place.overview),
+        color = if (dark) colors.onSurfaceVariant else DetailMuted,
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.padding(top = 18.dp),
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        DetailResourceLink(
+            stringResource(Res.string.guide_title), Res.drawable.icon_schedule, onGuide, Modifier.weight(1f),
+        )
+        DetailResourceLink(
+            stringResource(Res.string.weather_title), Res.drawable.icon_weather, onWeather, Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun DestinationActions(compact: Boolean, onEnterPlan: () -> Unit, onViewOther: () -> Unit, modifier: Modifier) {
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DetailAction(
+            stringResource(Res.string.places_plan), primary = true, onClick = onEnterPlan, modifier = Modifier.weight(1f),
+        )
+        DetailAction(
+            stringResource(Res.string.places_view_other), primary = false, onClick = onViewOther, modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -208,6 +251,7 @@ private fun DetailResourceLink(
 private fun DestinationHero(
     place: Place,
     isSaved: Boolean,
+    compact: Boolean,
     onBack: () -> Unit,
     onToggleSaved: () -> Unit,
     modifier: Modifier,
@@ -245,9 +289,10 @@ private fun DestinationHero(
             tint = if (isSaved) ColorFilter.tint(Color(0xFFFFA360)) else null,
         )
         Row(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 26.dp)
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .padding(horizontal = if (compact) 12.dp else 22.dp, vertical = if (compact) 16.dp else 26.dp)
                 .background(Brush.linearGradient(listOf(color1, color2)), RoundedCornerShape(16.dp))
-                .padding(horizontal = 17.dp, vertical = 14.dp),
+                .padding(horizontal = if (compact) 13.dp else 17.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
@@ -255,20 +300,26 @@ private fun DestinationHero(
                 Text(
                     text = place.name,
                     color = Color.White,
-                    fontSize = 24.sp,
+                    fontSize = if (compact) 20.sp else 22.sp,
                     fontWeight = FontWeight.SemiBold,
-                    lineHeight = 29.sp,
+                    lineHeight = if (compact) 25.sp else 28.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Image(painterResource(Res.drawable.detail_location), null, Modifier.size(19.dp, 22.dp))
-                    Text(place.location, color = Color(0xFFF1F1F1), fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        place.location,
+                        color = Color(0xFFF1F1F1),
+                        fontSize = if (compact) 14.sp else 16.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(stringResource(Res.string.places_price), color = Color(0xFFDDDDDD), fontSize = 15.sp)
-                Text(place.price, color = Color(0xFFEEEEEE), fontSize = 24.sp, maxLines = 1)
+                Text(stringResource(Res.string.places_price), color = Color(0xFFDDDDDD), fontSize = 14.sp)
+                Text(place.price, color = Color(0xFFEEEEEE), fontSize = if (compact) 18.sp else 20.sp, maxLines = 1)
             }
         }
     }
@@ -312,17 +363,20 @@ private fun DetailTab(label: String, active: Boolean, font: FontFamily, onClick:
             text = label,
             color = color,
             fontFamily = font,
-            fontSize = if (active) 22.sp else 16.sp,
+            fontSize = if (active) 18.sp else 16.sp,
             fontWeight = FontWeight.SemiBold,
         )
     }
 }
 
 @Composable
-private fun DestinationFact(icon: DrawableResource, label: String, value: String, modifier: Modifier) {
+private fun DestinationFact(icon: DrawableResource, label: String, value: String) {
     val colors = MaterialTheme.colorScheme
     val dark = colors.surface.luminance() < 0.5f
-    Row(modifier.semantics(mergeDescendants = true) { contentDescription = label }, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.semantics(mergeDescendants = true) { contentDescription = label },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(
             Modifier.size(34.dp).background(if (dark) colors.surfaceContainerHigh else Color(0xFFEDEDED), RoundedCornerShape(6.dp)),
             contentAlignment = Alignment.Center,

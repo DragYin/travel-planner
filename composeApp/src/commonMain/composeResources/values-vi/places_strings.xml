@@ -10,11 +10,13 @@
     <string name="places_latest">Mới nhất</string>
     <string name="places_near_kochi">Gần Kochi · Vị trí minh họa</string>
     <string name="places_no_results">Không tìm thấy địa điểm phù hợp.</string>
+    <string name="places_empty_catalog">Chưa có điểm đến nào.</string>
+    <string name="places_clear_search">Xóa tìm kiếm</string>
     <string name="places_sort">Sắp xếp địa điểm</string>
-    <string name="places_done">Xong</string>
+    <string name="places_close_sort">Đóng tùy chọn sắp xếp</string>
     <string name="places_search_hint">Tìm địa điểm</string>
     <string name="places_search_description">Tìm địa điểm</string>
-    <string name="places_filter">Lọc địa điểm</string>
+    <string name="places_filter">Tùy chọn sắp xếp</string>
     <string name="places_nav_home">Trang chủ</string>
     <string name="places_nav_trips">Chuyến đi</string>
     <string name="places_nav_saved">Địa điểm đã lưu</string>

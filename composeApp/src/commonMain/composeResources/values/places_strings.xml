@@ -10,11 +10,13 @@
     <string name="places_latest">Latest</string>
     <string name="places_near_kochi">Near Kochi · Sample location</string>
     <string name="places_no_results">No places match your search.</string>
+    <string name="places_empty_catalog">No destinations available.</string>
+    <string name="places_clear_search">Clear search</string>
     <string name="places_sort">Sort places</string>
-    <string name="places_done">Done</string>
+    <string name="places_close_sort">Close sort options</string>
     <string name="places_search_hint">Search Places</string>
     <string name="places_search_description">Search places</string>
-    <string name="places_filter">Filter places</string>
+    <string name="places_filter">Sort options</string>
     <string name="places_nav_home">Home</string>
     <string name="places_nav_trips">Trips</string>
     <string name="places_nav_saved">Saved places</string>
