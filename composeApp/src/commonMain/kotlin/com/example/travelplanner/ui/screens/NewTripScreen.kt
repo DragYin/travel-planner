@@ -70,7 +70,7 @@ import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun NewTripScreen(place: Place, onBack: () -> Unit, onNext: (Long, Long) -> Unit) {
+fun NewTripScreen(place: Place, onBack: () -> Unit, onVisit: (Long) -> Unit, onNext: (Long, Long) -> Unit) {
     val today = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
     var shownMonthEpochDay by rememberSaveable(place.id) {
         mutableLongStateOf(LocalDate(today.year, today.month, 1).toEpochDays())
@@ -121,6 +121,10 @@ fun NewTripScreen(place: Place, onBack: () -> Unit, onNext: (Long, Long) -> Unit
             modifier = Modifier.padding(top = 8.dp, bottom = 14.dp),
         )
     }
+    val dateContext: @Composable () -> Unit = {
+        TripDateSummary(summary)
+        if (start != null) VisitConditionsLink(start) { onVisit(start) }
+    }
 
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val showContextPane = maxWidth >= 760.dp && maxHeight >= 420.dp
@@ -136,7 +140,7 @@ fun NewTripScreen(place: Place, onBack: () -> Unit, onNext: (Long, Long) -> Unit
                 ) {
                     Column(Modifier.weight(0.72f).verticalScroll(rememberScrollState())) {
                         TripPlaceBanner(place, place.name, place.location, Modifier.fillMaxWidth().heightIn(min = 184.dp))
-                        TripDateSummary(summary)
+                        dateContext()
                     }
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         Column(
@@ -155,7 +159,7 @@ fun NewTripScreen(place: Place, onBack: () -> Unit, onNext: (Long, Long) -> Unit
                     TripPlaceBanner(place, place.name, place.location, Modifier.fillMaxWidth().heightIn(min = 78.dp))
                     Spacer(Modifier.height(24.dp))
                     calendar()
-                    TripDateSummary(summary)
+                    dateContext()
                 }
                 nextStep()
             }
@@ -174,7 +178,7 @@ private fun TripDateSummary(summary: String) {
 }
 
 @Composable
-private fun TripCalendar(
+internal fun TripCalendar(
     monthStart: LocalDate,
     selectedStart: Long?,
     selectedEnd: Long?,

@@ -44,11 +44,14 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.example.travelplanner.data.PlaceCatalog
+import com.example.travelplanner.data.planning.TravelPreferences
+import com.example.travelplanner.data.planning.recommendPlaces
 import com.example.travelplanner.data.trip.ThemeMode
 import com.example.travelplanner.data.trip.TripActivity
 import com.example.travelplanner.data.trip.TripPlan
 import com.example.travelplanner.data.trip.TripStore
 import com.example.travelplanner.data.trip.TripSummary
+import com.example.travelplanner.data.weather.ForecastSource
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.core_app_brand
 import com.example.travelplanner.resources.core_place_unavailable
@@ -73,9 +76,11 @@ import com.example.travelplanner.ui.screens.NewTripScreen
 import com.example.travelplanner.ui.screens.OrbitLoadingContent
 import com.example.travelplanner.ui.screens.OrbitUnavailableContent
 import com.example.travelplanner.ui.screens.PlaceDetailScreen
+import com.example.travelplanner.ui.screens.RecommendationsScreen
 import com.example.travelplanner.ui.screens.SavedPlacesScreen
 import com.example.travelplanner.ui.screens.SettingsScreen
 import com.example.travelplanner.ui.screens.TripsScreen
+import com.example.travelplanner.ui.screens.VisitConditionsScreen
 import com.example.travelplanner.ui.theme.LocalDarkTheme
 import com.example.travelplanner.ui.theme.TravelPlannerTheme
 import kotlinx.coroutines.CancellationException
@@ -93,6 +98,9 @@ private data object Splash : NavKey
 
 @Serializable
 private data object Home : NavKey
+
+@Serializable
+private data object Recommendations : NavKey
 
 @Serializable
 private data class PlaceDetail(val id: String) : NavKey
@@ -125,13 +133,17 @@ private data object TravelCompanions : NavKey
 private data class PlaceGuide(val id: String) : NavKey
 
 @Serializable
-private data class PlaceWeather(val id: String) : NavKey
+private data class PlaceWeather(val id: String, val epochDay: Long? = null) : NavKey
+
+@Serializable
+private data class PlaceVisit(val id: String, val epochDay: Long? = null) : NavKey
 
 private val navigationConfiguration = SavedStateConfiguration {
     serializersModule = SerializersModule {
         polymorphic(NavKey::class) {
             subclass(Splash::class, Splash.serializer())
             subclass(Home::class, Home.serializer())
+            subclass(Recommendations::class, Recommendations.serializer())
             subclass(PlaceDetail::class, PlaceDetail.serializer())
             subclass(SavedPlaces::class, SavedPlaces.serializer())
             subclass(Trips::class, Trips.serializer())
@@ -143,6 +155,7 @@ private val navigationConfiguration = SavedStateConfiguration {
             subclass(TravelCompanions::class, TravelCompanions.serializer())
             subclass(PlaceGuide::class, PlaceGuide.serializer())
             subclass(PlaceWeather::class, PlaceWeather.serializer())
+            subclass(PlaceVisit::class, PlaceVisit.serializer())
         }
     }
 }
@@ -150,6 +163,7 @@ private val navigationConfiguration = SavedStateConfiguration {
 @Composable
 fun App(
     tripStore: TripStore,
+    forecastSource: ForecastSource,
     windowHinge: OrbitWindowHinge? = null,
     onThemeChanged: (ThemeMode, Boolean) -> Unit = { _, _ -> },
 ) {
@@ -160,6 +174,7 @@ fun App(
     val demoProfileActive by tripStore.demoProfileActive.collectAsState(initial = null)
     val selectedCompanions by tripStore.selectedCompanions.collectAsState(initial = null)
     val savedIds by tripStore.savedPlaceIds.collectAsState(initial = null)
+    val travelPreferences by tripStore.travelPreferences.collectAsState(initial = null)
     var savingTheme by remember { mutableStateOf(false) }
     var savingItinerary by remember { mutableStateOf(false) }
     var savingDiscoveryPreference by remember { mutableStateOf(false) }
@@ -279,7 +294,30 @@ fun App(
                                 onTrips = { openScreen(Trips) },
                                 onProfile = { openScreen(DemoProfile) },
                                 onSettings = { openScreen(Settings) },
+                                onRecommendations = { openScreen(Recommendations) },
                             )
+                        }
+                        entry<Recommendations> {
+                            val preferences = travelPreferences
+                            val currentSavedIds = savedIds
+                            if (preferences == null || currentSavedIds == null) {
+                                OrbitLoadingContent()
+                            } else {
+                                val recommended = remember(preferences, currentSavedIds) {
+                                    recommendPlaces(PlaceCatalog.places, preferences, currentSavedIds)
+                                }
+                                RecommendationsScreen(
+                                    recommendations = recommended,
+                                    selectedStyle = preferences.style,
+                                    enabled = !savingDiscoveryPreference,
+                                    onSelectTravelStyle = { style ->
+                                        saveDiscoveryPreference { tripStore.setTravelStyle(style) }
+                                    },
+                                    onPlaceSelected = { openScreen(PlaceDetail(it)) },
+                                    onSettings = { openScreen(Settings) },
+                                    onBack = ::popScreen,
+                                )
+                            }
                         }
                         entry<PlaceDetail> { route ->
                             val place = PlaceCatalog.places.firstOrNull { it.id == route.id }
@@ -289,6 +327,13 @@ fun App(
                                 PlaceDetailScreen(
                                     place = place,
                                     isSaved = savedIds?.contains(place.id) == true,
+                                    feedback = travelPreferences?.feedback?.get(place.id),
+                                    feedbackEnabled = travelPreferences != null && !savingDiscoveryPreference,
+                                    onPlaceFeedback = { feedback ->
+                                        if (travelPreferences != null) {
+                                            saveDiscoveryPreference { tripStore.setPlaceFeedback(place.id, feedback) }
+                                        }
+                                    },
                                     onBack = ::popScreen,
                                     onToggleSaved = { toggleSavedPlace(place.id) },
                                     onEnterPlan = { openScreen(NewTrip(place.id)) },
@@ -308,7 +353,12 @@ fun App(
                             if (place == null) {
                                 MissingPlaceScreen(onBack = ::popScreen)
                             } else {
-                                DestinationGuideScreen(place, ::popScreen) { openScreen(NewTrip(place.id)) }
+                                DestinationGuideScreen(
+                                    place = place,
+                                    onBack = ::popScreen,
+                                    onVisit = { openScreen(PlaceVisit(place.id)) },
+                                    onPlan = { openScreen(NewTrip(place.id)) },
+                                )
                             }
                         }
                         entry<PlaceWeather> { route ->
@@ -316,7 +366,17 @@ fun App(
                             if (place == null) {
                                 MissingPlaceScreen(onBack = ::popScreen)
                             } else {
-                                DestinationWeatherScreen(place, ::popScreen)
+                                DestinationWeatherScreen(place, forecastSource, route.epochDay, ::popScreen)
+                            }
+                        }
+                        entry<PlaceVisit> { route ->
+                            val place = PlaceCatalog.places.firstOrNull { it.id == route.id }
+                            if (place == null) {
+                                MissingPlaceScreen(onBack = ::popScreen)
+                            } else {
+                                VisitConditionsScreen(place, route.epochDay, ::popScreen) { day ->
+                                    openScreen(PlaceWeather(place.id, day))
+                                }
                             }
                         }
                         entry<SavedPlaces> {
@@ -339,9 +399,12 @@ fun App(
                             if (place == null) {
                                 MissingPlaceScreen(onBack = ::popScreen)
                             } else {
-                                NewTripScreen(place, ::popScreen) { start, end ->
-                                    openScreen(DraftItinerary(place.id, start, end))
-                                }
+                                NewTripScreen(
+                                    place = place,
+                                    onBack = ::popScreen,
+                                    onVisit = { openScreen(PlaceVisit(place.id, it)) },
+                                    onNext = { start, end -> openScreen(DraftItinerary(place.id, start, end)) },
+                                )
                             }
                         }
                         entry<DraftItinerary> { route ->
@@ -357,6 +420,7 @@ fun App(
                                     isExistingTrip = false,
                                     isSaving = savingItinerary,
                                     onBack = ::popScreen,
+                                    onVisit = { openScreen(PlaceVisit(place.id, it)) },
                                     onSave = { saveTrip(null, place.id, route.startEpochDay, route.endEpochDay, it) },
                                 )
                             }
@@ -367,6 +431,7 @@ fun App(
                                 tripId = route.tripId,
                                 isSaving = savingItinerary,
                                 onBack = ::popScreen,
+                                onVisit = { placeId, day -> openScreen(PlaceVisit(placeId, day)) },
                                 onSave = { trip, activities ->
                                     saveTrip(trip.id, trip.placeId, trip.startEpochDay, trip.endEpochDay, activities)
                                 },
@@ -375,9 +440,16 @@ fun App(
                         entry<Settings> {
                             SettingsScreen(
                                 themeMode = themeMode,
-                                enabled = !savingTheme,
+                                enabled = !savingTheme && !savingDiscoveryPreference && travelPreferences != null,
                                 onBack = ::popScreen,
                                 onSelect = ::setAppearance,
+                                travelPreferences = travelPreferences ?: TravelPreferences(),
+                                onSelectTravelStyle = { style ->
+                                    saveDiscoveryPreference { tripStore.setTravelStyle(style) }
+                                },
+                                onResetTravelPreferences = {
+                                    saveDiscoveryPreference { tripStore.resetTravelPreferences() }
+                                },
                             )
                         }
                         entry<DemoProfile> {
@@ -524,6 +596,7 @@ private fun SavedItineraryDestination(
     tripId: Long,
     isSaving: Boolean,
     onBack: () -> Unit,
+    onVisit: (String, Long) -> Unit,
     onSave: (TripSummary, List<TripActivity>) -> Unit,
 ) {
     var attempt by remember { mutableStateOf(0) }
@@ -554,6 +627,7 @@ private fun SavedItineraryDestination(
                     isExistingTrip = true,
                     isSaving = isSaving,
                     onBack = onBack,
+                    onVisit = { onVisit(place.id, it) },
                     onSave = { onSave(trip.summary, it) },
                 )
             }

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="planning_data_manali_best_season">Tháng 4 đến tháng 6 là khoảng thời gian thích hợp để tham quan khu vực Manali. Muốn đi lúc vắng hơn, bạn có thể chọn ngày trong tuần và kiểm tra tình trạng đường trước khi đến đường hầm.</string>
+    <string name="planning_data_munnar_best_season">Cơ quan du lịch Kerala gợi ý tháng 11 đến tháng 2 để ghé Munnar và các thị trấn vùng đồi. Bạn có thể chọn ngày trong tuần để tránh lúc đông khách.</string>
+    <string name="planning_data_republic_day">Ngày Cộng hòa Ấn Độ</string>
+    <string name="planning_data_independence_day">Ngày Độc lập Ấn Độ</string>
+    <string name="planning_data_gandhi_jayanti">Ngày sinh Mahatma Gandhi</string>
+    <string name="planning_data_christmas">Lễ Giáng sinh</string>
+    <string name="planning_data_himachal_statehood">Ngày thành lập bang Himachal Pradesh</string>
+    <string name="planning_data_himachal_day">Ngày Himachal</string>
+    <string name="planning_data_dussehra">Lễ Dussehra</string>
+    <string name="planning_data_diwali">Lễ Diwali</string>
+    <string name="planning_data_vishu">Lễ Vishu</string>
+    <string name="planning_data_holiday_central">Ngày nghỉ ghi trong lịch của chính phủ Ấn Độ. Giờ mở cửa tùy từng địa điểm.</string>
+    <string name="planning_data_holiday_state">Ngày nghỉ ghi trong lịch của bang. Giờ mở cửa và tình hình giao thông tại địa phương có thể thay đổi.</string>
+    <string name="planning_data_rohtang_pass">Đường đèo Rohtang vào mùa đông</string>
+    <string name="planning_data_rohtang_pass_season">Đường qua đèo thường đóng vào mùa đông do tuyết. Lưu ý này áp dụng cho đèo Rohtang. Hãy xem thông báo đường bộ của huyện để kiểm tra riêng tuyến qua hầm Atal.</string>
+    <string name="planning_data_manali_carnival">Lễ hội mùa đông Manali</string>
+    <string name="planning_data_manali_carnival_period">Manali thường tổ chức lễ hội mùa đông vào tháng 1. Hãy kiểm tra lịch của địa phương cho năm bạn chọn.</string>
+    <string name="planning_data_kullu_dussehra">Lễ hội Kullu Dussehra</string>
+    <string name="planning_data_kullu_dussehra_period">Lễ hội diễn ra ở Kullu vào dịp Dussehra. Xem chương trình của huyện để biết ngày cụ thể và thông tin giao thông.</string>
+    <string name="planning_data_eravikulam">Lịch mở cửa Vườn quốc gia Eravikulam</string>
+    <string name="planning_data_eravikulam_confirmed">Vườn quốc gia gần Munnar đã ngừng đón khách từ ngày 1 tháng 2 đến hết ngày 31 tháng 3 năm 2026 trong mùa sinh sản của dê núi Nilgiri.</string>
+    <string name="planning_data_eravikulam_season">Vườn quốc gia Eravikulam gần Munnar có thể đóng cửa vào mùa sinh sản của dê núi Nilgiri. Cơ quan lâm nghiệp công bố ngày cụ thể hằng năm.</string>
+    <string name="planning_data_onam">Kỳ nghỉ lễ Onam</string>
+    <string name="planning_data_onam_period">Kerala công bố lịch nghỉ Onam từ ngày 11 đến 14 tháng 9 năm 2027. Giờ tổ chức lễ hội và giờ mở cửa tùy từng địa điểm.</string>
+    <string name="planning_data_source_india_calendar">Lịch nghỉ của chính phủ Ấn Độ</string>
+    <string name="planning_data_source_manali">Cơ quan du lịch Himachal · Manali</string>
+    <string name="planning_data_source_himachal_calendar">Lịch nghỉ của bang Himachal Pradesh</string>
+    <string name="planning_data_source_kullu">Huyện Kullu · các lễ hội</string>
+    <string name="planning_data_source_road_status">Huyện Lahaul và Spiti · tình trạng đường bộ</string>
+    <string name="planning_data_source_kerala_tourism">Cơ quan du lịch Kerala · thông tin tham quan</string>
+    <string name="planning_data_source_kerala_calendar">Lịch nghỉ của chính quyền Kerala</string>
+    <string name="planning_data_source_eravikulam">Cơ quan lâm nghiệp Kerala · quyết định đóng cửa vườn quốc gia</string>
+</resources>

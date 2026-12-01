@@ -1,0 +1,24 @@
+<resources>
+    <string name="visit_title">Thông tin ngày đi</string>
+    <string name="visit_change_date">Ngày dự định đi</string>
+    <string name="visit_forecast">Thời tiết ngày này</string>
+    <string name="visit_best_season">Thời điểm nên đi</string>
+    <string name="visit_in_season">Ngày bạn chọn nằm trong mùa thích hợp.</string>
+    <string name="visit_crowd_estimate">Ước tính độ đông</string>
+    <string name="visit_crowd_quiet">Có thể khá vắng</string>
+    <string name="visit_crowd_moderate">Có thể đông vừa</string>
+    <string name="visit_crowd_busy">Có thể rất đông</string>
+    <string name="visit_factor_weekend">Cuối tuần</string>
+    <string name="visit_factor_peak">Mùa cao điểm</string>
+    <string name="visit_factor_holiday">Ngày nghỉ lễ</string>
+    <string name="visit_factor_festival">Dịp lễ hội</string>
+    <string name="visit_estimate_limited">Ước tính dựa trên mùa, cuối tuần và sự kiện có trong lịch. Lượng khách thực tế có thể khác.</string>
+    <string name="visit_notices">Ngày lễ và thông báo</string>
+    <string name="visit_holiday">Ngày nghỉ lễ</string>
+    <string name="visit_festival">Lễ hội</string>
+    <string name="visit_closure">Thông tin đóng cửa</string>
+    <string name="visit_schedule_unconfirmed">Kiểm tra lịch chính thức trước khi đi.</string>
+    <string name="visit_no_notices">Chưa có thông báo cho ngày này trong lịch của Orbit. Bạn có thể kiểm tra các nguồn bên dưới để biết thay đổi.</string>
+    <string name="visit_no_details">Chưa có thông tin ngày đi cho điểm đến này.</string>
+    <string name="visit_sources">Nguồn thông tin</string>
+</resources>

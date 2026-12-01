@@ -7,13 +7,28 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,72 +36,160 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.travelplanner.data.Place
+import com.example.travelplanner.data.weather.ForecastDay
+import com.example.travelplanner.data.weather.ForecastReport
+import com.example.travelplanner.data.weather.ForecastSource
+import com.example.travelplanner.data.weather.forecastDayCount
+import com.example.travelplanner.data.weather.forecastTimeZone
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.icon_weather
-import com.example.travelplanner.resources.montserrat_bold
-import com.example.travelplanner.resources.weather_afternoon
+import com.example.travelplanner.resources.weather_as_of
+import com.example.travelplanner.resources.weather_attribution
 import com.example.travelplanner.resources.weather_celsius
 import com.example.travelplanner.resources.weather_clear
 import com.example.travelplanner.resources.weather_cloudy
-import com.example.travelplanner.resources.weather_evening
-import com.example.travelplanner.resources.weather_example_day
-import com.example.travelplanner.resources.weather_light_rain
+import com.example.travelplanner.resources.weather_conditions_unavailable
+import com.example.travelplanner.resources.weather_daily_forecast
+import com.example.travelplanner.resources.weather_daily_precipitation
+import com.example.travelplanner.resources.weather_date_unavailable
+import com.example.travelplanner.resources.weather_drizzle
+import com.example.travelplanner.resources.weather_forecast_days
+import com.example.travelplanner.resources.weather_loading
 import com.example.travelplanner.resources.weather_mist
-import com.example.travelplanner.resources.weather_morning
+import com.example.travelplanner.resources.weather_model_current
+import com.example.travelplanner.resources.weather_no_forecast
 import com.example.travelplanner.resources.weather_partly_cloudy
-import com.example.travelplanner.resources.weather_sample_details
-import com.example.travelplanner.resources.weather_sample_label
+import com.example.travelplanner.resources.weather_rain
+import com.example.travelplanner.resources.weather_refresh
+import com.example.travelplanner.resources.weather_retry
+import com.example.travelplanner.resources.weather_saved_forecast
+import com.example.travelplanner.resources.weather_snow
+import com.example.travelplanner.resources.weather_south_portal
+import com.example.travelplanner.resources.weather_temp_range
+import com.example.travelplanner.resources.weather_thunderstorm
 import com.example.travelplanner.resources.weather_title
-import org.jetbrains.compose.resources.Font
+import kotlin.time.Clock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun DestinationWeatherScreen(place: Place, onBack: () -> Unit) {
+internal fun DestinationWeatherScreen(
+    place: Place,
+    forecastSource: ForecastSource,
+    initialEpochDay: Long? = null,
+    onBack: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
-    val example = when (place.id) {
-        "munnar" -> MunnarWeatherExample
-        else -> RohtangWeatherExample
+    val today = Clock.System.now().toLocalDateTime(forecastTimeZone).date
+    var selectedDay by rememberSaveable(place.id, initialEpochDay) {
+        mutableLongStateOf(initialEpochDay ?: today.toEpochDays())
+    }
+    var refresh by remember(place.id) { mutableIntStateOf(0) }
+    var report by remember(place.id, forecastSource) { mutableStateOf<ForecastReport?>(null) }
+    var loading by remember(place.id, forecastSource) { mutableStateOf(true) }
+    LaunchedEffect(place.id, forecastSource, refresh) {
+        loading = true
+        report = forecastSource.forecast(place.id, refresh = refresh > 0)
+        loading = false
     }
 
+    val selectedDate = LocalDate.fromEpochDays(selectedDay)
+    val day = report?.days?.firstOrNull { it.date == selectedDate }
+    val current = report?.current?.takeIf { it.modelTime.date == today && selectedDate == today }
+    val inHorizon = selectedDay in today.toEpochDays() until today.toEpochDays() + forecastDayCount
+    val dates = remember(today, initialEpochDay) {
+        val availableDates = List(forecastDayCount) { LocalDate.fromEpochDays(today.toEpochDays() + it) }
+        val planned = initialEpochDay?.let(LocalDate::fromEpochDays)
+        if (planned != null && planned !in availableDates) (availableDates + planned).sorted() else availableDates
+    }
+    val uriHandler = LocalUriHandler.current
+
     OrbitFeatureScreen(title = stringResource(Res.string.weather_title), onBack = onBack) {
-        WeatherHero(place, example.summary)
-        Text(
-            text = stringResource(Res.string.weather_sample_details),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant,
+        val currentTemperature = current?.temperature
+        WeatherHero(
+            place = place,
+            primaryText = when {
+                currentTemperature != null -> stringResource(Res.string.weather_celsius, currentTemperature)
+                day != null -> temperatureLabel(day)
+                else -> null
+            },
+            condition = current?.conditionCode ?: day?.conditionCode,
+            date = selectedDate,
+            now = currentTemperature != null && report?.savedAfterFailedRefresh != true,
         )
-        Column(
-            modifier = Modifier.fillMaxWidth().background(colors.surfaceContainerLow, RoundedCornerShape(22.dp))
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = stringResource(Res.string.weather_example_day),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                stringResource(Res.string.weather_forecast_days),
+                style = MaterialTheme.typography.titleSmall,
                 color = colors.onSurface,
                 modifier = Modifier.semantics { heading() },
             )
-            example.periods.forEachIndexed { index, period ->
-                if (index > 0) HorizontalDivider(color = colors.outlineVariant)
-                WeatherPeriodRow(period)
+            LazyRow(
+                state = rememberLazyListState(initialFirstVisibleItemIndex = dates.indexOf(selectedDate).coerceAtLeast(0)),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(dates, key = { it.toEpochDays() }) { date ->
+                    FilterChip(
+                        selected = date == selectedDate,
+                        onClick = { selectedDay = date.toEpochDays() },
+                        label = { Text(tripDateLabel(date, short = true)) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = colors.primaryContainer,
+                            selectedLabelColor = colors.onPrimaryContainer,
+                        ),
+                    )
+                }
             }
+        }
+        val latest = report
+        when {
+            !inHorizon -> ForecastMessage(stringResource(Res.string.weather_date_unavailable))
+            loading && day == null -> {
+                Text(
+                    stringResource(Res.string.weather_loading),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            day == null -> ForecastMessage(stringResource(Res.string.weather_no_forecast))
+            else -> ForecastDetails(day, latest?.savedAfterFailedRefresh == true)
+        }
+        if (latest != null) {
+            val localUpdate = latest.fetchedAt.toLocalDateTime(forecastTimeZone)
+            val time = localUpdate.time.toString().take(5)
+            Text(
+                stringResource(Res.string.weather_as_of, tripDateLabel(localUpdate.date), time),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+        }
+        TextButton(
+            onClick = { refresh++ },
+            enabled = !loading,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(if (report == null) Res.string.weather_retry else Res.string.weather_refresh))
+        }
+        TextButton(onClick = { uriHandler.openUri("https://open-meteo.com/en/docs") }) {
+            Text(stringResource(Res.string.weather_attribution), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
 
 @Composable
-private fun WeatherHero(place: Place, condition: StringResource) {
-    val headingFont = FontFamily(Font(Res.font.montserrat_bold, FontWeight.Bold))
+private fun WeatherHero(place: Place, primaryText: String?, condition: Int?, date: LocalDate, now: Boolean) {
     Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF232738))) {
         Image(
             painter = painterResource(place.coverImage),
@@ -96,106 +199,137 @@ private fun WeatherHero(place: Place, condition: StringResource) {
         )
         Box(
             Modifier.matchParentSize().background(
-                Brush.verticalGradient(listOf(Color(0xC3282C40), Color(0xE9171C2B))),
+                Brush.verticalGradient(listOf(Color(0xBB282C40), Color(0xE9171C2B))),
             ),
         )
         Column(
             modifier = Modifier.fillMaxWidth().padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = stringResource(Res.string.weather_sample_label),
-                modifier = Modifier.background(Color(0xFFFFE4D7), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                text = tripDateLabel(date),
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF561B04),
+                color = Color(0xFFFFDDCD),
             )
             Text(
                 text = place.name,
                 style = MaterialTheme.typography.titleLarge,
-                fontFamily = headingFont,
-                fontWeight = FontWeight.Bold,
                 color = Color.White,
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = place.temperature,
-                        fontSize = 36.sp,
-                        lineHeight = 42.sp,
-                        fontFamily = headingFont,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                    )
-                    Text(
-                        text = stringResource(condition),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Color(0xFFF4E7E1),
-                    )
-                }
-                Image(
-                    painter = painterResource(Res.drawable.icon_weather),
-                    contentDescription = null,
-                    modifier = Modifier.size(42.dp),
-                    colorFilter = ColorFilter.tint(Color(0xFFFFDDCD)),
+            if (place.id == "rohtang-tunnel") {
+                Text(
+                    text = stringResource(Res.string.weather_south_portal),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFFF4E7E1),
                 )
+            }
+            if (primaryText != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = primaryText,
+                            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 30.sp, lineHeight = 36.sp),
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                        )
+                        Text(
+                            text = stringResource(conditionLabel(condition)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFFF4E7E1),
+                        )
+                        if (now) {
+                            Text(
+                                text = stringResource(Res.string.weather_model_current),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFF4E7E1),
+                            )
+                        }
+                    }
+                    if (condition != null && condition in 1..3) {
+                        Image(
+                            painter = painterResource(Res.drawable.icon_weather),
+                            contentDescription = null,
+                            modifier = Modifier.size(38.dp),
+                            colorFilter = ColorFilter.tint(Color(0xFFFFDDCD)),
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun WeatherPeriodRow(period: ExamplePeriod) {
+private fun ForecastDetails(day: ForecastDay, saved: Boolean) {
     val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        modifier = Modifier.fillMaxWidth().background(colors.surfaceContainerLow, RoundedCornerShape(22.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            stringResource(Res.string.weather_daily_forecast),
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+        val summary = temperatureLabel(day)
+        Text(
+            text = summary?.let { "${stringResource(conditionLabel(day.conditionCode))} · $it" }
+                ?: stringResource(conditionLabel(day.conditionCode)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurface,
+        )
+        val chance = day.precipitationChance
+        if (chance != null) {
             Text(
-                text = stringResource(period.label),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.onSurface,
-            )
-            Text(
-                text = stringResource(period.condition),
+                stringResource(Res.string.weather_daily_precipitation, "$chance%"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
             )
         }
-        Text(
-            text = stringResource(Res.string.weather_celsius, period.celsius),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = tripAccent(),
-        )
+        if (saved) {
+            Text(
+                stringResource(Res.string.weather_saved_forecast),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+        }
     }
 }
 
-private data class ExamplePeriod(val label: StringResource, val condition: StringResource, val celsius: Int)
-private data class WeatherExample(val summary: StringResource, val periods: List<ExamplePeriod>)
+@Composable
+private fun ForecastMessage(message: String) {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        text = message,
+        modifier = Modifier.fillMaxWidth().background(colors.surfaceContainerLow, RoundedCornerShape(20.dp))
+            .padding(16.dp),
+        style = MaterialTheme.typography.bodyMedium,
+        color = colors.onSurfaceVariant,
+    )
+}
 
-private val RohtangWeatherExample = WeatherExample(
-    summary = Res.string.weather_partly_cloudy,
-    periods = listOf(
-        ExamplePeriod(Res.string.weather_morning, Res.string.weather_clear, 8),
-        ExamplePeriod(Res.string.weather_afternoon, Res.string.weather_partly_cloudy, 16),
-        ExamplePeriod(Res.string.weather_evening, Res.string.weather_cloudy, 9),
-    ),
-)
+@Composable
+private fun temperatureLabel(day: ForecastDay): String? = when {
+    day.low != null && day.high != null -> stringResource(Res.string.weather_temp_range, day.low, day.high)
+    day.high != null -> stringResource(Res.string.weather_celsius, day.high)
+    day.low != null -> stringResource(Res.string.weather_celsius, day.low)
+    else -> null
+}
 
-private val MunnarWeatherExample = WeatherExample(
-    summary = Res.string.weather_mist,
-    periods = listOf(
-        ExamplePeriod(Res.string.weather_morning, Res.string.weather_mist, 16),
-        ExamplePeriod(Res.string.weather_afternoon, Res.string.weather_light_rain, 22),
-        ExamplePeriod(Res.string.weather_evening, Res.string.weather_cloudy, 18),
-    ),
-)
+private fun conditionLabel(code: Int?): StringResource = when (code ?: -1) {
+    0 -> Res.string.weather_clear
+    1, 2 -> Res.string.weather_partly_cloudy
+    3 -> Res.string.weather_cloudy
+    45, 48 -> Res.string.weather_mist
+    in 51..57 -> Res.string.weather_drizzle
+    in 61..67, in 80..82 -> Res.string.weather_rain
+    in 71..77, in 85..86 -> Res.string.weather_snow
+    in 95..99 -> Res.string.weather_thunderstorm
+    else -> Res.string.weather_conditions_unavailable
+}

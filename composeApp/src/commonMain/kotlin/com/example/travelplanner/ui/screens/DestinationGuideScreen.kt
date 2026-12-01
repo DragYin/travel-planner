@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.travelplanner.data.Place
+import com.example.travelplanner.data.planning.visitInsights
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.guide_arrival
 import com.example.travelplanner.resources.guide_munnar_arrival
@@ -46,7 +47,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun DestinationGuideScreen(place: Place, onBack: () -> Unit, onPlan: () -> Unit) {
+internal fun DestinationGuideScreen(place: Place, onBack: () -> Unit, onVisit: () -> Unit, onPlan: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val tips = when (place.id) {
         "rohtang-tunnel" -> RohtangGuideTips
@@ -61,6 +62,10 @@ internal fun DestinationGuideScreen(place: Place, onBack: () -> Unit, onPlan: ()
             subtitle = place.location,
             modifier = Modifier.fillMaxWidth().heightIn(min = 176.dp),
         )
+        visitInsights(place.id, todayAtDestination())?.let {
+            VisitBestSeason(it, showDateMatch = false)
+            VisitConditionsLink(epochDay = null, onClick = onVisit)
+        }
         Column(
             modifier = Modifier.fillMaxWidth()
                 .background(colors.surfaceContainerLow, RoundedCornerShape(22.dp))

@@ -108,6 +108,7 @@ import com.example.travelplanner.resources.places_popular
 import com.example.travelplanner.resources.places_search_description
 import com.example.travelplanner.resources.places_search_hint
 import com.example.travelplanner.resources.places_view_all
+import com.example.travelplanner.resources.recommend_for_you
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.StringResource
@@ -130,6 +131,7 @@ internal enum class DiscoveryOrder(val label: StringResource) {
 fun HomeScreen(
     places: List<Place>,
     onPlaceSelected: (String) -> Unit,
+    onRecommendations: () -> Unit,
     onSavedPlaces: () -> Unit,
     onTrips: () -> Unit,
     onProfile: () -> Unit,
@@ -205,8 +207,19 @@ fun HomeScreen(
                     onSort = { showSort = true },
                     modifier = Modifier.padding(start = 24.dp, top = 24.dp, end = 24.dp),
                 )
+                TextButton(
+                    onClick = onRecommendations,
+                    modifier = Modifier.padding(start = 12.dp, top = 8.dp).heightIn(min = 48.dp),
+                ) {
+                    Image(
+                        painterResource(Res.drawable.icon_small_star), contentDescription = null,
+                        modifier = Modifier.size(16.dp), colorFilter = ColorFilter.tint(colors.primary),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(Res.string.recommend_for_you), fontWeight = FontWeight.SemiBold)
+                }
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 24.dp, top = 21.dp, end = 14.dp),
+                    Modifier.fillMaxWidth().padding(start = 24.dp, end = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

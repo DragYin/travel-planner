@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.travelplanner.data.Place
+import com.example.travelplanner.data.planning.PlaceFeedback
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.detail_back_background
 import com.example.travelplanner.resources.detail_bookmark_background
@@ -76,8 +78,11 @@ import com.example.travelplanner.resources.places_price
 import com.example.travelplanner.resources.places_rating
 import com.example.travelplanner.resources.places_remove_saved
 import com.example.travelplanner.resources.places_save
-import com.example.travelplanner.resources.places_temperature
 import com.example.travelplanner.resources.places_view_other
+import com.example.travelplanner.resources.recommend_mark_visited
+import com.example.travelplanner.resources.recommend_restore
+import com.example.travelplanner.resources.recommend_skip
+import com.example.travelplanner.resources.recommend_undo_visited
 import com.example.travelplanner.resources.weather_title
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.Font
@@ -98,7 +103,10 @@ fun PlaceDetailScreen(
     onGuide: () -> Unit,
     onWeather: () -> Unit,
     onViewOther: () -> Unit,
+    feedback: PlaceFeedback?,
+    onPlaceFeedback: (PlaceFeedback?) -> Unit,
     bookmarkEnabled: Boolean = true,
+    feedbackEnabled: Boolean = true,
 ) {
     var showDetails by rememberSaveable(place.id) { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -124,6 +132,7 @@ fun PlaceDetailScreen(
                 )
                 Column(Modifier.weight(1f)) {
                     DestinationDetails(place, showDetails, { showDetails = it }, onGuide, onWeather)
+                    PlaceFeedbackActions(feedback, feedbackEnabled, onPlaceFeedback)
                     DestinationActions(
                         compact, onEnterPlan, onViewOther, Modifier.fillMaxWidth().padding(top = 8.dp),
                     )
@@ -142,6 +151,7 @@ fun PlaceDetailScreen(
                     )
                     Spacer(Modifier.height(17.dp))
                     DestinationDetails(place, showDetails, { showDetails = it }, onGuide, onWeather)
+                    PlaceFeedbackActions(feedback, feedbackEnabled, onPlaceFeedback)
                 }
                 DestinationActions(
                     compact, onEnterPlan, onViewOther,
@@ -181,8 +191,8 @@ private fun DestinationDetails(
             stringResource(Res.string.places_duration),
             pluralStringResource(Res.plurals.places_duration_hours, place.durationHours, place.durationHours),
         )
-        DestinationFact(Res.drawable.icon_weather, stringResource(Res.string.places_temperature), place.temperature)
         DestinationFact(Res.drawable.icon_rating, stringResource(Res.string.places_rating), place.rating)
+        DetailResourceLink(stringResource(Res.string.weather_title), Res.drawable.icon_weather, onWeather, Modifier)
     }
     Text(
         text = stringResource(if (showDetails) place.details else place.overview),
@@ -190,16 +200,38 @@ private fun DestinationDetails(
         style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier.padding(top = 18.dp),
     )
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 18.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    DetailResourceLink(
+        stringResource(Res.string.guide_title), Res.drawable.icon_schedule, onGuide,
+        Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+private fun PlaceFeedbackActions(
+    feedback: PlaceFeedback?,
+    enabled: Boolean,
+    onFeedback: (PlaceFeedback?) -> Unit,
+) {
+    val visited = feedback == PlaceFeedback.VISITED
+    val skipped = feedback == PlaceFeedback.SKIPPED
+    FlowRow(
+        Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        DetailResourceLink(
-            stringResource(Res.string.guide_title), Res.drawable.icon_schedule, onGuide, Modifier.weight(1f),
-        )
-        DetailResourceLink(
-            stringResource(Res.string.weather_title), Res.drawable.icon_weather, onWeather, Modifier.weight(1f),
-        )
+        TextButton(
+            onClick = { onFeedback(if (visited) null else PlaceFeedback.VISITED) },
+            enabled = enabled,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(if (visited) Res.string.recommend_undo_visited else Res.string.recommend_mark_visited))
+        }
+        TextButton(
+            onClick = { onFeedback(if (skipped) null else PlaceFeedback.SKIPPED) },
+            enabled = enabled,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(if (skipped) Res.string.recommend_restore else Res.string.recommend_skip))
+        }
     }
 }
 
@@ -379,7 +411,7 @@ private fun DestinationFact(icon: DrawableResource, label: String, value: String
     val colors = MaterialTheme.colorScheme
     val dark = colors.surface.luminance() < 0.5f
     Row(
-        Modifier.semantics(mergeDescendants = true) { contentDescription = label },
+        Modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) { contentDescription = label },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -53,6 +54,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.travelplanner.data.planning.TravelPreferences
+import com.example.travelplanner.data.planning.TravelStyle
 import com.example.travelplanner.data.trip.ThemeMode
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.core_appearance
@@ -65,10 +68,20 @@ import com.example.travelplanner.resources.core_theme_system_description
 import com.example.travelplanner.resources.home_decor_inner
 import com.example.travelplanner.resources.home_decor_outer
 import com.example.travelplanner.resources.icon_back
+import com.example.travelplanner.resources.icon_location
+import com.example.travelplanner.resources.icon_weather
 import com.example.travelplanner.resources.inter_medium
 import com.example.travelplanner.resources.inter_semibold
+import com.example.travelplanner.resources.recommend_explore
+import com.example.travelplanner.resources.recommend_explore_description
+import com.example.travelplanner.resources.recommend_local_learning
+import com.example.travelplanner.resources.recommend_relax
+import com.example.travelplanner.resources.recommend_relax_description
+import com.example.travelplanner.resources.recommend_reset_preferences
+import com.example.travelplanner.resources.recommend_travel_style
 import com.example.travelplanner.ui.theme.LocalDarkTheme
 import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -85,6 +98,9 @@ internal fun SettingsScreen(
     enabled: Boolean,
     onBack: () -> Unit,
     onSelect: (ThemeMode) -> Unit,
+    travelPreferences: TravelPreferences,
+    onSelectTravelStyle: (TravelStyle) -> Unit,
+    onResetTravelPreferences: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
@@ -170,6 +186,90 @@ internal fun SettingsScreen(
                         }
                     }
                 }
+            }
+            Text(
+                stringResource(Res.string.recommend_travel_style),
+                modifier = Modifier.padding(top = 28.dp, bottom = 8.dp).semantics { heading() },
+                color = colors.onSurface,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                lineHeight = 24.sp,
+            )
+            Text(
+                stringResource(Res.string.recommend_local_learning),
+                modifier = Modifier.padding(bottom = 14.dp),
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            TravelStyleOptions(travelPreferences.style, enabled, onSelectTravelStyle)
+            if (travelPreferences.style != null || travelPreferences.feedback.isNotEmpty()) {
+                TextButton(
+                    onClick = onResetTravelPreferences,
+                    enabled = enabled,
+                    modifier = Modifier.padding(top = 4.dp).heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(Res.string.recommend_reset_preferences))
+                }
+            }
+        }
+    }
+}
+
+internal val TravelStyle.label: StringResource
+    get() = when (this) {
+        TravelStyle.EXPLORE -> Res.string.recommend_explore
+        TravelStyle.RELAX -> Res.string.recommend_relax
+    }
+
+@Composable
+internal fun TravelStyleOptions(
+    selectedStyle: TravelStyle?,
+    enabled: Boolean,
+    onSelect: (TravelStyle) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        for (style in TravelStyle.entries) {
+            val selected = style == selectedStyle
+            val explore = style == TravelStyle.EXPLORE
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(AppearanceShape)
+                    .background(appearanceSurface(selected))
+                    .border(1.dp, if (selected) colors.primary else colors.outlineVariant, AppearanceShape)
+                    .selectable(selected, enabled = enabled, role = Role.RadioButton) { onSelect(style) }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(36.dp).background(colors.primaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painterResource(if (explore) Res.drawable.icon_location else Res.drawable.icon_weather),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        colorFilter = ColorFilter.tint(colors.onPrimaryContainer),
+                    )
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        stringResource(style.label), color = colors.onSurface,
+                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        stringResource(
+                            if (explore) Res.string.recommend_explore_description
+                            else Res.string.recommend_relax_description,
+                        ),
+                        color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                SelectionMark(selected, showUnselected = true)
             }
         }
     }

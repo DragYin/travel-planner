@@ -11,6 +11,7 @@ import androidx.core.view.WindowCompat
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import com.example.travelplanner.data.trip.getTripStore
+import com.example.travelplanner.data.weather.OpenMeteoForecastSource
 import com.example.travelplanner.ui.layout.OrbitWindowHinge
 
 class MainActivity : ComponentActivity() {
@@ -18,6 +19,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val tripStore = getTripStore(applicationContext)
+        val forecastSource = OpenMeteoForecastSource(applicationContext)
         val windowInfo = WindowInfoTracker.getOrCreate(this).windowLayoutInfo(this)
         setContent {
             val layout by windowInfo.collectAsState(initial = null)
@@ -30,7 +32,7 @@ class MainActivity : ComponentActivity() {
                         vertical = feature.orientation == FoldingFeature.Orientation.VERTICAL,
                     )
                 }
-            App(tripStore, windowHinge = hinge, onThemeChanged = { _, dark ->
+            App(tripStore, forecastSource = forecastSource, windowHinge = hinge, onThemeChanged = { _, dark ->
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !dark
                     isAppearanceLightNavigationBars = !dark
