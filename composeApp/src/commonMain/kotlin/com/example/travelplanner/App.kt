@@ -25,8 +25,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -156,20 +154,16 @@ fun App(
     onThemeChanged: (ThemeMode, Boolean) -> Unit = { _, _ -> },
 ) {
     val backStack = rememberNavBackStack(navigationConfiguration, Splash)
-    var savedIds by rememberSaveable(
-        stateSaver = listSaver<Set<String>, String>(
-            save = { it.toList() },
-            restore = { it.toSet() },
-        ),
-    ) { mutableStateOf(emptySet()) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val themeMode by tripStore.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
     val demoProfileActive by tripStore.demoProfileActive.collectAsState(initial = null)
     val selectedCompanions by tripStore.selectedCompanions.collectAsState(initial = null)
+    val savedIds by tripStore.savedPlaceIds.collectAsState(initial = null)
     var savingTheme by remember { mutableStateOf(false) }
     var savingItinerary by remember { mutableStateOf(false) }
     var savingDiscoveryPreference by remember { mutableStateOf(false) }
+    var savingPlaceIds by remember { mutableStateOf(emptySet<String>()) }
     val saveTripError = stringResource(Res.string.core_trip_save_failed)
     val saveThemeError = stringResource(Res.string.core_theme_save_failed)
     val savePreferenceError = stringResource(Res.string.core_preference_save_failed)
@@ -217,6 +211,22 @@ fun App(
                 scope.launch { snackbar.showSnackbar(savePreferenceError, withDismissAction = true) }
             } finally {
                 savingDiscoveryPreference = false
+            }
+        }
+    }
+
+    fun toggleSavedPlace(placeId: String) {
+        if (savedIds == null || placeId in savingPlaceIds) return
+        savingPlaceIds += placeId
+        scope.launch {
+            try {
+                tripStore.toggleSavedPlace(placeId)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                scope.launch { snackbar.showSnackbar(savePreferenceError, withDismissAction = true) }
+            } finally {
+                savingPlaceIds -= placeId
             }
         }
     }
@@ -278,11 +288,9 @@ fun App(
                             } else {
                                 PlaceDetailScreen(
                                     place = place,
-                                    isSaved = place.id in savedIds,
+                                    isSaved = savedIds?.contains(place.id) == true,
                                     onBack = ::popScreen,
-                                    onToggleSaved = {
-                                        savedIds = if (place.id in savedIds) savedIds - place.id else savedIds + place.id
-                                    },
+                                    onToggleSaved = { toggleSavedPlace(place.id) },
                                     onEnterPlan = { openScreen(NewTrip(place.id)) },
                                     onGuide = { openScreen(PlaceGuide(place.id)) },
                                     onWeather = { openScreen(PlaceWeather(place.id)) },
@@ -291,6 +299,7 @@ fun App(
                                         val next = PlaceCatalog.places[(currentIndex + 1) % PlaceCatalog.places.size]
                                         backStack[backStack.lastIndex] = PlaceDetail(next.id)
                                     },
+                                    bookmarkEnabled = savedIds != null && place.id !in savingPlaceIds,
                                 )
                             }
                         }
@@ -311,11 +320,16 @@ fun App(
                             }
                         }
                         entry<SavedPlaces> {
-                            SavedPlacesScreen(
-                                places = PlaceCatalog.places.filter { it.id in savedIds },
-                                onBack = ::popScreen,
-                                onPlaceSelected = { openScreen(PlaceDetail(it)) },
-                            )
+                            val currentSavedIds = savedIds
+                            if (currentSavedIds == null) {
+                                OrbitLoadingContent()
+                            } else {
+                                SavedPlacesScreen(
+                                    places = PlaceCatalog.places.filter { it.id in currentSavedIds },
+                                    onBack = ::popScreen,
+                                    onPlaceSelected = { openScreen(PlaceDetail(it)) },
+                                )
+                            }
                         }
                         entry<Trips> {
                             TripsDestination(tripStore, ::popScreen) { openScreen(SavedItinerary(it)) }

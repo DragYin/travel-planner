@@ -29,7 +29,8 @@ class TripStore internal constructor(private val dao: TripDao) {
         ThemeMode.entries.firstOrNull { it.name == name } ?: ThemeMode.SYSTEM
     }
     val demoProfileActive: Flow<Boolean> = dao.observePreference(DemoProfileKey).map { it == "true" }
-    val selectedCompanions: Flow<Set<String>> = dao.observePreference(SelectedCompanionsKey).map(::decodeCompanionIds)
+    val selectedCompanions: Flow<Set<String>> = dao.observePreference(SelectedCompanionsKey).map(::decodePreferenceIds)
+    val savedPlaceIds: Flow<Set<String>> = dao.observePreference(SavedPlaceIdsKey).map(::decodePreferenceIds)
 
     suspend fun setThemeMode(mode: ThemeMode) {
         dao.savePreference(AppPreference(ThemeModeKey, mode.name))
@@ -41,7 +42,12 @@ class TripStore internal constructor(private val dao: TripDao) {
 
     suspend fun toggleCompanion(id: String) {
         require(id.isNotBlank() && ',' !in id) { "Invalid companion ID." }
-        dao.toggleCompanion(id)
+        dao.togglePreferenceId(SelectedCompanionsKey, id)
+    }
+
+    suspend fun toggleSavedPlace(id: String) {
+        require(id.isNotBlank() && ',' !in id) { "Invalid place ID." }
+        dao.togglePreferenceId(SavedPlaceIdsKey, id)
     }
 
     suspend fun loadTrip(id: Long): TripPlan? {
@@ -86,9 +92,10 @@ class TripStore internal constructor(private val dao: TripDao) {
 
 private const val ThemeModeKey = "theme_mode"
 private const val DemoProfileKey = "demo_profile_active"
-internal const val SelectedCompanionsKey = "selected_companions"
+private const val SelectedCompanionsKey = "selected_companions"
+private const val SavedPlaceIdsKey = "saved_place_ids"
 
-internal fun decodeCompanionIds(value: String?): Set<String> =
+internal fun decodePreferenceIds(value: String?): Set<String> =
     value.orEmpty().split(',').filter { it.isNotBlank() }.toSet()
 
 private fun TripEntity.toSummary(): TripSummary = TripSummary(id, placeId, startEpochDay, endEpochDay)

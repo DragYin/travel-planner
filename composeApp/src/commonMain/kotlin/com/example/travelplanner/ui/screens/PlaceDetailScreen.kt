@@ -98,6 +98,7 @@ fun PlaceDetailScreen(
     onGuide: () -> Unit,
     onWeather: () -> Unit,
     onViewOther: () -> Unit,
+    bookmarkEnabled: Boolean = true,
 ) {
     var showDetails by rememberSaveable(place.id) { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -118,7 +119,7 @@ fun PlaceDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 DestinationHero(
-                    place, isSaved, compact, onBack, onToggleSaved,
+                    place, isSaved, bookmarkEnabled, compact, onBack, onToggleSaved,
                     Modifier.weight(1.08f).height(wideHeroHeight),
                 )
                 Column(Modifier.weight(1f)) {
@@ -136,7 +137,8 @@ fun PlaceDetailScreen(
                         .padding(start = 22.dp, end = 22.dp, top = if (isLandscape) 12.dp else 25.dp),
                 ) {
                     DestinationHero(
-                        place, isSaved, compact, onBack, onToggleSaved, Modifier.fillMaxWidth().height(heroHeight),
+                        place, isSaved, bookmarkEnabled, compact, onBack, onToggleSaved,
+                        Modifier.fillMaxWidth().height(heroHeight),
                     )
                     Spacer(Modifier.height(17.dp))
                     DestinationDetails(place, showDetails, { showDetails = it }, onGuide, onWeather)
@@ -251,6 +253,7 @@ private fun DetailResourceLink(
 private fun DestinationHero(
     place: Place,
     isSaved: Boolean,
+    bookmarkEnabled: Boolean,
     compact: Boolean,
     onBack: () -> Unit,
     onToggleSaved: () -> Unit,
@@ -287,6 +290,7 @@ private fun DestinationHero(
             onClick = onToggleSaved,
             modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
             tint = if (isSaved) ColorFilter.tint(Color(0xFFFFA360)) else null,
+            enabled = bookmarkEnabled,
         )
         Row(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
@@ -333,9 +337,10 @@ private fun HeroAction(
     onClick: () -> Unit,
     modifier: Modifier,
     tint: ColorFilter? = null,
+    enabled: Boolean = true,
 ) {
     Box(
-        modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+        modifier.size(48.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {

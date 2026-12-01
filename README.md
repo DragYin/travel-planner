@@ -15,7 +15,7 @@ Travel Planner is an offline travel planning app for Android and iOS. Find a des
 - Splash screen and destination browsing in carousel and list views.
 - Search destinations by name or region and clear unmatched searches in one tap. The sort sheet offers **Most Viewed**, **Nearby**, and **Latest** using bundled sample data.
 - Explore destinations in the **Overview** and **Details** tabs. Prices, weather, and ratings come from the offline catalog.
-- Add or remove bookmarks and revisit them in **Saved places**, with destination photos and locations, during the current session.
+- Add or remove bookmarks and revisit them in **Saved places**, with destination photos and locations. The app saves bookmark changes on the device, including when offline.
 - Create a trip from a destination, choose an inclusive date range, and add, edit, or remove timed activities for each day. Save the itinerary and find it again under **Trips**, even after restarting the app offline.
 - Open a destination’s **Travel guide** or **Weather** from its details. Guides use bundled travel tips, and weather screens show labeled examples.
 - Open **Profile** from Home to try the demo profile and choose sample travel companions. The app saves those choices on the device.
@@ -34,7 +34,7 @@ Releases use Semantic Versioning with a pre-release suffix such as `v0.2.0-beta.
 
 For an Android release build, supply `TRAVEL_PLANNER_BETA_KEYSTORE`, `TRAVEL_PLANNER_BETA_STORE_PASSWORD`, `TRAVEL_PLANNER_BETA_KEY_ALIAS`, and `TRAVEL_PLANNER_BETA_KEY_PASSWORD` outside the repository, then run `:androidApp:assembleRelease`. Use the same beta signing key for future APK updates.
 
-To package the iOS simulator build, select **Release** when dispatching the iOS smoke workflow. The iOS 26.4 job publishes the ZIP once the launch check succeeds. iOS uses the numeric marketing version `0.2.0` and build number `3` for this beta.
+To package the iOS simulator build, select **Release** and the **standard** device profile when dispatching the iOS smoke workflow. The iOS 26.4 job uploads the ZIP after the launch check succeeds. iOS uses the numeric marketing version `0.2.0` and build number `3` for this beta.
 
 ## Run the app
 
@@ -102,9 +102,10 @@ Gradle 9.6.1 is a patch release in the 9.6 series. AGP 9.3.1 and Gradle Wrapper 
 
 - **Android** passed debug build and lint. Milestone 3 was tested offline on Android 16 and 17, including demo sign-in, companion selections across restarts, the destination guides, and sample weather. The companion list was checked in English and Vietnamese in both themes. An itinerary saved in Milestone 2 reopened after updating, with both activity records intact. A 320 dp screen at 135% text size was used to verify companion selection and activity entry with the keyboard.
 - **Milestone 4** passed Android build and lint, offline discovery and itinerary checks, and layout checks on phone and tablet-sized windows. The Pixel Fold emulator was tested open and closed, with simulated separating folds in both orientations. [Interface review results](docs/milestone-4.md#verification)
-- **iOS** smoke tests passed for Milestone 3 on iOS 26.4 and 27.2 simulators. Milestone 4 is pending a simulator run. [Milestone 3 CI](https://github.com/DragYin/travel-planner/actions/runs/46578385020)
+- **Milestone 5** passed Android debug build, lint, and an offline upgrade test on Android 16. Bookmarks and removals survived force-stop and relaunch. The existing trip, activity, appearance, demo profile, and companion choices remained available. [Offline upgrade results](docs/milestone-5.md#verification)
+- **iOS** smoke tests passed for Milestone 4 on iPhone simulators running iOS 26.4 and 27.2. [Milestone 4 CI](https://github.com/DragYin/travel-planner/actions/runs/46590427711)
 
-Run the iOS smoke test from **Actions → iOS Simulator smoke test → Run workflow**. The workflow builds, installs, and launches the app on iOS 26.4 and 27.2 simulators. If Vision OCR is unavailable due to a runner issue, the workflow checks that the app is still running and saves a screenshot for review. Each job also retains launch logs and any available crash reports. [iOS Simulator workflow](.github/workflows/ios-smoke.yml)
+Run the iOS smoke test from **Actions → iOS Simulator smoke test → Run workflow**. Choose the **standard** profile for the iOS 26.4 and 27.2 iPhone simulators or the **adaptive** profile for iPad and iPhone Duo on runtime 27.2. Each job identifies its simulator and saves screenshot evidence, launch logs, and any available crash reports. If Vision OCR fails, a rendered screenshot and a running app process provide the launch evidence. Check window resizing and fold poses separately in Xcode Device Hub. [iOS Simulator workflow](.github/workflows/ios-smoke.yml) · [Milestone 5 plan](docs/milestone-5.md)
 
 ## Design sources and licenses
 

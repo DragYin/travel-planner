@@ -76,10 +76,10 @@ internal abstract class TripDao {
     protected abstract suspend fun loadPreference(key: String): String?
 
     @Transaction
-    open suspend fun toggleCompanion(id: String) {
-        val selected = decodeCompanionIds(loadPreference(SelectedCompanionsKey))
+    open suspend fun togglePreferenceId(key: String, id: String) {
+        val selected = decodePreferenceIds(loadPreference(key))
         val updated = if (id in selected) selected - id else selected + id
-        savePreference(AppPreference(SelectedCompanionsKey, updated.sorted().joinToString(",")))
+        savePreference(AppPreference(key, updated.sorted().joinToString(",")))
     }
 
     @Transaction
