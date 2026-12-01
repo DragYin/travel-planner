@@ -104,6 +104,8 @@ Run the iOS smoke test from **Actions → iOS Simulator smoke test → Run workf
 
 ## Design sources and licenses
 
+See the [Orbit design guide](docs/design-guide.md) for Figma references and shared patterns for new screens.
+
 The UI is adapted from **Orbit: Your Ultimate Travel Companion!** by Rohan (@patilrohan) under CC BY 4.0. [Original design on Figma Community](https://www.figma.com/community/file/1448038428005819520/orbit-your-ultimate-travel-companion) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 Inter and Montserrat are distributed under the SIL Open Font License. [Inter license](licenses/inter-OFL.txt) · [Montserrat license](licenses/montserrat-OFL.txt)

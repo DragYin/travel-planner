@@ -11,21 +11,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -46,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontFamily
@@ -68,18 +60,13 @@ import com.example.travelplanner.data.trip.TripStore
 import com.example.travelplanner.data.trip.TripSummary
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.core_app_brand
-import com.example.travelplanner.resources.core_appearance
 import com.example.travelplanner.resources.core_back
 import com.example.travelplanner.resources.core_place_unavailable
 import com.example.travelplanner.resources.core_retry
 import com.example.travelplanner.resources.core_saved_places
 import com.example.travelplanner.resources.core_saved_places_empty
-import com.example.travelplanner.resources.core_settings
 import com.example.travelplanner.resources.core_splash_tagline
-import com.example.travelplanner.resources.core_theme_dark
-import com.example.travelplanner.resources.core_theme_light
 import com.example.travelplanner.resources.core_theme_save_failed
-import com.example.travelplanner.resources.core_theme_system
 import com.example.travelplanner.resources.core_trip_load_failed
 import com.example.travelplanner.resources.core_trip_save_failed
 import com.example.travelplanner.resources.core_trip_unavailable
@@ -90,6 +77,7 @@ import com.example.travelplanner.ui.screens.HomeScreen
 import com.example.travelplanner.ui.screens.ItineraryScreen
 import com.example.travelplanner.ui.screens.NewTripScreen
 import com.example.travelplanner.ui.screens.PlaceDetailScreen
+import com.example.travelplanner.ui.screens.SettingsScreen
 import com.example.travelplanner.ui.screens.TripsScreen
 import com.example.travelplanner.ui.theme.LocalDarkTheme
 import com.example.travelplanner.ui.theme.TravelPlannerTheme
@@ -313,7 +301,7 @@ fun App(tripStore: TripStore, onThemeChanged: (ThemeMode, Boolean) -> Unit = { _
                             )
                         }
                         entry<Settings> {
-                            AppearanceScreen(
+                            SettingsScreen(
                                 themeMode = themeMode,
                                 enabled = !savingTheme,
                                 onBack = ::popScreen,
@@ -471,55 +459,6 @@ private fun SavedItineraryDestination(
                     onBack = onBack,
                     onSave = { onSave(trip.summary, it) },
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AppearanceScreen(
-    themeMode: ThemeMode,
-    enabled: Boolean,
-    onBack: () -> Unit,
-    onSelect: (ThemeMode) -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp)) {
-            TextButton(onClick = onBack) { Text(stringResource(Res.string.core_back)) }
-            Spacer(Modifier.size(12.dp))
-            Text(stringResource(Res.string.core_settings), style = MaterialTheme.typography.headlineMedium)
-            Text(
-                stringResource(Res.string.core_appearance),
-                color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 30.dp, bottom = 12.dp),
-            )
-            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ThemeMode.entries.forEach { mode ->
-                    val selected = mode == themeMode
-                    val label = when (mode) {
-                        ThemeMode.SYSTEM -> Res.string.core_theme_system
-                        ThemeMode.LIGHT -> Res.string.core_theme_light
-                        ThemeMode.DARK -> Res.string.core_theme_dark
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = if (selected) colors.primaryContainer else colors.surfaceContainerLow,
-                        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 62.dp)
-                                .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = { onSelect(mode) })
-                                .padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            RadioButton(selected = selected, enabled = enabled, onClick = null)
-                            Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
-                }
             }
         }
     }
