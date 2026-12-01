@@ -1,31 +1,92 @@
 # Travel Planner · Orbit
 
-Ứng dụng lập kế hoạch du lịch offline cho Android và iOS. Giao diện và luồng điều hướng dùng chung với Kotlin Multiplatform, Compose Multiplatform và Navigation 3.
+Travel Planner là ứng dụng khám phá và lập kế hoạch du lịch offline cho Android và iOS. Mốc 1 tập trung vào việc tìm địa điểm, xem thông tin và lưu các điểm muốn quay lại trong phiên sử dụng. Hai ứng dụng dùng chung giao diện, dữ liệu và điều hướng bằng Kotlin Multiplatform.
 
-## Mở trên Android
+<p>
+  <img src="docs/screenshots/android-home.png" width="270" alt="Màn hình khám phá Travel Planner trên Android với thanh tìm kiếm và danh sách địa điểm">
+  <img src="docs/screenshots/android-place-details.png" width="270" alt="Màn hình chi tiết địa điểm Travel Planner trên Android với ảnh, thông tin và nút lưu">
+</p>
 
-1. Mở thư mục chứa `settings.gradle.kts` bằng Android Studio và để IDE chạy Gradle Sync.
-2. Dùng JDK 21 cho Gradle và cài Android SDK 37 nếu IDE yêu cầu. Project cấu hình `minSdk 26` và `targetSdk 37`.
-3. Chọn cấu hình `androidApp` rồi chạy trên emulator hoặc điện thoại Android. Để tạo APK bằng terminal trên Windows, chạy `gradlew.bat :androidApp:assembleDebug`.
+*Ảnh chụp từ ứng dụng đang chạy trên trình giả lập Android 16 và Android 17.*
 
-## Mở trên iOS
+## Tính năng hiện có
 
-1. Trên macOS, cài Xcode, iOS Simulator và JDK 21. Chọn đúng bộ công cụ Xcode bằng `xcode-select` nếu có nhiều bản cài đặt.
-2. Mở `iosApp/iosApp.xcodeproj`, chọn scheme **TravelPlanner** và một thiết bị mô phỏng iPhone, rồi chọn **Run**. Mốc triển khai của target là iOS 16. Để chạy trên iPhone thật, chọn Development Team cho target trong Xcode.
-3. Xcode gọi Gradle để build và liên kết framework `ComposeApp` từ mã Kotlin dùng chung.
+- Màn hình khởi động và danh sách điểm đến với hai chế độ xem, băng chuyền và danh sách.
+- Tìm kiếm điểm đến theo tên hoặc khu vực và sắp xếp bằng **Most Viewed**, **Nearby** và **Latest**. Thứ hạng và vị trí dùng dữ liệu mẫu đi kèm ứng dụng.
+- Trang chi tiết có hai tab **Overview** và **Details**. Giá, thời tiết và xếp hạng hiển thị từ danh mục offline.
+- Đánh dấu, bỏ đánh dấu và mở lại địa điểm từ **Saved places** trong phiên sử dụng.
 
-## Cấu trúc
+Lập chuyến đi, lưu lịch trình lâu dài và hồ sơ người dùng thuộc các mốc tiếp theo.
 
-- `composeApp/src/commonMain` chứa điều hướng, giao diện, dữ liệu mẫu và tài nguyên chung.
-- `androidApp` chứa điểm khởi chạy Android. `iosApp` chứa điểm khởi chạy SwiftUI, nối với `composeApp/src/iosMain`.
-- Màn hình đặt tên theo tính năng, ví dụ `HomeScreen` và `PlaceDetailScreen`. Route mang ID địa điểm để màn chi tiết tra dữ liệu từ danh mục dùng chung.
+## Chạy dự án
 
-## Phạm vi mốc 1
+Clone repo bằng tài khoản có quyền truy cập rồi mở terminal tại thư mục gốc.
 
-Splash, khám phá, tìm/lọc địa điểm, chi tiết và danh sách địa điểm đã đánh dấu trong phiên. Chuyến đi, lịch trình lưu trên thiết bị và hồ sơ nằm ở các mốc sau. Giá, thời tiết, xếp hạng và thứ tự gợi ý là dữ liệu mẫu.
+```sh
+git clone https://github.com/DragYin/travel-planner.git
+cd travel-planner
+```
 
-## Nguồn thiết kế và font
+### Android
 
-Chuyển thể sang giao diện native từ **Orbit: Your Ultimate Travel Companion!** của Rohan (@patilrohan), chia sẻ theo giấy phép CC BY 4.0. [Bản thiết kế gốc trên Figma Community](https://www.figma.com/community/file/1448038428005819520/orbit-your-ultimate-travel-companion) · [Giấy phép CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+1. Cài Android Studio và Android SDK 37. Chọn JDK 21 cho Gradle trong **Settings → Build, Execution, Deployment → Build Tools → Gradle**.
+2. Mở thư mục chứa `settings.gradle.kts` và chờ Gradle Sync.
+3. Chọn cấu hình `androidApp`, kết nối thiết bị hoặc khởi động trình giả lập, rồi chọn **Run**.
 
-Font Inter và Montserrat dùng giấy phép SIL Open Font License. Nội dung giấy phép có trong thư mục `licenses`.
+Để tạo APK debug bằng PowerShell trên Windows, chạy lệnh sau.
+
+```powershell
+.\gradlew.bat :androidApp:assembleDebug
+```
+
+Trên macOS hoặc Linux, dùng `./gradlew :androidApp:assembleDebug`. APK được tạo tại `androidApp/build/outputs/apk/debug/androidApp-debug.apk`. Android SDK Platform-Tools có thể cài APK này khi đã kết nối thiết bị.
+
+### iOS
+
+1. Dùng máy Mac Apple Silicon có JDK 21, Xcode và iOS Simulator. JetBrains liệt kê Xcode 26.4 trong bảng tương thích cho Kotlin 2.4.21. [Bảng tương thích Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html)
+2. Mở `iosApp/iosApp.xcodeproj`, chọn scheme **TravelPlanner**, rồi chọn một trình giả lập iPhone và nhấn **Run**.
+3. Xcode gọi Gradle để build và nhúng framework `ComposeApp`. Khi chạy trên iPhone thật, chọn Development Team trong **Signing & Capabilities** và dùng bundle identifier phù hợp với team.
+
+Có thể build cho trình giả lập từ terminal trên macOS.
+
+```sh
+export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
+xcodebuild -project iosApp/iosApp.xcodeproj -scheme TravelPlanner \
+  -configuration Debug -destination 'generic/platform=iOS Simulator' \
+  ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+```
+
+## Công nghệ và cấu hình
+
+| Thành phần | Phiên bản hoặc cấu hình |
+| --- | --- |
+| Công cụ build | Gradle Wrapper 9.6.1, Android Gradle Plugin 9.3.1 |
+| Kotlin và giao diện | Kotlin 2.4.21, Compose Multiplatform 1.12.2, Material 3 Multiplatform 1.9.0 |
+| Điều hướng | Navigation 3 Multiplatform 1.2.0 |
+| Tích hợp Android | AndroidX Activity Compose 1.13.0, `minSdk 26`, `compileSdk 37`, `targetSdk 37` |
+| Tích hợp iOS | SwiftUI host, deployment target iOS 16, `iosArm64` và `iosSimulatorArm64` |
+| JDK của CI iOS | Temurin 21 |
+
+Gradle 9.6.1 là bản vá của nhánh 9.6. AGP 9.3.1 và Gradle Wrapper 9.6.1 nằm trong dải tương thích JetBrains công bố cho Kotlin 2.4.21. [Ghi chú phát hành Gradle](https://docs.gradle.org/9.6.1/release-notes.html) · [Bảng tương thích Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html)
+
+## Cấu trúc mã nguồn
+
+| Thư mục | Vai trò |
+| --- | --- |
+| `composeApp/src/commonMain` | Màn hình Compose, điều hướng theo ID điểm đến, danh mục mẫu và tài nguyên đi kèm. |
+| `composeApp/src/iosMain` | Tạo `ComposeUIViewController` để kết nối giao diện Kotlin với SwiftUI. |
+| `androidApp` | Điểm khởi chạy Android, tài nguyên nền tảng và cấu hình APK. |
+| `iosApp` | Điểm khởi chạy SwiftUI, Xcode project và cấu hình ký ứng dụng. |
+
+## Kiểm thử
+
+- **Android** đã qua build, lint và kiểm tra luồng tìm kiếm, xem chi tiết, đánh dấu địa điểm trên trình giả lập Android 16 và Android 17.
+- **iOS** đã build và hiển thị màn Home trong một lần chạy trên Simulator iOS 26.4. Các lần chạy tiếp theo trên Simulator iOS 26.4 và 27.2 ghi nhận lỗi `SIGABRT` khi khởi chạy. Kết quả trên iPhone thật chưa được xác minh.
+
+Để chạy smoke test iOS, vào **Actions → iOS Simulator smoke test → Run workflow**. Workflow build và kiểm tra màn Home trên các runtime iOS 26.4 và iOS 27.2. Artifact riêng tư của từng job lưu ảnh màn hình, kết quả OCR, log khởi chạy và crash report khi có. [Workflow iOS Simulator](.github/workflows/ios-smoke.yml)
+
+## Ghi công
+
+Giao diện chuyển thể từ **Orbit: Your Ultimate Travel Companion!** của Rohan (@patilrohan) theo giấy phép CC BY 4.0. [Thiết kế gốc trên Figma Community](https://www.figma.com/community/file/1448038428005819520/orbit-your-ultimate-travel-companion) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+Font Inter và Montserrat được phân phối theo giấy phép SIL Open Font License. [Giấy phép Inter](licenses/inter-OFL.txt) · [Giấy phép Montserrat](licenses/montserrat-OFL.txt)
