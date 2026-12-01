@@ -13,6 +13,7 @@
 		814C204156AF985D01000013 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		814C204156AF985D01000014 /* Configuration.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Configuration.xcconfig; sourceTree = "<group>"; };
 		814C204156AF985D01000015 /* TravelPlanner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TravelPlanner.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		814C204156AF985D01000016 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 
 		814C204156AF985D01000020 /* Project group */ = {
 			isa = PBXGroup;
@@ -29,6 +30,7 @@
 				814C204156AF985D01000011 /* TravelPlannerApp.swift */,
 				814C204156AF985D01000012 /* ContentView.swift */,
 				814C204156AF985D01000013 /* Assets.xcassets */,
+				814C204156AF985D01000016 /* Info.plist */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -113,6 +115,7 @@
 			buildSettings = {
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_TESTABILITY = YES;
+				INFOPLIST_FILE = iosApp/Info.plist;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -121,7 +124,10 @@
 		814C204156AF985D01000061 /* Target Release */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 814C204156AF985D01000014;
-			buildSettings = {SWIFT_COMPILATION_MODE = wholemodule; };
+			buildSettings = {
+				INFOPLIST_FILE = iosApp/Info.plist;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
 			name = Release;
 		};
 		814C204156AF985D01000062 /* Project Debug */ = {isa = XCBuildConfiguration; buildSettings = {}; name = Debug; };

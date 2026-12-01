@@ -85,6 +85,7 @@ jobs:
           mkdir -p "$crash_reports"
           test -d "$app"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = "$BUNDLE_ID"
+          test "$(plutil -extract CADisableMinimumFrameDurationOnPhone raw -expect bool -o - "$app/Info.plist")" = true
 
           cat > "$RUNNER_TEMP/CheckHome.swift" <<'SWIFT'
           import Darwin
