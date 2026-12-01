@@ -1,0 +1,107 @@
+name: iOS Simulator smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  launch:
+    name: Launch on iOS ${{ matrix.ios }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ios: '26.4'
+            runner: macos-26
+            developer_dir: /Applications/Xcode_26.4.1.app/Contents/Developer
+          - ios: '27.2'
+            runner: xcode-27
+            developer_dir: /Applications/Xcode_27.2.app/Contents/Developer
+    env:
+      BUNDLE_ID: com.example.travelplanner
+      DEVELOPER_DIR: ${{ matrix.developer_dir }}
+      IOS_VERSION: ${{ matrix.ios }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configure JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          architecture: aarch64
+
+      - name: Select an iPhone simulator
+        id: simulator
+        run: |
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          runtime="com.apple.CoreSimulator.SimRuntime.iOS-${IOS_VERSION//./-}"
+          devices="$(xcrun simctl list devices available -j)"
+          udid="$(jq -r --arg runtime "$runtime" '
+            first(.devices[$runtime][]? | select(.name | startswith("iPhone")) | .udid) // empty
+          ' <<< "$devices")"
+          if [[ -z "$udid" ]]; then
+            echo "::error::No available iPhone simulator for iOS $IOS_VERSION"
+            xcrun simctl list devices available
+            exit 1
+          fi
+          printf 'udid=%s\n' "$udid" >> "$GITHUB_OUTPUT"
+
+      - name: Build the iOS Simulator app
+        env:
+          SIMULATOR_ID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          xcodebuild \
+            -project iosApp/iosApp.xcodeproj \
+            -scheme TravelPlanner \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -derivedDataPath "$RUNNER_TEMP/TravelPlannerDerivedData" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+
+      - name: Install and confirm the app stays open
+        env:
+          SIMULATOR_ID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          app="$RUNNER_TEMP/TravelPlannerDerivedData/Build/Products/Debug-iphonesimulator/TravelPlanner.app"
+          test -d "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = "$BUNDLE_ID"
+
+          if ! xcrun simctl list devices booted -j | jq -e --arg udid "$SIMULATOR_ID" \
+            'any(.devices[][]; .udid == $udid)' > /dev/null; then
+            xcrun simctl boot "$SIMULATOR_ID"
+          fi
+          xcrun simctl bootstatus "$SIMULATOR_ID" -b
+          xcrun simctl install "$SIMULATOR_ID" "$app"
+          launched="$(xcrun simctl launch --terminate-running-process "$SIMULATOR_ID" "$BUNDLE_ID")"
+          printf '%s\n' "$launched"
+          app_pid="${launched##* }"
+          [[ "$app_pid" =~ ^[0-9]+$ ]]
+          sleep 8
+          if ! kill -0 "$app_pid"; then
+            echo "::error::Travel Planner exited during the iOS $IOS_VERSION launch check"
+            xcrun simctl spawn "$SIMULATOR_ID" log show --last 1m --predicate 'process == "TravelPlanner"' || true
+            exit 1
+          fi
+          ps -ww -p "$app_pid" -o pid=,command=
+          xcrun simctl io "$SIMULATOR_ID" screenshot "$RUNNER_TEMP/travel-planner-home.png"
+          printf 'Travel Planner launched and stayed open on **iOS %s**.\n' "$IOS_VERSION" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save simulator screenshot
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: travel-planner-ios-${{ matrix.ios }}
+          path: ${{ runner.temp }}/travel-planner-home.png
+          if-no-files-found: error
+          retention-days: 7
