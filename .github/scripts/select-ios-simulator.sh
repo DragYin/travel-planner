@@ -16,7 +16,7 @@ runtime_ios="com.apple.CoreSimulator.SimRuntime.iOS-${version//./-}"
 runtime_ipad="com.apple.CoreSimulator.SimRuntime.iPadOS-${version//./-}"
 inventory="$(xcrun simctl list -j)"
 
-candidates="$(jq -r --arg family "$family" --arg ios "$runtime_ios" --arg ipad "$runtime_ipad" '
+candidates="$(jq -r --arg family "$family" --arg ios "$runtime_ios" --arg ipad "$runtime_ipad" --arg version "$version" '
   def matching_model:
     if $family == "iphone-duo" then .name == "iPhone Duo"
     elif $family == "ipad" then (.name | startswith("iPad"))
@@ -24,8 +24,18 @@ candidates="$(jq -r --arg family "$family" --arg ios "$runtime_ios" --arg ipad "
     end;
   def priority($runtime): if $runtime == $ios then 0 else 1 end;
 
+  # Xcode can install a separate iOS runtime with an iPhone hardware identifier suffix for Duo.
+  def matching_runtime:
+    .isAvailable and (
+      .identifier == $ios
+      or ($family == "ipad" and .identifier == $ipad)
+      or ($family == "iphone-duo" and .version == $version and (
+        .identifier | startswith($ios + "-") and (ltrimstr($ios + "-") | test("^iPhone[0-9]+-[0-9]+$"))
+      ))
+    );
+
   . as $inventory
-  | [.runtimes[] | select(.isAvailable and (.identifier == $ios or ($family == "ipad" and .identifier == $ipad)))] as $runtimes
+  | [.runtimes[] | select(matching_runtime)] as $runtimes
   | [.devicetypes[] | select(matching_model) | {name, identifier}] as $models
   | [
       $runtimes[] as $runtime
