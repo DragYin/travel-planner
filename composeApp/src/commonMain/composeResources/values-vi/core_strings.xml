@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_app_brand">Orbit</string>
+    <string name="core_splash_tagline">Cùng Orbit khám phá thế giới</string>
+    <string name="core_back">Quay lại</string>
+    <string name="core_retry">Thử lại</string>
+    <string name="core_place_unavailable">Địa điểm này hiện không khả dụng.</string>
+    <string name="core_saved_places">Địa điểm đã lưu</string>
+    <string name="core_saved_places_empty">Bạn có thể lưu địa điểm từ trang chi tiết để xem lại tại đây.</string>
+    <string name="core_trip_unavailable">Không tìm thấy chuyến đi này.</string>
+    <string name="core_trip_load_failed">Không tải được chuyến đi này.</string>
+    <string name="core_trips_load_failed">Không tải được danh sách chuyến đi.</string>
+    <string name="core_trip_save_failed">Không lưu được lịch trình. Hãy thử lại.</string>
+    <string name="core_settings">Cài đặt</string>
+    <string name="core_appearance">Giao diện</string>
+    <string name="core_theme_system">Theo hệ thống</string>
+    <string name="core_theme_light">Sáng</string>
+    <string name="core_theme_dark">Tối</string>
+    <string name="core_theme_save_failed">Không lưu được chế độ giao diện. Hãy thử lại.</string>
+</resources>

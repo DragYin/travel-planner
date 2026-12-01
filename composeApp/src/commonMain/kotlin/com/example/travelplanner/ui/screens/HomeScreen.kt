@@ -34,6 +34,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,11 +54,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -79,22 +83,44 @@ import com.example.travelplanner.resources.icon_filter
 import com.example.travelplanner.resources.icon_heart
 import com.example.travelplanner.resources.icon_home
 import com.example.travelplanner.resources.icon_location
-import com.example.travelplanner.resources.icon_profile
 import com.example.travelplanner.resources.icon_schedule
 import com.example.travelplanner.resources.icon_small_star
 import com.example.travelplanner.resources.montserrat_bold
 import com.example.travelplanner.resources.montserrat_semibold
+import com.example.travelplanner.resources.places_carousel
+import com.example.travelplanner.resources.places_done
+import com.example.travelplanner.resources.places_explore
+import com.example.travelplanner.resources.places_filter
+import com.example.travelplanner.resources.places_greeting
+import com.example.travelplanner.resources.places_latest
+import com.example.travelplanner.resources.places_most_viewed
+import com.example.travelplanner.resources.places_nav_home
+import com.example.travelplanner.resources.places_nav_saved
+import com.example.travelplanner.resources.places_nav_settings
+import com.example.travelplanner.resources.places_nav_trips
+import com.example.travelplanner.resources.places_near_kochi
+import com.example.travelplanner.resources.places_nearby
+import com.example.travelplanner.resources.places_no_results
+import com.example.travelplanner.resources.places_popular
+import com.example.travelplanner.resources.places_search_description
+import com.example.travelplanner.resources.places_search_hint
+import com.example.travelplanner.resources.places_sort
+import com.example.travelplanner.resources.places_view_all
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 private val Ink = Color(0xFF2C2C2C)
 private val Muted = Color(0xFF606060)
 private val Accent = Color(0xFFFC4B08)
 private val Peach = Color(0xFFFFA360)
 
-private enum class DiscoveryOrder(val label: String) {
-    MostViewed("Most Viewed"), Nearby("Nearby"), Latest("Latest"),
+private enum class DiscoveryOrder(val label: StringResource) {
+    MostViewed(Res.string.places_most_viewed),
+    Nearby(Res.string.places_nearby),
+    Latest(Res.string.places_latest),
 }
 
 @Composable
@@ -109,6 +135,10 @@ fun HomeScreen(
     var order by rememberSaveable { mutableStateOf(DiscoveryOrder.MostViewed) }
     var showAll by rememberSaveable { mutableStateOf(false) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.surface.luminance() < 0.5f
+    val ink = if (dark) colors.onBackground else Ink
+    val muted = if (dark) colors.onSurfaceVariant else Muted
     val searchTerm = query.trim()
     val headings = FontFamily(
         Font(Res.font.montserrat_bold, FontWeight.Bold),
@@ -126,7 +156,7 @@ fun HomeScreen(
             place.location.contains(searchTerm, ignoreCase = true)
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().background(Color.White)) {
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().background(colors.background)) {
         val cardWidth = (maxWidth * 0.60f).coerceIn(172.dp, 256.dp)
         val cardHeight = (maxHeight - 405.dp).coerceIn(230.dp, 340.dp)
         HomeDecoration(Modifier.fillMaxSize())
@@ -141,17 +171,17 @@ fun HomeScreen(
                 ) {
                     Column(Modifier.weight(1f).padding(top = 7.dp)) {
                         Text(
-                            "Hi, Jojo 👋", color = Ink, fontSize = 30.sp, lineHeight = 37.sp,
+                            stringResource(Res.string.places_greeting), color = ink, fontSize = 30.sp, lineHeight = 37.sp,
                             fontFamily = headings, fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            "Explore the world", color = Muted, fontSize = 20.sp, lineHeight = 27.sp,
+                            stringResource(Res.string.places_explore), color = muted, fontSize = 20.sp, lineHeight = 27.sp,
                             fontFamily = headings, fontWeight = FontWeight.SemiBold,
                         )
                     }
                     Image(
                         painter = painterResource(Res.drawable.home_avatar),
-                        contentDescription = "Profile",
+                        contentDescription = stringResource(Res.string.places_nav_settings),
                         modifier = Modifier.size(50.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onProfile),
                         contentScale = ContentScale.Crop,
                     )
@@ -169,11 +199,15 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "Popular Places", Modifier.weight(1f), color = Ink, fontSize = 16.sp,
+                        stringResource(Res.string.places_popular), Modifier.weight(1f), color = ink, fontSize = 16.sp,
                         fontFamily = headings, fontWeight = FontWeight.Bold,
                     )
                     TextButton(onClick = { showAll = !showAll }) {
-                        Text(if (showAll) "Carousel" else "View all", color = Muted, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            stringResource(if (showAll) Res.string.places_carousel else Res.string.places_view_all),
+                            color = muted,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                     }
                 }
                 Row(
@@ -182,7 +216,7 @@ fun HomeScreen(
                 ) {
                     DiscoveryOrder.entries.forEach { option ->
                         OrderChip(
-                            text = option.label,
+                            text = stringResource(option.label),
                             selected = order == option,
                             onSelect = { order = option },
                             modifier = Modifier.weight(if (option == DiscoveryOrder.MostViewed) 1.32f else 1f),
@@ -191,8 +225,8 @@ fun HomeScreen(
                 }
                 if (order == DiscoveryOrder.Nearby) {
                     Text(
-                        text = "Near Kochi · Sample location",
-                        color = Muted,
+                        text = stringResource(Res.string.places_near_kochi),
+                        color = muted,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(start = 24.dp, top = 12.dp),
                     )
@@ -202,8 +236,8 @@ fun HomeScreen(
                 when {
                     visiblePlaces.isEmpty() -> {
                         Text(
-                            text = "No places match your search.",
-                            color = Muted,
+                            text = stringResource(Res.string.places_no_results),
+                            color = muted,
                             modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
                         )
                     }
@@ -255,7 +289,7 @@ fun HomeScreen(
     if (showFilters) {
         AlertDialog(
             onDismissRequest = { showFilters = false },
-            title = { Text("Sort places") },
+            title = { Text(stringResource(Res.string.places_sort)) },
             text = {
                 Column(Modifier.selectableGroup()) {
                     DiscoveryOrder.entries.forEach { option ->
@@ -272,18 +306,21 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             RadioButton(selected = order == option, onClick = null)
-                            Text(option.label)
+                            Text(stringResource(option.label))
                         }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showFilters = false }) { Text("Done") } },
+            confirmButton = {
+                TextButton(onClick = { showFilters = false }) { Text(stringResource(Res.string.places_done)) }
+            },
         )
     }
 }
 
 @Composable
 private fun HomeDecoration(modifier: Modifier) {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     Box(modifier) {
         Image(
             painterResource(Res.drawable.home_decor_outer), null,
@@ -298,7 +335,7 @@ private fun HomeDecoration(modifier: Modifier) {
         Canvas(Modifier.fillMaxSize()) {
             val boxSize = 372.dp.toPx()
             val origin = Offset(-265.dp.toPx(), size.height - 139.dp.toPx())
-            val faintPeach = Peach.copy(alpha = 0.22f)
+            val faintPeach = Peach.copy(alpha = if (dark) 0.12f else 0.22f)
             drawRect(faintPeach, origin, Size(boxSize, boxSize), style = Stroke(2.dp.toPx()))
             rotate(27f, pivot = origin + Offset(boxSize / 2, boxSize / 2)) {
                 drawRect(faintPeach, origin, Size(boxSize, boxSize), style = Stroke(2.dp.toPx()))
@@ -315,9 +352,18 @@ private fun SearchPlaces(
     modifier: Modifier,
 ) {
     val focusManager = LocalFocusManager.current
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.surface.luminance() < 0.5f
+    val ink = if (dark) colors.onSurface else Ink
+    val muted = if (dark) colors.onSurfaceVariant else Muted
+    val border = if (dark) colors.outlineVariant else Color(0xFFCEC9C7)
+    val searchDescription = stringResource(Res.string.places_search_description)
+    val filterDescription = stringResource(Res.string.places_filter)
+    val shape = RoundedCornerShape(20.dp)
     Row(
         modifier.fillMaxWidth().heightIn(min = 61.dp)
-            .border(1.dp, Color(0xFFCEC9C7), RoundedCornerShape(20.dp))
+            .background(if (dark) colors.surfaceContainer else Color.Transparent, shape)
+            .border(1.dp, border, shape)
             .padding(start = 25.dp, end = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -325,26 +371,29 @@ private fun SearchPlaces(
             value = query,
             onValueChange = onQueryChange,
             singleLine = true,
-            textStyle = TextStyle(color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium),
-            cursorBrush = SolidColor(Accent),
+            textStyle = TextStyle(color = ink, fontSize = 16.sp, fontWeight = FontWeight.Medium),
+            cursorBrush = SolidColor(if (dark) colors.primary else Accent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-            modifier = Modifier.weight(1f).padding(vertical = 16.dp).semantics { contentDescription = "Search places" },
+            modifier = Modifier.weight(1f).padding(vertical = 16.dp).semantics { contentDescription = searchDescription },
             decorationBox = { field ->
                 Box(Modifier.fillMaxWidth()) {
-                    if (query.isEmpty()) Text("Search Places", color = Muted, fontSize = 16.sp)
+                    if (query.isEmpty()) Text(stringResource(Res.string.places_search_hint), color = muted, fontSize = 16.sp)
                     field()
                 }
             },
         )
-        Box(Modifier.width(1.dp).height(32.dp).background(Color(0xFFCEC9C7)))
+        Box(Modifier.width(1.dp).height(32.dp).background(border))
         Box(
             Modifier.size(59.dp, 48.dp).clip(RoundedCornerShape(12.dp))
                 .clickable(role = Role.Button, onClick = onFilter)
-                .semantics { contentDescription = "Filter places" },
+                .semantics { contentDescription = filterDescription },
             contentAlignment = Alignment.Center,
         ) {
-            Image(painterResource(Res.drawable.icon_filter), null, Modifier.size(30.dp))
+            Image(
+                painterResource(Res.drawable.icon_filter), null, Modifier.size(30.dp),
+                colorFilter = if (dark) ColorFilter.tint(muted) else null,
+            )
         }
     }
 }
@@ -352,20 +401,29 @@ private fun SearchPlaces(
 @Composable
 private fun OrderChip(text: String, selected: Boolean, onSelect: () -> Unit, modifier: Modifier) {
     val shape = RoundedCornerShape(17.dp)
-    val background = if (selected) {
-        Brush.verticalGradient(listOf(Accent, Peach))
-    } else {
-        Brush.verticalGradient(listOf(Color(0xFFF3EAE6), Color(0xFFFFF2ED)))
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.surface.luminance() < 0.5f
+    val gradient = when {
+        dark && selected -> listOf(Color(0xFFFF7741), Color(0xFFFFAA71))
+        dark -> listOf(colors.surfaceContainerHigh, colors.surfaceContainer)
+        selected -> listOf(Accent, Peach)
+        else -> listOf(Color(0xFFF3EAE6), Color(0xFFFFF2ED))
+    }
+    val textColor = when {
+        dark && selected -> Color(0xFF351407)
+        dark -> colors.onSurfaceVariant
+        selected -> Color.White
+        else -> Muted
     }
     Box(
         modifier.heightIn(min = 48.dp).shadow(if (selected) 4.dp else 0.dp, shape)
-            .clip(shape).background(background).selectable(selected, role = Role.Tab, onClick = onSelect)
+            .clip(shape).background(Brush.verticalGradient(gradient)).selectable(selected, role = Role.Tab, onClick = onSelect)
             .padding(horizontal = 4.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            color = if (selected) Color.White else Muted,
+            color = textColor,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,
@@ -423,32 +481,67 @@ private fun HomeNavigation(
         Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 10.dp).selectableGroup(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HomeTab("Home", Res.drawable.icon_home, true, onHome, Modifier.weight(1f))
-        HomeTab("Trips", Res.drawable.icon_schedule, false, onTrips, Modifier.weight(1f))
-        HomeTab("Saved places", Res.drawable.icon_heart, false, onSavedPlaces, Modifier.weight(1f))
-        HomeTab("Profile", Res.drawable.icon_profile, false, onProfile, Modifier.weight(1f))
+        HomeTab(stringResource(Res.string.places_nav_home), Res.drawable.icon_home, true, onHome, Modifier.weight(1f))
+        HomeTab(stringResource(Res.string.places_nav_trips), Res.drawable.icon_schedule, false, onTrips, Modifier.weight(1f))
+        HomeTab(stringResource(Res.string.places_nav_saved), Res.drawable.icon_heart, false, onSavedPlaces, Modifier.weight(1f))
+        HomeTab(stringResource(Res.string.places_nav_settings), null, false, onProfile, Modifier.weight(1f))
     }
 }
 
 @Composable
 private fun HomeTab(
     label: String,
-    icon: DrawableResource,
+    icon: DrawableResource?,
     active: Boolean,
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.surface.luminance() < 0.5f
+    val tint = when {
+        dark && active -> colors.primary
+        dark -> colors.onSurfaceVariant
+        active -> Ink
+        else -> Color(0xFF858585)
+    }
     Column(
         modifier.fillMaxHeight().selectable(active, role = Role.Tab, onClick = onClick)
             .semantics { contentDescription = label },
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Image(
-            painterResource(icon), null, Modifier.size(24.dp),
-            colorFilter = ColorFilter.tint(if (active) Ink else Color(0xFF858585)),
-        )
-        Spacer(Modifier.height(7.dp))
-        Box(Modifier.size(8.dp).background(if (active) Color(0xFFFF4A4A) else Color.Transparent, CircleShape))
+        if (icon == null) {
+            SettingsGlyph(tint)
+            Spacer(Modifier.height(3.dp))
+            Text(
+                label, Modifier.clearAndSetSemantics {}, color = if (dark) colors.onSurface else Muted,
+                fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+            )
+        } else {
+            Image(painterResource(icon), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(tint))
+            Spacer(Modifier.height(7.dp))
+            Box(Modifier.size(8.dp).background(if (active) Color(0xFFFF4A4A) else Color.Transparent, CircleShape))
+        }
+    }
+}
+
+@Composable
+private fun SettingsGlyph(color: Color) {
+    Canvas(Modifier.size(24.dp)) {
+        val stroke = 1.8.dp.toPx()
+        val gearRadius = size.minDimension * 0.33f
+        drawCircle(color, gearRadius, style = Stroke(stroke))
+        drawCircle(color, size.minDimension * 0.13f, style = Stroke(stroke))
+        repeat(8) { tooth ->
+            rotate(tooth * 45f) {
+                drawLine(
+                    color,
+                    Offset(center.x, center.y - gearRadius),
+                    Offset(center.x, center.y - size.minDimension * 0.45f),
+                    strokeWidth = stroke,
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
     }
 }

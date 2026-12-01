@@ -1,26 +1,41 @@
 # Travel Planner · Orbit
 
-Travel Planner là ứng dụng khám phá và lập kế hoạch du lịch offline cho Android và iOS. Mốc 1 tập trung vào việc tìm địa điểm, xem thông tin và lưu các điểm muốn quay lại trong phiên sử dụng. Hai ứng dụng dùng chung giao diện, dữ liệu và điều hướng bằng Kotlin Multiplatform.
+Travel Planner is an offline travel planning app for Android and iOS. Find a destination, choose travel dates, and build a day-by-day itinerary that stays on the device. Both platforms share their UI, navigation, and data layer through Kotlin Multiplatform.
 
 <p>
-  <img src="docs/screenshots/android-home.png" width="270" alt="Màn hình khám phá Travel Planner trên Android với thanh tìm kiếm và danh sách địa điểm">
-  <img src="docs/screenshots/android-place-details.png" width="270" alt="Màn hình chi tiết địa điểm Travel Planner trên Android với ảnh, thông tin và nút lưu">
+  <img src="docs/screenshots/android-home.png" width="270" alt="Travel Planner on Android showing the search bar and destination carousel">
+  <img src="docs/screenshots/android-place-details.png" width="270" alt="Destination details on Android showing a photo, travel information, and the bookmark control">
+  <img src="docs/screenshots/android-vietnamese-settings.png" width="270" alt="Travel Planner appearance settings in Vietnamese and dark mode">
 </p>
 
-*Ảnh chụp từ ứng dụng đang chạy trên trình giả lập Android 16 và Android 17.*
+*Screenshots captured on Android 16 and Android 17 emulators.*
 
-## Tính năng hiện có
+## Current features
 
-- Màn hình khởi động và danh sách điểm đến với hai chế độ xem, băng chuyền và danh sách.
-- Tìm kiếm điểm đến theo tên hoặc khu vực và sắp xếp bằng **Most Viewed**, **Nearby** và **Latest**. Thứ hạng và vị trí dùng dữ liệu mẫu đi kèm ứng dụng.
-- Trang chi tiết có hai tab **Overview** và **Details**. Giá, thời tiết và xếp hạng hiển thị từ danh mục offline.
-- Đánh dấu, bỏ đánh dấu và mở lại địa điểm từ **Saved places** trong phiên sử dụng.
+- Splash screen and destination browsing in carousel and list views.
+- Search destinations by name or region. Sort with **Most Viewed**, **Nearby**, and **Latest** using bundled sample data.
+- Explore destinations in the **Overview** and **Details** tabs. Prices, weather, and ratings come from the offline catalog.
+- Add or remove bookmarks and revisit destinations through **Saved places** during the current session.
+- Create a trip from a destination, choose an inclusive date range, and add, edit, or remove timed activities for each day. Save the itinerary and find it again under **Trips**, even after restarting the app offline.
+- Use the app in English or Vietnamese. It follows the language selected for the app in system settings or the device language when no app-specific language is set.
+- Choose **Follow system**, **Light**, or **Dark** under **Settings → Appearance**. The selection is saved on the device.
 
-Lập chuyến đi, lưu lịch trình lâu dài và hồ sơ người dùng thuộc các mốc tiếp theo.
+## Beta releases
 
-## Chạy dự án
+Releases use Semantic Versioning with a pre-release suffix such as `v0.2.0-beta.1`. Download the signed Android APK or the iOS Simulator ZIP from the private [release page](https://github.com/DragYin/travel-planner/releases).
 
-Clone repo bằng tài khoản có quyền truy cập rồi mở terminal tại thư mục gốc.
+| Package | Intended use |
+| --- | --- |
+| `TravelPlanner-0.2.0-beta.1-Android.apk` | Signed Android beta for devices and emulators. It uses `com.example.travelplanner.beta` and can be installed alongside the debug app. |
+| `TravelPlanner-0.2.0-beta.1-iOS-Simulator.zip` | Release build for iPhone Simulator on Apple silicon. The ZIP contains `TravelPlanner.app`. A physical iPhone requires a build signed through Xcode. |
+
+For an Android release build, supply `TRAVEL_PLANNER_BETA_KEYSTORE`, `TRAVEL_PLANNER_BETA_STORE_PASSWORD`, `TRAVEL_PLANNER_BETA_KEY_ALIAS`, and `TRAVEL_PLANNER_BETA_KEY_PASSWORD` outside the repository, then run `:androidApp:assembleRelease`. Use the same beta signing key for future APK updates.
+
+To package the iOS simulator build, select **Release** when dispatching the iOS smoke workflow. The iOS 26.4 job publishes the ZIP once the launch check succeeds. iOS uses the numeric marketing version `0.2.0` and build number `2` for this beta.
+
+## Run the app
+
+Clone the private repository with an account that has access, then work from the project root.
 
 ```sh
 git clone https://github.com/DragYin/travel-planner.git
@@ -29,25 +44,25 @@ cd travel-planner
 
 ### Android
 
-1. Cài Android Studio và Android SDK 37. Chọn JDK 21 cho Gradle trong **Settings → Build, Execution, Deployment → Build Tools → Gradle**.
-2. Mở thư mục chứa `settings.gradle.kts` và chờ Gradle Sync.
-3. Chọn cấu hình `androidApp`, kết nối thiết bị hoặc khởi động trình giả lập, rồi chọn **Run**.
+1. Install Android Studio and Android SDK 37. Set the Gradle JDK to 21 in **Settings → Build, Execution, Deployment → Build Tools → Gradle**.
+2. Open the folder containing `settings.gradle.kts` and wait for Gradle sync to finish.
+3. Select the `androidApp` run configuration, connect a device or start an emulator, and choose **Run**.
 
-Để tạo APK debug bằng PowerShell trên Windows, chạy lệnh sau.
+Build a debug APK from PowerShell on Windows.
 
 ```powershell
 .\gradlew.bat :androidApp:assembleDebug
 ```
 
-Trên macOS hoặc Linux, dùng `./gradlew :androidApp:assembleDebug`. APK được tạo tại `androidApp/build/outputs/apk/debug/androidApp-debug.apk`. Android SDK Platform-Tools có thể cài APK này khi đã kết nối thiết bị.
+On macOS or Linux, run `./gradlew :androidApp:assembleDebug`. The APK is written to `androidApp/build/outputs/apk/debug/androidApp-debug.apk`. Install it on a connected device with Android SDK Platform-Tools.
 
 ### iOS
 
-1. Dùng máy Mac Apple Silicon có JDK 21, Xcode và iOS Simulator. JetBrains liệt kê Xcode 26.4 trong bảng tương thích cho Kotlin 2.4.21. [Bảng tương thích Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html)
-2. Mở `iosApp/iosApp.xcodeproj`, chọn scheme **TravelPlanner**, rồi chọn một trình giả lập iPhone và nhấn **Run**.
-3. Xcode gọi Gradle để build và nhúng framework `ComposeApp`. Khi chạy trên iPhone thật, chọn Development Team trong **Signing & Capabilities** và dùng bundle identifier phù hợp với team.
+1. Use a Mac with Apple silicon, JDK 21, Xcode, and iOS Simulator. JetBrains lists Xcode 26.4 for Kotlin 2.4.21. [Kotlin Multiplatform compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html)
+2. Open `iosApp/iosApp.xcodeproj`, select the **TravelPlanner** scheme and an iPhone simulator, then choose **Run**.
+3. Xcode runs Gradle to build and embed the `ComposeApp` framework. To run on a physical iPhone, select your development team in **Signing & Capabilities** and use a bundle identifier that the team can sign.
 
-Có thể build cho trình giả lập từ terminal trên macOS.
+Build for the simulator from a macOS terminal.
 
 ```sh
 export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
@@ -56,37 +71,39 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme TravelPlanner \
   ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
 ```
 
-## Công nghệ và cấu hình
+## Tech stack and configuration
 
-| Thành phần | Phiên bản hoặc cấu hình |
+| Component | Version or configuration |
 | --- | --- |
-| Công cụ build | Gradle Wrapper 9.6.1, Android Gradle Plugin 9.3.1 |
-| Kotlin và giao diện | Kotlin 2.4.21, Compose Multiplatform 1.12.2, Material 3 Multiplatform 1.9.0 |
-| Điều hướng | Navigation 3 Multiplatform 1.2.0 |
-| Tích hợp Android | AndroidX Activity Compose 1.13.0, `minSdk 26`, `compileSdk 37`, `targetSdk 37` |
-| Tích hợp iOS | SwiftUI host, deployment target iOS 16, `iosArm64` và `iosSimulatorArm64` |
-| JDK của CI iOS | Temurin 21 |
+| Build tools | Gradle Wrapper 9.6.1, Android Gradle Plugin 9.3.1 |
+| Kotlin and UI | Kotlin 2.4.21, Compose Multiplatform 1.12.2, Material 3 Multiplatform 1.9.0 |
+| Navigation | Navigation 3 Multiplatform 1.2.0 |
+| Offline storage | Room 2.8.5, SQLite Bundled 2.6.2, Kotlinx Datetime 0.8.0 |
+| Android integration | AndroidX Activity Compose 1.13.0, `minSdk 26`, `compileSdk 37`, `targetSdk 37` |
+| iOS integration | SwiftUI host, iOS 16 deployment target, `iosArm64` and `iosSimulatorArm64` |
+| iOS CI JDK | Temurin 21 |
 
-Gradle 9.6.1 là bản vá của nhánh 9.6. AGP 9.3.1 và Gradle Wrapper 9.6.1 nằm trong dải tương thích JetBrains công bố cho Kotlin 2.4.21. [Ghi chú phát hành Gradle](https://docs.gradle.org/9.6.1/release-notes.html) · [Bảng tương thích Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html)
+Gradle 9.6.1 is a patch release in the 9.6 series. AGP 9.3.1 and Gradle Wrapper 9.6.1 fall within the compatibility ranges that JetBrains documents for Kotlin 2.4.21. [Gradle release notes](https://docs.gradle.org/9.6.1/release-notes.html) · [Kotlin Multiplatform compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html)
 
-## Cấu trúc mã nguồn
+## Project structure
 
-| Thư mục | Vai trò |
+| Directory | Purpose |
 | --- | --- |
-| `composeApp/src/commonMain` | Màn hình Compose, điều hướng theo ID điểm đến, danh mục mẫu và tài nguyên đi kèm. |
-| `composeApp/src/iosMain` | Tạo `ComposeUIViewController` để kết nối giao diện Kotlin với SwiftUI. |
-| `androidApp` | Điểm khởi chạy Android, tài nguyên nền tảng và cấu hình APK. |
-| `iosApp` | Điểm khởi chạy SwiftUI, Xcode project và cấu hình ký ứng dụng. |
+| `composeApp/src/commonMain` | Compose screens, navigation, the sample catalog, Room trip storage, translations, and bundled assets. |
+| `composeApp/schemas` | Exported Room schemas for migration and review. |
+| `composeApp/src/iosMain` | Creates the `ComposeUIViewController` that hosts the Kotlin UI in SwiftUI. |
+| `androidApp` | Android entry point, platform resources, and APK configuration. |
+| `iosApp` | SwiftUI entry point, Xcode project, and app signing configuration. |
 
-## Kiểm thử
+## Verification
 
-- **Android** đã qua build, lint và kiểm tra luồng tìm kiếm, xem chi tiết, đánh dấu địa điểm trên trình giả lập Android 16 và Android 17.
-- **iOS** đã build, cài và mở màn Home trên Simulator iOS 26.4 và 27.2 sau khi thêm cấu hình tần số quét cần thiết vào `Info.plist`. Phạm vi xác minh là trình giả lập. [Kết quả và ảnh chụp trên GitHub Actions](https://github.com/DragYin/travel-planner/actions/runs/46563251009)
+- **Android** passed debug build and lint. On Android 16, a two-day itinerary was created in airplane mode and reopened after force-stop. Edits and removals were checked after another restart. On Android 17, English and Vietnamese screens and all three appearance modes were verified, including persistence of the Dark setting.
+- **iOS** baseline smoke tests pass on iOS 26.4 and 27.2 simulators. The workflow records the results for each beta build. [GitHub Actions](https://github.com/DragYin/travel-planner/actions/workflows/ios-smoke.yml)
 
-Để chạy smoke test iOS, vào **Actions → iOS Simulator smoke test → Run workflow**. Workflow build, cài và mở app trên Simulator iOS 26.4 và 27.2. Khi Vision OCR gặp lỗi hạ tầng, workflow xác minh app còn chạy trong simulator và lưu ảnh màn hình để đối chiếu. Artifact của từng job cũng lưu log khởi chạy và báo cáo crash nếu có. [Workflow iOS Simulator](.github/workflows/ios-smoke.yml)
+Run the iOS smoke test from **Actions → iOS Simulator smoke test → Run workflow**. The workflow builds, installs, and launches the app on iOS 26.4 and 27.2 simulators. If Vision OCR is unavailable due to a runner issue, the workflow checks that the app is still running and saves a screenshot for review. Each job also retains launch logs and any available crash reports. [iOS Simulator workflow](.github/workflows/ios-smoke.yml)
 
-## Nguồn thiết kế và giấy phép
+## Design sources and licenses
 
-Giao diện chuyển thể từ **Orbit: Your Ultimate Travel Companion!** của Rohan (@patilrohan) theo giấy phép CC BY 4.0. [Thiết kế gốc trên Figma Community](https://www.figma.com/community/file/1448038428005819520/orbit-your-ultimate-travel-companion) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+The UI is adapted from **Orbit: Your Ultimate Travel Companion!** by Rohan (@patilrohan) under CC BY 4.0. [Original design on Figma Community](https://www.figma.com/community/file/1448038428005819520/orbit-your-ultimate-travel-companion) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
-Font Inter và Montserrat được phân phối theo giấy phép SIL Open Font License. [Giấy phép Inter](licenses/inter-OFL.txt) · [Giấy phép Montserrat](licenses/montserrat-OFL.txt)
+Inter and Montserrat are distributed under the SIL Open Font License. [Inter license](licenses/inter-OFL.txt) · [Montserrat license](licenses/montserrat-OFL.txt)

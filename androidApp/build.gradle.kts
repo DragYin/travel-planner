@@ -3,6 +3,18 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val betaSigning = listOf(
+    "TRAVEL_PLANNER_BETA_KEYSTORE",
+    "TRAVEL_PLANNER_BETA_STORE_PASSWORD",
+    "TRAVEL_PLANNER_BETA_KEY_ALIAS",
+    "TRAVEL_PLANNER_BETA_KEY_PASSWORD",
+).associateWith { providers.environmentVariable(it).orNull }
+val hasBetaSigning = betaSigning.values.any { it != null }
+val missingBetaSigningInputs = betaSigning.filterValues { it.isNullOrBlank() }.keys
+require(!hasBetaSigning || missingBetaSigningInputs.isEmpty()) {
+    "Set all beta signing variables together. Missing: ${missingBetaSigningInputs.joinToString()}"
+}
+
 android {
     namespace = "com.example.travelplanner"
     compileSdk = 37
@@ -11,8 +23,25 @@ android {
         applicationId = "com.example.travelplanner"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0-beta.1"
+    }
+
+    val betaReleaseSigning = if (hasBetaSigning) {
+        signingConfigs.create("betaRelease") {
+            storeFile = rootProject.file(requireNotNull(betaSigning["TRAVEL_PLANNER_BETA_KEYSTORE"]))
+            storeType = "PKCS12"
+            storePassword = betaSigning["TRAVEL_PLANNER_BETA_STORE_PASSWORD"]
+            keyAlias = betaSigning["TRAVEL_PLANNER_BETA_KEY_ALIAS"]
+            keyPassword = betaSigning["TRAVEL_PLANNER_BETA_KEY_PASSWORD"]
+        }
+    } else {
+        null
+    }
+
+    buildTypes.named("release") {
+        applicationIdSuffix = ".beta"
+        signingConfig = betaReleaseSigning
     }
 
     buildFeatures.compose = true

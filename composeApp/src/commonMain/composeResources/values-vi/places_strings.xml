@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="places_greeting">Chào Jojo 👋</string>
+    <string name="places_explore">Khám phá thế giới</string>
+    <string name="places_popular">Điểm đến phổ biến</string>
+    <string name="places_view_all">Xem tất cả</string>
+    <string name="places_carousel">Xem dạng thẻ</string>
+    <string name="places_most_viewed">Xem nhiều</string>
+    <string name="places_nearby">Lân cận</string>
+    <string name="places_latest">Mới nhất</string>
+    <string name="places_near_kochi">Gần Kochi · Vị trí minh họa</string>
+    <string name="places_no_results">Không tìm thấy địa điểm phù hợp.</string>
+    <string name="places_sort">Sắp xếp địa điểm</string>
+    <string name="places_done">Xong</string>
+    <string name="places_search_hint">Tìm địa điểm</string>
+    <string name="places_search_description">Tìm địa điểm</string>
+    <string name="places_filter">Lọc địa điểm</string>
+    <string name="places_nav_home">Trang chủ</string>
+    <string name="places_nav_trips">Chuyến đi</string>
+    <string name="places_nav_saved">Địa điểm đã lưu</string>
+    <string name="places_nav_settings">Cài đặt</string>
+    <string name="places_overview">Tổng quan</string>
+    <string name="places_details">Chi tiết</string>
+    <string name="places_duration">Thời lượng</string>
+    <string name="places_temperature">Nhiệt độ</string>
+    <string name="places_rating">Đánh giá</string>
+    <string name="places_plan">Lập chuyến đi</string>
+    <string name="places_view_other">Xem nơi khác</string>
+    <string name="places_back">Quay lại</string>
+    <string name="places_save">Lưu địa điểm</string>
+    <string name="places_remove_saved">Bỏ lưu địa điểm</string>
+    <string name="places_price">Giá</string>
+    <string name="places_rohtang_overview">Atal Tunnel là hầm đường bộ dưới đèo Rohtang, thuộc phần phía đông của dãy Pir Panjal ở Himalaya. Đường hầm nối Manali với thung lũng Lahaul.</string>
+    <string name="places_rohtang_details">Đi đường bộ · Miền Bắc Ấn Độ\n\nĐường hầm dài khoảng 9 km. Hãy xem tình trạng đường sá và thông báo du lịch địa phương trước khi khởi hành.</string>
+    <string name="places_munnar_overview">Munnar là thị trấn vùng cao thuộc dãy Tây Ghats, bang Kerala, Ấn Độ. Những đồi chè, cung đường quanh co và các điểm ngắm cảnh trải khắp thung lũng.</string>
+    <string name="places_munnar_details">Thị trấn vùng cao · Miền Nam Ấn Độ\n\nBạn có thể ghé thăm các đồn điền chè và ngắm cảnh từ sườn đồi. Hãy dành đủ thời gian di chuyển giữa các điểm dừng.</string>
+    <plurals name="places_duration_hours">
+        <item quantity="other">%1$d giờ</item>
+    </plurals>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_app_brand">Orbit</string>
+    <string name="core_splash_tagline">Adventure Awaits, Let’s Orbit</string>
+    <string name="core_back">Back</string>
+    <string name="core_retry">Retry</string>
+    <string name="core_place_unavailable">This place is unavailable.</string>
+    <string name="core_saved_places">Saved places</string>
+    <string name="core_saved_places_empty">Save a place from its details to find it here.</string>
+    <string name="core_trip_unavailable">This trip is unavailable.</string>
+    <string name="core_trip_load_failed">Couldn’t load this trip.</string>
+    <string name="core_trips_load_failed">Couldn’t load your trips.</string>
+    <string name="core_trip_save_failed">Couldn’t save the itinerary. Try again.</string>
+    <string name="core_settings">Settings</string>
+    <string name="core_appearance">Appearance</string>
+    <string name="core_theme_system">Follow system</string>
+    <string name="core_theme_light">Light</string>
+    <string name="core_theme_dark">Dark</string>
+    <string name="core_theme_save_failed">Couldn’t save your appearance setting. Try again.</string>
+</resources>

@@ -23,6 +23,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -59,9 +61,23 @@ import com.example.travelplanner.resources.icon_clock
 import com.example.travelplanner.resources.icon_rating
 import com.example.travelplanner.resources.icon_weather
 import com.example.travelplanner.resources.inter_semibold
+import com.example.travelplanner.resources.places_back
+import com.example.travelplanner.resources.places_details
+import com.example.travelplanner.resources.places_duration
+import com.example.travelplanner.resources.places_duration_hours
+import com.example.travelplanner.resources.places_overview
+import com.example.travelplanner.resources.places_plan
+import com.example.travelplanner.resources.places_price
+import com.example.travelplanner.resources.places_rating
+import com.example.travelplanner.resources.places_remove_saved
+import com.example.travelplanner.resources.places_save
+import com.example.travelplanner.resources.places_temperature
+import com.example.travelplanner.resources.places_view_other
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private val DetailInk = Color(0xFF1B1B1B)
 private val DetailMuted = Color(0xFF626262)
@@ -76,8 +92,10 @@ fun PlaceDetailScreen(
     onViewOther: () -> Unit,
 ) {
     var showDetails by rememberSaveable(place.id) { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.surface.luminance() < 0.5f
     val tabFont = FontFamily(Font(Res.font.inter_semibold, FontWeight.SemiBold))
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.White)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(colors.background)) {
         val heroHeight = (maxHeight * 0.55f).coerceIn(230.dp, 434.dp)
         val isLandscape = maxWidth > maxHeight
         Column(Modifier.fillMaxSize()) {
@@ -92,21 +110,32 @@ fun PlaceDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    DetailTab("Overview", !showDetails, tabFont) { showDetails = false }
-                    DetailTab("Details", showDetails, tabFont) { showDetails = true }
+                    DetailTab(stringResource(Res.string.places_overview), !showDetails, tabFont) { showDetails = false }
+                    DetailTab(stringResource(Res.string.places_details), showDetails, tabFont) { showDetails = true }
                 }
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    DestinationFact(Res.drawable.icon_clock, "Duration", place.duration, Modifier.weight(1.16f))
-                    DestinationFact(Res.drawable.icon_weather, "Temperature", place.temperature, Modifier.weight(1f))
-                    DestinationFact(Res.drawable.icon_rating, "Rating", place.rating, Modifier.weight(0.82f))
+                    DestinationFact(
+                        Res.drawable.icon_clock,
+                        stringResource(Res.string.places_duration),
+                        pluralStringResource(Res.plurals.places_duration_hours, place.durationHours, place.durationHours),
+                        Modifier.weight(1.16f),
+                    )
+                    DestinationFact(
+                        Res.drawable.icon_weather, stringResource(Res.string.places_temperature), place.temperature,
+                        Modifier.weight(1f),
+                    )
+                    DestinationFact(
+                        Res.drawable.icon_rating, stringResource(Res.string.places_rating), place.rating,
+                        Modifier.weight(0.82f),
+                    )
                 }
                 Text(
-                    text = if (showDetails) place.details else place.overview,
-                    color = DetailMuted,
+                    text = stringResource(if (showDetails) place.details else place.overview),
+                    color = if (dark) colors.onSurfaceVariant else DetailMuted,
                     fontSize = 17.sp,
                     lineHeight = 23.sp,
                     modifier = Modifier.padding(top = 22.dp, bottom = 18.dp),
@@ -118,8 +147,12 @@ fun PlaceDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DetailAction("Enter the plan", primary = true, onClick = onEnterPlan, modifier = Modifier.weight(1f))
-                DetailAction("View other", primary = false, onClick = onViewOther, modifier = Modifier.weight(1f))
+                DetailAction(
+                    stringResource(Res.string.places_plan), primary = true, onClick = onEnterPlan, modifier = Modifier.weight(1f),
+                )
+                DetailAction(
+                    stringResource(Res.string.places_view_other), primary = false, onClick = onViewOther, modifier = Modifier.weight(1f),
+                )
             }
         }
     }
@@ -151,14 +184,14 @@ private fun DestinationHero(
             },
         )
         HeroAction(
-            label = "Back",
+            label = stringResource(Res.string.places_back),
             icon = Res.drawable.icon_back,
             background = Res.drawable.detail_back_background,
             onClick = onBack,
             modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
         )
         HeroAction(
-            label = if (isSaved) "Remove from saved places" else "Save place",
+            label = stringResource(if (isSaved) Res.string.places_remove_saved else Res.string.places_save),
             icon = Res.drawable.icon_bookmark,
             background = Res.drawable.detail_bookmark_background,
             onClick = onToggleSaved,
@@ -188,7 +221,7 @@ private fun DestinationHero(
                 }
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("Price", color = Color(0xFFDDDDDD), fontSize = 15.sp)
+                Text(stringResource(Res.string.places_price), color = Color(0xFFDDDDDD), fontSize = 15.sp)
                 Text(place.price, color = Color(0xFFEEEEEE), fontSize = 24.sp, maxLines = 1)
             }
         }
@@ -216,6 +249,14 @@ private fun HeroAction(
 
 @Composable
 private fun DetailTab(label: String, active: Boolean, font: FontFamily, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.surface.luminance() < 0.5f
+    val color = when {
+        dark && active -> colors.onSurface
+        dark -> colors.onSurfaceVariant
+        active -> DetailInk
+        else -> DetailMuted
+    }
     Box(
         Modifier.heightIn(min = 48.dp).selectable(active, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -223,7 +264,7 @@ private fun DetailTab(label: String, active: Boolean, font: FontFamily, onClick:
     ) {
         Text(
             text = label,
-            color = if (active) DetailInk else DetailMuted,
+            color = color,
             fontFamily = font,
             fontSize = if (active) 22.sp else 16.sp,
             fontWeight = FontWeight.SemiBold,
@@ -233,28 +274,53 @@ private fun DetailTab(label: String, active: Boolean, font: FontFamily, onClick:
 
 @Composable
 private fun DestinationFact(icon: DrawableResource, label: String, value: String, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.surface.luminance() < 0.5f
     Row(modifier.semantics(mergeDescendants = true) { contentDescription = label }, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(34.dp).background(Color(0xFFEDEDED), RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-            Image(painterResource(icon), null, Modifier.size(18.dp))
+        Box(
+            Modifier.size(34.dp).background(if (dark) colors.surfaceContainerHigh else Color(0xFFEDEDED), RoundedCornerShape(6.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(painterResource(icon), null, Modifier.size(18.dp), colorFilter = if (dark) ColorFilter.tint(colors.primary) else null)
         }
         Spacer(Modifier.width(6.dp))
-        Text(value, color = DetailMuted, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 2)
+        Text(value, color = if (dark) colors.onSurfaceVariant else DetailMuted, fontSize = 16.sp,
+            fontWeight = FontWeight.Medium, maxLines = 2)
     }
 }
 
 @Composable
 private fun DetailAction(label: String, primary: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val shape = RoundedCornerShape(24.dp)
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.surface.luminance() < 0.5f
+    val fill = when {
+        dark && primary -> colors.primary
+        dark -> colors.surfaceContainer
+        primary -> DetailInk
+        else -> Color.White
+    }
+    val ink = when {
+        dark && primary -> colors.onPrimary
+        dark -> colors.onSurface
+        primary -> Color.White
+        else -> DetailInk
+    }
+    val outline = when {
+        dark && primary -> colors.primary
+        dark -> colors.outline
+        else -> DetailInk
+    }
     Box(
         modifier.heightIn(min = 54.dp).shadow(if (primary) 7.dp else 0.dp, shape).clip(shape)
-            .background(if (primary) DetailInk else Color.White)
-            .border(1.dp, DetailInk, shape).clickable(role = Role.Button, onClick = onClick)
+            .background(fill)
+            .border(1.dp, outline, shape).clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            color = if (primary) Color.White else DetailInk,
+            color = ink,
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,

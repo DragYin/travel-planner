@@ -1,0 +1,175 @@
+package com.example.travelplanner.ui.screens
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.travelplanner.data.Place
+import com.example.travelplanner.resources.Res
+import com.example.travelplanner.resources.icon_back
+import com.example.travelplanner.resources.trip_back
+import com.example.travelplanner.resources.trip_date_full
+import com.example.travelplanner.resources.trip_date_range
+import com.example.travelplanner.resources.trip_date_short
+import com.example.travelplanner.resources.trip_month_names
+import com.example.travelplanner.resources.trip_short_month_names
+import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun tripAccent(): Color = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+    Color(0xFFFFAE7F)
+} else {
+    Color(0xFFBC4015)
+}
+
+@Composable
+internal fun tripOnAccent(): Color = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+    Color(0xFF381606)
+} else {
+    Color.White
+}
+
+@Composable
+internal fun TripTopBar(title: String, onBack: () -> Unit, backEnabled: Boolean = true) {
+    val colors = MaterialTheme.colorScheme
+    val backLabel = stringResource(Res.string.trip_back)
+    Box(Modifier.fillMaxWidth().heightIn(min = 58.dp)) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = colors.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 54.dp, vertical = 8.dp),
+        )
+        Box(
+            Modifier.align(Alignment.CenterStart).size(48.dp).clip(CircleShape)
+                .clickable(enabled = backEnabled, role = Role.Button, onClick = onBack)
+                .semantics { contentDescription = backLabel }
+                .background(colors.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painterResource(Res.drawable.icon_back),
+                contentDescription = null,
+                modifier = Modifier.size(15.dp),
+                colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun TripPlaceBanner(place: Place?, name: String, subtitle: String, modifier: Modifier = Modifier) {
+    val colorScheme = MaterialTheme.colorScheme
+    val imageBackground = place != null
+    Box(
+        modifier.clip(RoundedCornerShape(20.dp)).background(colorScheme.surfaceVariant),
+        contentAlignment = Alignment.BottomStart,
+    ) {
+        if (place != null) {
+            Image(
+                painterResource(place.cardImage),
+                contentDescription = null,
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop,
+            )
+            Box(
+                Modifier.matchParentSize().background(
+                    Brush.verticalGradient(listOf(Color(0x30801208), Color(0xD4160D10))),
+                ),
+            )
+        }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text(
+                name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (imageBackground) Color.White else colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (imageBackground) Color(0xFFFFE1D2) else colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun TripPrimaryButton(label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val accent = tripAccent()
+    val dark = colors.surface.luminance() < 0.5f
+    val gradient = if (enabled) {
+        listOf(accent, if (dark) Color(0xFFFF934F) else Color(0xFF9F2F09))
+    } else {
+        listOf(colors.surfaceVariant, colors.surfaceVariant)
+    }
+    Box(
+        modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp))
+            .background(Brush.horizontalGradient(gradient))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = if (enabled) tripOnAccent() else colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+internal fun tripDateLabel(date: LocalDate, short: Boolean = false): String {
+    val months = stringArrayResource(if (short) Res.array.trip_short_month_names else Res.array.trip_month_names)
+    val month = months[date.month.ordinal]
+    return if (short) {
+        stringResource(Res.string.trip_date_short, month, date.day)
+    } else {
+        stringResource(Res.string.trip_date_full, month, date.day, date.year)
+    }
+}
+
+@Composable
+internal fun tripDateRange(startEpochDay: Long, endEpochDay: Long): String {
+    val start = LocalDate.fromEpochDays(startEpochDay)
+    if (startEpochDay == endEpochDay) return tripDateLabel(start)
+    val end = LocalDate.fromEpochDays(endEpochDay)
+    return stringResource(Res.string.trip_date_range, tripDateLabel(start), tripDateLabel(end))
+}

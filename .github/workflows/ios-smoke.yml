@@ -2,6 +2,15 @@ name: iOS Simulator smoke test
 
 on:
   workflow_dispatch:
+    inputs:
+      configuration:
+        description: Xcode build configuration
+        required: true
+        type: choice
+        default: Debug
+        options:
+          - Debug
+          - Release
 
 permissions:
   contents: read
@@ -23,6 +32,8 @@ jobs:
             developer_dir: /Applications/Xcode_27.2.app/Contents/Developer
     env:
       BUNDLE_ID: com.example.travelplanner
+      BUILD_CONFIGURATION: ${{ inputs.configuration }}
+      APP_PRODUCT_PATH: TravelPlannerDerivedData/Build/Products/${{ inputs.configuration }}-iphonesimulator/TravelPlanner.app
       DEVELOPER_DIR: ${{ matrix.developer_dir }}
       IOS_VERSION: ${{ matrix.ios }}
     defaults:
@@ -65,7 +76,7 @@ jobs:
           xcodebuild \
             -project iosApp/iosApp.xcodeproj \
             -scheme TravelPlanner \
-            -configuration Debug \
+            -configuration "$BUILD_CONFIGURATION" \
             -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
             -derivedDataPath "$RUNNER_TEMP/TravelPlannerDerivedData" \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
@@ -75,7 +86,7 @@ jobs:
         env:
           SIMULATOR_ID: ${{ steps.simulator.outputs.udid }}
         run: |
-          app="$RUNNER_TEMP/TravelPlannerDerivedData/Build/Products/Debug-iphonesimulator/TravelPlanner.app"
+          app="$RUNNER_TEMP/$APP_PRODUCT_PATH"
           screen="$RUNNER_TEMP/travel-planner-home.png"
           candidate="$RUNNER_TEMP/travel-planner-current.png"
           ocr_log="$RUNNER_TEMP/travel-planner-ocr.log"
@@ -216,4 +227,20 @@ jobs:
             ${{ runner.temp }}/travel-planner-stderr.log
             ${{ runner.temp }}/travel-planner-crashes/
           if-no-files-found: warn
+          retention-days: 7
+
+      - name: Package the iOS Simulator Release app
+        if: ${{ inputs.configuration == 'Release' && matrix.ios == '26.4' }}
+        run: |
+          app="$RUNNER_TEMP/$APP_PRODUCT_PATH"
+          test -d "$app"
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/TravelPlanner-iOS-Simulator-Release.zip"
+
+      - name: Save the iOS Simulator Release package
+        if: ${{ inputs.configuration == 'Release' && matrix.ios == '26.4' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: travel-planner-ios-simulator-release
+          path: ${{ runner.temp }}/TravelPlanner-iOS-Simulator-Release.zip
+          if-no-files-found: error
           retention-days: 7

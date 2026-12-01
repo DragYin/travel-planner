@@ -4,6 +4,7 @@
         android:label="@string/app_name"
         android:theme="@style/Theme.TravelPlanner"
         android:icon="@drawable/ic_travel_planner"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true">
         <activity
             android:name=".MainActivity"

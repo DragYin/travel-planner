@@ -3,9 +3,14 @@ package com.example.travelplanner.data
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.munnar_card
 import com.example.travelplanner.resources.munnar_cover
+import com.example.travelplanner.resources.places_munnar_details
+import com.example.travelplanner.resources.places_munnar_overview
+import com.example.travelplanner.resources.places_rohtang_details
+import com.example.travelplanner.resources.places_rohtang_overview
 import com.example.travelplanner.resources.rohtang_card
 import com.example.travelplanner.resources.rohtang_cover
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 
 data class Place(
     val id: String,
@@ -15,11 +20,11 @@ data class Place(
     val cardImage: DrawableResource,
     val coverImage: DrawableResource,
     val price: String,
-    val duration: String,
+    val durationHours: Int,
     val temperature: String,
     val rating: String,
-    val overview: String,
-    val details: String,
+    val overview: StringResource,
+    val details: StringResource,
 )
 
 object PlaceCatalog {
@@ -32,11 +37,11 @@ object PlaceCatalog {
             cardImage = Res.drawable.rohtang_card,
             coverImage = Res.drawable.rohtang_cover,
             price = "299/-",
-            duration = "8 hours",
+            durationHours = 8,
             temperature = "16 °C",
             rating = "4.8",
-            overview = "Atal Tunnel is a highway tunnel built under the Rohtang Pass in the eastern Pir Panjal range of the Himalayas. It connects Manali with the Lahaul Valley.",
-            details = "Road trip · Northern India\n\nThe tunnel is approximately 9 km long. Check road conditions and local travel notices before setting out.",
+            overview = Res.string.places_rohtang_overview,
+            details = Res.string.places_rohtang_details,
         ),
         Place(
             id = "munnar",
@@ -46,11 +51,11 @@ object PlaceCatalog {
             cardImage = Res.drawable.munnar_card,
             coverImage = Res.drawable.munnar_cover,
             price = "299/-",
-            duration = "8 hours",
+            durationHours = 8,
             temperature = "16 °C",
             rating = "4.5",
-            overview = "Munnar is a hill station in the Western Ghats in Kerala, India. Its hills are covered with tea gardens, with winding roads and viewpoints across the valley.",
-            details = "Hill station · Southern India\n\nExplore tea estates and hillside viewpoints, then leave time for the drives between stops.",
+            overview = Res.string.places_munnar_overview,
+            details = Res.string.places_munnar_details,
         ),
     )
 }
