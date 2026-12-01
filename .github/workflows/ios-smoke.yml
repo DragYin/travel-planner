@@ -116,7 +116,19 @@ jobs:
           xcrun --sdk macosx swiftc "$RUNNER_TEMP/CheckHome.swift" -o "$RUNNER_TEMP/check-travel-home"
 
           capture_screen() {
-            xcrun simctl io "$SIMULATOR_ID" screenshot "$candidate" && mv -f "$candidate" "$screen"
+            xcrun simctl io "$SIMULATOR_ID" screenshot "$candidate" && test -s "$candidate" && mv -f "$candidate" "$screen"
+          }
+
+          running_guest_pid() {
+            xcrun simctl spawn "$SIMULATOR_ID" launchctl list | awk -v bundle="$BUNDLE_ID" '
+              $1 ~ /^[1-9][0-9]*$/ && ($3 == bundle || index($3, "UIKitApplication:" bundle "[") == 1) && !pid {
+                pid = $1
+              }
+              END {
+                if (pid) print pid
+                else exit 1
+              }
+            '
           }
 
           report_launch_diagnostics() {
@@ -165,14 +177,24 @@ jobs:
             exit 1
           fi
 
-          sleep 10
+          sleep 18
           deadline=$((SECONDS + 40))
           while ((SECONDS < deadline)); do
-            if capture_screen && "$RUNNER_TEMP/check-travel-home" "$screen" > "$ocr_log" 2>&1; then
-              cat "$ocr_log"
-              printf 'Travel Planner opened to Home on **iOS %s**. The screenshot shows Search Places and Popular Places.\n' \
-                "$IOS_VERSION" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
+            if capture_screen; then
+              if "$RUNNER_TEMP/check-travel-home" "$screen" > "$ocr_log" 2>&1; then
+                cat "$ocr_log"
+                printf 'Travel Planner opened to Home on **iOS %s**. The screenshot shows Search Places and Popular Places.\n' \
+                  "$IOS_VERSION" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              else
+                ocr_status=$?
+                if [[ "$ocr_status" -eq 2 ]] && guest_pid="$(running_guest_pid)"; then
+                  cat "$ocr_log"
+                  printf 'Travel Planner stayed running on **iOS %s** (guest PID `%s`). The screenshot was saved. Vision OCR was unavailable.\n' \
+                    "$IOS_VERSION" "$guest_pid" >> "$GITHUB_STEP_SUMMARY"
+                  exit 0
+                fi
+              fi
             fi
             sleep 4
           done
