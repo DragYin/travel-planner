@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_title">Hồ sơ</string>
+    <string name="profile_guest">Hồ sơ khách</string>
+    <string name="profile_guest_description">Khám phá Orbit với hồ sơ mẫu lưu trên thiết bị này.</string>
+    <string name="profile_demo_active">Hồ sơ Orbit demo</string>
+    <string name="profile_demo_active_description">Phiên demo đang hoạt động trên thiết bị này.</string>
+    <string name="profile_demo_sign_in">Đăng nhập demo</string>
+    <string name="profile_demo_sign_out">Đăng xuất demo</string>
+    <string name="profile_continue_guest">Tiếp tục với tư cách khách</string>
+    <string name="profile_companions">Bạn đồng hành</string>
+    <string name="profile_companions_description">Xem và chọn bạn đồng hành mẫu.</string>
+</resources>

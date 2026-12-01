@@ -18,4 +18,5 @@
     <string name="core_theme_light">Light</string>
     <string name="core_theme_dark">Dark</string>
     <string name="core_theme_save_failed">Couldn’t save your appearance setting. Try again.</string>
+    <string name="core_preference_save_failed">Couldn’t save your selection. Try again.</string>
 </resources>

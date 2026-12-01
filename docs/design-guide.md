@@ -7,7 +7,7 @@ Use this guide for Travel Planner screens that extend Rohan’s Orbit design. Th
 | Reference | Pattern to carry forward |
 | --- | --- |
 | [Home Screen](https://www.figma.com/design/sL4770fbscUijyBxPW4oPV/Orbit?node-id=2313-2) | Give browsing a clear title and generous spacing. Use destination photography as the focus. The light peach arcs and warm selected chips establish the Orbit palette. |
-| [Friend Partners](https://www.figma.com/design/sL4770fbscUijyBxPW4oPV/Orbit?node-id=2368-630) | For lists, use circular leading elements, a consistent text column, thin dividers, and compact trailing actions. Keep whitespace between groups. |
+| [Friend Partners](https://www.figma.com/design/LiYB9tKeDk65sz2KdZfoKv/Travel-Planner-%C2%B7-Orbit?node-id=2368-630) | Keep the circular portrait crops, a consistent text column, thin dividers, and compact trailing actions on a flat surface. |
 | [New Plan](https://www.figma.com/design/sL4770fbscUijyBxPW4oPV/Orbit?node-id=2368-423) | For a focused step, use a round back button, a clear title, and one primary action. Use a small photo banner when the destination matters to the task. |
 | [Add itinerary](https://www.figma.com/design/sL4770fbscUijyBxPW4oPV/Orbit?node-id=2368-539) | Put day selection before activities. Use soft rounded outlines, align rows consistently, and place the primary action after the inputs. |
 

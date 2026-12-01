@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companions_title">Travel companions</string>
+    <string name="companions_description">Sample profiles. Your selections are saved on this device.</string>
+    <string name="companions_blogger">Travel Blogger</string>
+    <string name="companions_experiencer">Chief Travel Experiencer</string>
+    <string name="companions_guide">Private tour guide</string>
+    <string name="companions_creator">Travel YouTube master</string>
+    <string name="companions_view_profile">View profile</string>
+    <string name="companions_sign_out">Log out</string>
+</resources>

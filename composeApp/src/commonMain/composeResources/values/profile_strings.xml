@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_title">Profile</string>
+    <string name="profile_guest">Guest profile</string>
+    <string name="profile_guest_description">Explore Orbit with a sample profile stored on this device.</string>
+    <string name="profile_demo_active">Orbit demo profile</string>
+    <string name="profile_demo_active_description">Your demo session is active on this device.</string>
+    <string name="profile_demo_sign_in">Sign in to demo</string>
+    <string name="profile_demo_sign_out">Sign out of demo</string>
+    <string name="profile_continue_guest">Continue as guest</string>
+    <string name="profile_companions">Travel companions</string>
+    <string name="profile_companions_description">Browse and select sample companions.</string>
+</resources>

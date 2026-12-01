@@ -72,6 +72,16 @@ internal abstract class TripDao {
     @Upsert
     abstract suspend fun savePreference(preference: AppPreference)
 
+    @Query("SELECT value FROM app_preferences WHERE `key` = :key")
+    protected abstract suspend fun loadPreference(key: String): String?
+
+    @Transaction
+    open suspend fun toggleCompanion(id: String) {
+        val selected = decodeCompanionIds(loadPreference(SelectedCompanionsKey))
+        val updated = if (id in selected) selected - id else selected + id
+        savePreference(AppPreference(SelectedCompanionsKey, updated.sorted().joinToString(",")))
+    }
+
     @Transaction
     @Query("SELECT * FROM trips WHERE id = :id")
     abstract suspend fun loadTrip(id: Long): TripWithActivities?

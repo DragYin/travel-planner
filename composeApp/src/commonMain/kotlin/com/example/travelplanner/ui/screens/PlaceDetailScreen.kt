@@ -55,10 +55,12 @@ import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.detail_back_background
 import com.example.travelplanner.resources.detail_bookmark_background
 import com.example.travelplanner.resources.detail_location
+import com.example.travelplanner.resources.guide_title
 import com.example.travelplanner.resources.icon_back
 import com.example.travelplanner.resources.icon_bookmark
 import com.example.travelplanner.resources.icon_clock
 import com.example.travelplanner.resources.icon_rating
+import com.example.travelplanner.resources.icon_schedule
 import com.example.travelplanner.resources.icon_weather
 import com.example.travelplanner.resources.inter_semibold
 import com.example.travelplanner.resources.places_back
@@ -73,6 +75,7 @@ import com.example.travelplanner.resources.places_remove_saved
 import com.example.travelplanner.resources.places_save
 import com.example.travelplanner.resources.places_temperature
 import com.example.travelplanner.resources.places_view_other
+import com.example.travelplanner.resources.weather_title
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
@@ -89,6 +92,8 @@ fun PlaceDetailScreen(
     onBack: () -> Unit,
     onToggleSaved: () -> Unit,
     onEnterPlan: () -> Unit,
+    onGuide: () -> Unit,
+    onWeather: () -> Unit,
     onViewOther: () -> Unit,
 ) {
     var showDetails by rememberSaveable(place.id) { mutableStateOf(false) }
@@ -133,6 +138,17 @@ fun PlaceDetailScreen(
                         Modifier.weight(0.82f),
                     )
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    DetailResourceLink(
+                        stringResource(Res.string.guide_title), Res.drawable.icon_schedule, onGuide, Modifier.weight(1f),
+                    )
+                    DetailResourceLink(
+                        stringResource(Res.string.weather_title), Res.drawable.icon_weather, onWeather, Modifier.weight(1f),
+                    )
+                }
                 Text(
                     text = stringResource(if (showDetails) place.details else place.overview),
                     color = if (dark) colors.onSurfaceVariant else DetailMuted,
@@ -155,6 +171,36 @@ fun PlaceDetailScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun DetailResourceLink(
+    label: String,
+    icon: DrawableResource,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier.heightIn(min = 48.dp).clip(shape).background(colors.surfaceContainerLow)
+            .border(1.dp, colors.outlineVariant, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            painterResource(icon), contentDescription = null,
+            modifier = Modifier.size(17.dp), colorFilter = ColorFilter.tint(colors.primary),
+        )
+        Text(
+            label,
+            color = colors.onSurface,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 

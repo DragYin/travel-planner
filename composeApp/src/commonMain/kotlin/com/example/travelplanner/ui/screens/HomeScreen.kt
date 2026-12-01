@@ -98,6 +98,7 @@ import com.example.travelplanner.resources.places_nav_home
 import com.example.travelplanner.resources.places_nav_saved
 import com.example.travelplanner.resources.places_nav_settings
 import com.example.travelplanner.resources.places_nav_trips
+import com.example.travelplanner.resources.profile_title
 import com.example.travelplanner.resources.places_near_kochi
 import com.example.travelplanner.resources.places_nearby
 import com.example.travelplanner.resources.places_no_results
@@ -130,6 +131,7 @@ fun HomeScreen(
     onSavedPlaces: () -> Unit,
     onTrips: () -> Unit,
     onProfile: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var order by rememberSaveable { mutableStateOf(DiscoveryOrder.MostViewed) }
@@ -181,7 +183,7 @@ fun HomeScreen(
                     }
                     Image(
                         painter = painterResource(Res.drawable.home_avatar),
-                        contentDescription = stringResource(Res.string.places_nav_settings),
+                        contentDescription = stringResource(Res.string.profile_title),
                         modifier = Modifier.size(50.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onProfile),
                         contentScale = ContentScale.Crop,
                     )
@@ -281,7 +283,7 @@ fun HomeScreen(
                 },
                 onTrips = onTrips,
                 onSavedPlaces = onSavedPlaces,
-                onProfile = onProfile,
+                onSettings = onSettings,
             )
         }
     }
@@ -475,7 +477,7 @@ private fun HomeNavigation(
     onHome: () -> Unit,
     onTrips: () -> Unit,
     onSavedPlaces: () -> Unit,
-    onProfile: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 10.dp).selectableGroup(),
@@ -484,7 +486,7 @@ private fun HomeNavigation(
         HomeTab(stringResource(Res.string.places_nav_home), Res.drawable.icon_home, true, onHome, Modifier.weight(1f))
         HomeTab(stringResource(Res.string.places_nav_trips), Res.drawable.icon_schedule, false, onTrips, Modifier.weight(1f))
         HomeTab(stringResource(Res.string.places_nav_saved), Res.drawable.icon_heart, false, onSavedPlaces, Modifier.weight(1f))
-        HomeTab(stringResource(Res.string.places_nav_settings), null, false, onProfile, Modifier.weight(1f))
+        HomeTab(stringResource(Res.string.places_nav_settings), null, false, onSettings, Modifier.weight(1f))
     }
 }
 

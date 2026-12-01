@@ -62,6 +62,7 @@ import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.core_app_brand
 import com.example.travelplanner.resources.core_back
 import com.example.travelplanner.resources.core_place_unavailable
+import com.example.travelplanner.resources.core_preference_save_failed
 import com.example.travelplanner.resources.core_retry
 import com.example.travelplanner.resources.core_saved_places
 import com.example.travelplanner.resources.core_saved_places_empty
@@ -73,6 +74,10 @@ import com.example.travelplanner.resources.core_trip_unavailable
 import com.example.travelplanner.resources.core_trips_load_failed
 import com.example.travelplanner.resources.montserrat_bold
 import com.example.travelplanner.resources.orbit_globe
+import com.example.travelplanner.ui.screens.CompanionsScreen
+import com.example.travelplanner.ui.screens.DemoProfileScreen
+import com.example.travelplanner.ui.screens.DestinationGuideScreen
+import com.example.travelplanner.ui.screens.DestinationWeatherScreen
 import com.example.travelplanner.ui.screens.HomeScreen
 import com.example.travelplanner.ui.screens.ItineraryScreen
 import com.example.travelplanner.ui.screens.NewTripScreen
@@ -118,6 +123,18 @@ private data class SavedItinerary(val tripId: Long) : NavKey
 @Serializable
 private data object Settings : NavKey
 
+@Serializable
+private data object DemoProfile : NavKey
+
+@Serializable
+private data object TravelCompanions : NavKey
+
+@Serializable
+private data class PlaceGuide(val id: String) : NavKey
+
+@Serializable
+private data class PlaceWeather(val id: String) : NavKey
+
 private val navigationConfiguration = SavedStateConfiguration {
     serializersModule = SerializersModule {
         polymorphic(NavKey::class) {
@@ -130,6 +147,10 @@ private val navigationConfiguration = SavedStateConfiguration {
             subclass(DraftItinerary::class, DraftItinerary.serializer())
             subclass(SavedItinerary::class, SavedItinerary.serializer())
             subclass(Settings::class, Settings.serializer())
+            subclass(DemoProfile::class, DemoProfile.serializer())
+            subclass(TravelCompanions::class, TravelCompanions.serializer())
+            subclass(PlaceGuide::class, PlaceGuide.serializer())
+            subclass(PlaceWeather::class, PlaceWeather.serializer())
         }
     }
 }
@@ -146,10 +167,14 @@ fun App(tripStore: TripStore, onThemeChanged: (ThemeMode, Boolean) -> Unit = { _
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val themeMode by tripStore.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
+    val demoProfileActive by tripStore.demoProfileActive.collectAsState(initial = null)
+    val selectedCompanions by tripStore.selectedCompanions.collectAsState(initial = null)
     var savingTheme by remember { mutableStateOf(false) }
     var savingItinerary by remember { mutableStateOf(false) }
+    var savingDiscoveryPreference by remember { mutableStateOf(false) }
     val saveTripError = stringResource(Res.string.core_trip_save_failed)
     val saveThemeError = stringResource(Res.string.core_theme_save_failed)
+    val savePreferenceError = stringResource(Res.string.core_preference_save_failed)
 
     val darkTheme = when (themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -178,6 +203,22 @@ fun App(tripStore: TripStore, onThemeChanged: (ThemeMode, Boolean) -> Unit = { _
                 snackbar.showSnackbar(saveThemeError, withDismissAction = true)
             } finally {
                 savingTheme = false
+            }
+        }
+    }
+
+    fun saveDiscoveryPreference(save: suspend () -> Unit) {
+        if (savingDiscoveryPreference) return
+        savingDiscoveryPreference = true
+        scope.launch {
+            try {
+                save()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                scope.launch { snackbar.showSnackbar(savePreferenceError, withDismissAction = true) }
+            } finally {
+                savingDiscoveryPreference = false
             }
         }
     }
@@ -228,7 +269,8 @@ fun App(tripStore: TripStore, onThemeChanged: (ThemeMode, Boolean) -> Unit = { _
                                 onPlaceSelected = { openScreen(PlaceDetail(it)) },
                                 onSavedPlaces = { openScreen(SavedPlaces) },
                                 onTrips = { openScreen(Trips) },
-                                onProfile = { openScreen(Settings) },
+                                onProfile = { openScreen(DemoProfile) },
+                                onSettings = { openScreen(Settings) },
                             )
                         }
                         entry<PlaceDetail> { route ->
@@ -244,12 +286,30 @@ fun App(tripStore: TripStore, onThemeChanged: (ThemeMode, Boolean) -> Unit = { _
                                         savedIds = if (place.id in savedIds) savedIds - place.id else savedIds + place.id
                                     },
                                     onEnterPlan = { openScreen(NewTrip(place.id)) },
+                                    onGuide = { openScreen(PlaceGuide(place.id)) },
+                                    onWeather = { openScreen(PlaceWeather(place.id)) },
                                     onViewOther = {
                                         val currentIndex = PlaceCatalog.places.indexOf(place)
                                         val next = PlaceCatalog.places[(currentIndex + 1) % PlaceCatalog.places.size]
                                         backStack[backStack.lastIndex] = PlaceDetail(next.id)
                                     },
                                 )
+                            }
+                        }
+                        entry<PlaceGuide> { route ->
+                            val place = PlaceCatalog.places.firstOrNull { it.id == route.id }
+                            if (place == null) {
+                                MissingPlaceScreen(onBack = ::popScreen)
+                            } else {
+                                DestinationGuideScreen(place, ::popScreen) { openScreen(NewTrip(place.id)) }
+                            }
+                        }
+                        entry<PlaceWeather> { route ->
+                            val place = PlaceCatalog.places.firstOrNull { it.id == route.id }
+                            if (place == null) {
+                                MissingPlaceScreen(onBack = ::popScreen)
+                            } else {
+                                DestinationWeatherScreen(place, ::popScreen)
                             }
                         }
                         entry<SavedPlaces> {
@@ -307,6 +367,48 @@ fun App(tripStore: TripStore, onThemeChanged: (ThemeMode, Boolean) -> Unit = { _
                                 onBack = ::popScreen,
                                 onSelect = ::setAppearance,
                             )
+                        }
+                        entry<DemoProfile> {
+                            val active = demoProfileActive
+                            if (active == null) {
+                                LoadingContent()
+                            } else {
+                                DemoProfileScreen(
+                                    isDemoActive = active,
+                                    saving = savingDiscoveryPreference,
+                                    onToggleDemo = { enabled ->
+                                        saveDiscoveryPreference { tripStore.setDemoProfileActive(enabled) }
+                                    },
+                                    onOpenCompanions = { openScreen(TravelCompanions) },
+                                    onBack = ::popScreen,
+                                )
+                            }
+                        }
+                        entry<TravelCompanions> {
+                            val companions = selectedCompanions
+                            val active = demoProfileActive
+                            if (companions == null || active == null) {
+                                LoadingContent()
+                            } else {
+                                CompanionsScreen(
+                                    selectedIds = companions,
+                                    saving = savingDiscoveryPreference,
+                                    isDemoActive = active,
+                                    onToggle = { id ->
+                                        saveDiscoveryPreference { tripStore.toggleCompanion(id) }
+                                    },
+                                    onViewProfile = ::popScreen,
+                                    onHome = {
+                                        while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+                                    },
+                                    onSignOut = {
+                                        saveDiscoveryPreference {
+                                            tripStore.setDemoProfileActive(false)
+                                            if (backStack.lastOrNull() == TravelCompanions) popScreen()
+                                        }
+                                    },
+                                )
+                            }
                         }
                     },
                 )

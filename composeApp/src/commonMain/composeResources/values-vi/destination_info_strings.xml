@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_title">Cẩm nang</string>
+    <string name="guide_tips">Mẹo tham quan</string>
+    <string name="guide_arrival">Đường đến</string>
+    <string name="guide_packing">Đồ nên mang</string>
+    <string name="guide_stops">Sắp xếp điểm dừng</string>
+    <string name="guide_plan_trip">Lên kế hoạch</string>
+    <string name="guide_rohtang_arrival">Dự trù thời gian đi đường đèo từ Manali. Xem thông báo giao thông địa phương trước khi khởi hành.</string>
+    <string name="guide_rohtang_packing">Mang áo ấm, nước uống và sạc đầy điện thoại để dùng khi ở ngoài trời.</string>
+    <string name="guide_rohtang_stops">Chọn các điểm ngắm cảnh dọc đường và chừa thời gian dư giữa các điểm dừng.</string>
+    <string name="guide_munnar_arrival">Dự trù thời gian đi các đoạn đường quanh co nối thị trấn, đồi chè và các điểm ngắm cảnh.</string>
+    <string name="guide_munnar_packing">Mang giày có độ bám tốt và áo mưa nhẹ cho các điểm tham quan ngoài trời.</string>
+    <string name="guide_munnar_stops">Xếp các đồi chè và điểm ngắm cảnh gần nhau trong cùng một buổi để có thêm thời gian tham quan.</string>
+    <string name="weather_title">Thời tiết</string>
+    <string name="weather_sample_label">Thời tiết mẫu</string>
+    <string name="weather_sample_details">Bạn có thể xem dữ liệu minh họa khi ngoại tuyến. Hãy xem dự báo mới nhất trước khi khởi hành.</string>
+    <string name="weather_example_day">Một ngày minh họa</string>
+    <string name="weather_morning">Buổi sáng</string>
+    <string name="weather_afternoon">Buổi chiều</string>
+    <string name="weather_evening">Buổi tối</string>
+    <string name="weather_clear">Trời quang</string>
+    <string name="weather_partly_cloudy">Có mây rải rác</string>
+    <string name="weather_cloudy">Nhiều mây</string>
+    <string name="weather_light_rain">Mưa nhẹ</string>
+    <string name="weather_mist">Có sương mù</string>
+    <string name="weather_celsius">%1$d °C</string>
+</resources>

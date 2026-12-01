@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companions_title">Bạn đồng hành</string>
+    <string name="companions_description">Hồ sơ mẫu. Lựa chọn được lưu trên thiết bị này.</string>
+    <string name="companions_blogger">Blogger du lịch</string>
+    <string name="companions_experiencer">Chuyên gia trải nghiệm du lịch</string>
+    <string name="companions_guide">Hướng dẫn viên du lịch riêng</string>
+    <string name="companions_creator">Nhà sáng tạo YouTube du lịch</string>
+    <string name="companions_view_profile">Xem hồ sơ</string>
+    <string name="companions_sign_out">Đăng xuất</string>
+</resources>

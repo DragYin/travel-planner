@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_title">Travel guide</string>
+    <string name="guide_tips">Visitor tips</string>
+    <string name="guide_arrival">Getting there</string>
+    <string name="guide_packing">What to bring</string>
+    <string name="guide_stops">Plan your stops</string>
+    <string name="guide_plan_trip">Plan this trip</string>
+    <string name="guide_rohtang_arrival">Leave enough time for the mountain drive from Manali. Check local road notices before you set out.</string>
+    <string name="guide_rohtang_packing">Pack warm layers, water, and a charged phone for time outdoors.</string>
+    <string name="guide_rohtang_stops">Pick viewpoints along the route and leave some extra time between stops.</string>
+    <string name="guide_munnar_arrival">Allow time for the winding roads between town, tea estates, and hillside viewpoints.</string>
+    <string name="guide_munnar_packing">Bring shoes with good grip and a light rain jacket for your outdoor stops.</string>
+    <string name="guide_munnar_stops">Group nearby tea estates and viewpoints together to spend more time there and less in the car.</string>
+    <string name="weather_title">Weather</string>
+    <string name="weather_sample_label">Sample weather</string>
+    <string name="weather_sample_details">These example readings are available offline. Check a current forecast before traveling.</string>
+    <string name="weather_example_day">An example day</string>
+    <string name="weather_morning">Morning</string>
+    <string name="weather_afternoon">Afternoon</string>
+    <string name="weather_evening">Evening</string>
+    <string name="weather_clear">Clear skies</string>
+    <string name="weather_partly_cloudy">Partly cloudy</string>
+    <string name="weather_cloudy">Cloudy</string>
+    <string name="weather_light_rain">Light rain</string>
+    <string name="weather_mist">Mist</string>
+    <string name="weather_celsius">%1$d °C</string>
+</resources>

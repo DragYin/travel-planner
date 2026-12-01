@@ -17,6 +17,8 @@ Travel Planner is an offline travel planning app for Android and iOS. Find a des
 - Explore destinations in the **Overview** and **Details** tabs. Prices, weather, and ratings come from the offline catalog.
 - Add or remove bookmarks and revisit destinations through **Saved places** during the current session.
 - Create a trip from a destination, choose an inclusive date range, and add, edit, or remove timed activities for each day. Save the itinerary and find it again under **Trips**, even after restarting the app offline.
+- Open a destination’s **Travel guide** or **Weather** from its details. Guides use bundled travel tips, and weather screens show labeled examples.
+- Open **Profile** from Home to try the demo profile and choose sample travel companions. The app saves those choices on the device.
 - Use the app in English or Vietnamese. It follows the language selected for the app in system settings or the device language when no app-specific language is set.
 - Choose **Follow system**, **Light**, or **Dark** under **Settings → Appearance**. The selection is saved on the device.
 
@@ -97,14 +99,14 @@ Gradle 9.6.1 is a patch release in the 9.6 series. AGP 9.3.1 and Gradle Wrapper 
 
 ## Verification
 
-- **Android** passed debug build and lint. On Android 16, a two-day itinerary was created in airplane mode and reopened after force-stop. Edits and removals were checked after another restart. On Android 17, English and Vietnamese screens and all three appearance modes were verified, including persistence of the Dark setting.
-- **iOS** baseline smoke tests pass on iOS 26.4 and 27.2 simulators. The workflow records the results for each beta build. [GitHub Actions](https://github.com/DragYin/travel-planner/actions/workflows/ios-smoke.yml)
+- **Android** passed debug build and lint. Milestone 3 was tested offline on Android 16 and 17, including demo sign-in, companion selections across restarts, the destination guides, and sample weather. The companion list was checked in English and Vietnamese in both themes. An itinerary saved in Milestone 2 reopened after updating, with both activity records intact. A 320 dp screen at 135% text size was used to verify companion selection and activity entry with the keyboard.
+- **iOS** smoke tests passed for Beta 2 on iOS 26.4 and 27.2 simulators. The Milestone 3 simulator run is pending. [GitHub Actions](https://github.com/DragYin/travel-planner/actions/workflows/ios-smoke.yml)
 
 Run the iOS smoke test from **Actions → iOS Simulator smoke test → Run workflow**. The workflow builds, installs, and launches the app on iOS 26.4 and 27.2 simulators. If Vision OCR is unavailable due to a runner issue, the workflow checks that the app is still running and saves a screenshot for review. Each job also retains launch logs and any available crash reports. [iOS Simulator workflow](.github/workflows/ios-smoke.yml)
 
 ## Design sources and licenses
 
-See the [Orbit design guide](docs/design-guide.md) for Figma references and shared patterns for new screens.
+The [Orbit design guide](docs/design-guide.md) documents the shared patterns, and the [Orbit Design skill](.agents/skills/orbit-design/SKILL.md) guides new UI work. The [Milestone 3 plan](docs/milestone-3.md) links to the reference frames, including Friend Partners in the private Figma file.
 
 The UI is adapted from **Orbit: Your Ultimate Travel Companion!** by Rohan (@patilrohan) under CC BY 4.0. [Original design on Figma Community](https://www.figma.com/community/file/1448038428005819520/orbit-your-ultimate-travel-companion) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
