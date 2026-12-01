@@ -81,9 +81,9 @@ Gradle 9.6.1 là bản vá của nhánh 9.6. AGP 9.3.1 và Gradle Wrapper 9.6.1 
 ## Kiểm thử
 
 - **Android** đã qua build, lint và kiểm tra luồng tìm kiếm, xem chi tiết, đánh dấu địa điểm trên trình giả lập Android 16 và Android 17.
-- **iOS** đã build và hiển thị màn Home trong một lần chạy trên Simulator iOS 26.4. Các lần chạy tiếp theo trên Simulator iOS 26.4 và 27.2 ghi nhận lỗi `SIGABRT` khi khởi chạy. Kết quả trên iPhone thật chưa được xác minh.
+- **iOS** đã build, cài và mở màn Home trên Simulator iOS 26.4 và 27.2 sau khi thêm cấu hình tần số quét cần thiết vào `Info.plist`. Phạm vi xác minh là trình giả lập. [Kết quả và ảnh chụp trên GitHub Actions](https://github.com/DragYin/travel-planner/actions/runs/46563251009)
 
-Để chạy smoke test iOS, vào **Actions → iOS Simulator smoke test → Run workflow**. Workflow build và kiểm tra màn Home trên các runtime iOS 26.4 và iOS 27.2. Artifact riêng tư của từng job lưu ảnh màn hình, kết quả OCR, log khởi chạy và crash report khi có. [Workflow iOS Simulator](.github/workflows/ios-smoke.yml)
+Để chạy smoke test iOS, vào **Actions → iOS Simulator smoke test → Run workflow**. Workflow build, cài và mở app trên Simulator iOS 26.4 và 27.2. Khi Vision OCR gặp lỗi hạ tầng, workflow xác minh app còn chạy trong simulator và lưu ảnh màn hình để đối chiếu. Artifact của từng job cũng lưu log khởi chạy và báo cáo crash nếu có. [Workflow iOS Simulator](.github/workflows/ios-smoke.yml)
 
 ## Nguồn thiết kế và giấy phép
 
