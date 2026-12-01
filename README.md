@@ -22,16 +22,16 @@ Travel Planner is an offline travel planning app for Android and iOS. Find a des
 
 ## Beta releases
 
-Releases use Semantic Versioning with a pre-release suffix such as `v0.2.0-beta.1`. Download the signed Android APK or the iOS Simulator ZIP from the private [release page](https://github.com/DragYin/travel-planner/releases).
+Releases use Semantic Versioning with a pre-release suffix such as `v0.2.0-beta.2`. Download the signed Android APK or the iOS Simulator ZIP from the private [release page](https://github.com/DragYin/travel-planner/releases).
 
 | Package | Intended use |
 | --- | --- |
-| `TravelPlanner-0.2.0-beta.1-Android.apk` | Signed Android beta for devices and emulators. It uses `com.example.travelplanner.beta` and can be installed alongside the debug app. |
-| `TravelPlanner-0.2.0-beta.1-iOS-Simulator.zip` | Release build for iPhone Simulator on Apple silicon. The ZIP contains `TravelPlanner.app`. A physical iPhone requires a build signed through Xcode. |
+| `TravelPlanner-0.2.0-beta.2-Android.apk` | Signed Android beta for devices and emulators. It uses `com.example.travelplanner.beta` and can be installed alongside the debug app. |
+| `TravelPlanner-0.2.0-beta.2-iOS-Simulator.zip` | Release build for iPhone Simulator on Apple silicon. The ZIP contains `TravelPlanner.app`. A physical iPhone requires a build signed through Xcode. |
 
 For an Android release build, supply `TRAVEL_PLANNER_BETA_KEYSTORE`, `TRAVEL_PLANNER_BETA_STORE_PASSWORD`, `TRAVEL_PLANNER_BETA_KEY_ALIAS`, and `TRAVEL_PLANNER_BETA_KEY_PASSWORD` outside the repository, then run `:androidApp:assembleRelease`. Use the same beta signing key for future APK updates.
 
-To package the iOS simulator build, select **Release** when dispatching the iOS smoke workflow. The iOS 26.4 job publishes the ZIP once the launch check succeeds. iOS uses the numeric marketing version `0.2.0` and build number `2` for this beta.
+To package the iOS simulator build, select **Release** when dispatching the iOS smoke workflow. The iOS 26.4 job publishes the ZIP once the launch check succeeds. iOS uses the numeric marketing version `0.2.0` and build number `3` for this beta.
 
 ## Run the app
 
