@@ -1,5 +1,8 @@
 package com.example.travelplanner
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -32,12 +35,31 @@ class MainActivity : ComponentActivity() {
                         vertical = feature.orientation == FoldingFeature.Orientation.VERTICAL,
                     )
                 }
-            App(tripStore, forecastSource = forecastSource, windowHinge = hinge, onThemeChanged = { _, dark ->
-                WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = !dark
-                    isAppearanceLightNavigationBars = !dark
-                }
-            })
+            App(
+                tripStore,
+                forecastSource = forecastSource,
+                windowHinge = hinge,
+                onComposeItineraryEmail = ::composeItineraryEmail,
+                onThemeChanged = { _, dark ->
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !dark
+                        isAppearanceLightNavigationBars = !dark
+                    }
+                },
+            )
+        }
+    }
+
+    private fun composeItineraryEmail(subject: String, body: String): Boolean {
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
+            putExtra(Intent.EXTRA_SUBJECT, subject)
+            putExtra(Intent.EXTRA_TEXT, body)
+        }
+        return try {
+            startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
         }
     }
 }

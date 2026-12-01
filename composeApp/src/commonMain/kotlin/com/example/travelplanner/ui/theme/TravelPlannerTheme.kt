@@ -85,14 +85,14 @@ internal fun TravelPlannerTheme(darkTheme: Boolean, content: @Composable () -> U
             titleLarge = defaults.titleLarge.copy(
                 fontFamily = montserrat, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp,
             ),
-            titleMedium = defaults.titleMedium.copy(fontFamily = inter, fontWeight = FontWeight.SemiBold),
-            titleSmall = defaults.titleSmall.copy(fontFamily = inter, fontWeight = FontWeight.SemiBold),
-            bodyLarge = defaults.bodyLarge.copy(fontFamily = inter),
-            bodyMedium = defaults.bodyMedium.copy(fontFamily = inter),
-            bodySmall = defaults.bodySmall.copy(fontFamily = inter),
-            labelLarge = defaults.labelLarge.copy(fontFamily = inter),
-            labelMedium = defaults.labelMedium.copy(fontFamily = inter),
-            labelSmall = defaults.labelSmall.copy(fontFamily = inter),
+            titleMedium = defaults.titleMedium.copy(fontFamily = inter, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+            titleSmall = defaults.titleSmall.copy(fontFamily = inter, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+            bodyLarge = defaults.bodyLarge.copy(fontFamily = inter, letterSpacing = 0.sp),
+            bodyMedium = defaults.bodyMedium.copy(fontFamily = inter, letterSpacing = 0.sp),
+            bodySmall = defaults.bodySmall.copy(fontFamily = inter, letterSpacing = 0.sp),
+            labelLarge = defaults.labelLarge.copy(fontFamily = inter, letterSpacing = 0.sp),
+            labelMedium = defaults.labelMedium.copy(fontFamily = inter, letterSpacing = 0.1.sp),
+            labelSmall = defaults.labelSmall.copy(fontFamily = inter, letterSpacing = 0.1.sp),
         )
     }
     CompositionLocalProvider(LocalDarkTheme provides darkTheme) {

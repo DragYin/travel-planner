@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -41,10 +42,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -54,7 +55,6 @@ import androidx.compose.ui.unit.dp
 import com.example.travelplanner.data.Place
 import com.example.travelplanner.data.trip.TripActivity
 import com.example.travelplanner.resources.Res
-import com.example.travelplanner.resources.icon_back
 import com.example.travelplanner.resources.icon_clock
 import com.example.travelplanner.resources.icon_schedule
 import com.example.travelplanner.resources.trip_add_activity
@@ -127,21 +127,25 @@ fun ItineraryScreen(
                         date = LocalDate.fromEpochDays(epochDay),
                         isSelected = epochDay == selectedDay,
                         enabled = !isSaving,
-                        onClick = { selectedDay = epochDay },
+                        onClick = {
+                            if (selectedDay != epochDay) {
+                                selectedDay = epochDay
+                                activityScroll.requestScrollToItem(0)
+                            }
+                        },
                         modifier = Modifier.widthIn(min = tabWidth),
                     )
                 }
             }
         }
+        val agendaColor = colors.surfaceContainerLow
         LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(top = 18.dp, bottom = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth()
+                .background(agendaColor, RoundedCornerShape(topStart = 15.dp, topEnd = 15.dp)),
+            contentPadding = PaddingValues(top = 20.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             state = activityScroll,
         ) {
-            if (!isSaving) {
-                item { VisitConditionsLink(selectedDay) { onVisit(selectedDay) } }
-            }
             if (selectedDayActivities.isEmpty()) {
                 item { EmptyItineraryDay() }
             } else {
@@ -153,9 +157,17 @@ fun ItineraryScreen(
                 }
             }
             item {
+                val addActionColors = if (isSaving) {
+                    listOf(colors.surfaceContainerHigh, colors.surfaceContainerHigh)
+                } else {
+                    listOf(
+                        Color(0x54FC4B08).compositeOver(agendaColor),
+                        Color(0x54FFA360).compositeOver(agendaColor),
+                    )
+                }
                 Box(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
-                        .background(colors.primaryContainer)
+                    Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(10.dp))
+                        .background(Brush.horizontalGradient(addActionColors))
                         .clickable(enabled = !isSaving, role = Role.Button) {
                             editingId = null
                             isEditing = true
@@ -165,11 +177,14 @@ fun ItineraryScreen(
                     Text(
                         stringResource(Res.string.trip_add_activity),
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.onPrimaryContainer,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isSaving) colors.onSurfaceVariant else colors.onSurface,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 14.dp),
                     )
                 }
+            }
+            if (!isSaving) {
+                item { VisitConditionsLink(selectedDay) { onVisit(selectedDay) } }
             }
         }
         TripPrimaryButton(
@@ -183,6 +198,7 @@ fun ItineraryScreen(
             enabled = !isSaving && !isEditing,
             onClick = { onSave(activities) },
             modifier = Modifier.padding(top = 12.dp, bottom = 14.dp),
+            planningStep = true,
         )
     }
 
@@ -190,7 +206,7 @@ fun ItineraryScreen(
         val showContextPane = maxWidth >= 760.dp && maxHeight >= 420.dp
         Column(
             Modifier.widthIn(max = if (showContextPane) 1120.dp else 520.dp).fillMaxSize()
-                .padding(horizontal = if (showContextPane) 32.dp else 20.dp),
+                .padding(horizontal = if (showContextPane) 32.dp else 17.dp),
         ) {
             TripTopBar(
                 stringResource(if (isExistingTrip) Res.string.trip_edit_itinerary else Res.string.trip_add_itinerary),
@@ -292,7 +308,7 @@ private fun ItineraryDayTab(
 ) {
     val colors = MaterialTheme.colorScheme
     val dayLabel = stringResource(Res.string.trip_day_number, dayNumber)
-    val underline = if (colors.surface.luminance() < 0.5f) Color(0xFF9DCCFF) else Color(0xFF4C77DF)
+    val underline = tripAccent()
     Column(
         modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
             .selectable(selected = isSelected, enabled = enabled, role = Role.Tab, onClick = onClick)
@@ -312,7 +328,7 @@ private fun ItineraryDayTab(
             color = colors.onSurfaceVariant,
             modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 7.dp),
         )
-        Box(Modifier.width(56.dp).height(3.dp).clip(RoundedCornerShape(3.dp))
+        Box(Modifier.width(76.dp).height(3.dp).clip(RoundedCornerShape(3.dp))
             .background(if (isSelected) underline else Color.Transparent))
     }
 }
@@ -326,15 +342,15 @@ private fun ItineraryActivityRow(activity: TripActivity, enabled: Boolean, onCli
         (activity.minuteOfDay / 60).toString().padStart(2, '0'),
         (activity.minuteOfDay % 60).toString().padStart(2, '0'),
     )
-    val pillShape = RoundedCornerShape(24.dp)
+    val pillShape = CircleShape
     Row(
         Modifier.fillMaxWidth().clip(pillShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            Modifier.widthIn(min = 88.dp).heightIn(min = 48.dp).background(colors.surfaceContainerLow, pillShape)
+            Modifier.widthIn(min = 96.dp).heightIn(min = 50.dp)
                 .border(1.dp, colors.outlineVariant, pillShape).padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
@@ -342,24 +358,36 @@ private fun ItineraryActivityRow(activity: TripActivity, enabled: Boolean, onCli
             Image(
                 painterResource(Res.drawable.icon_clock),
                 contentDescription = null,
-                modifier = Modifier.size(14.dp),
+                modifier = Modifier.size(17.dp),
                 colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
             )
             Text(time, color = colors.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         }
         Row(
-            Modifier.weight(1f).heightIn(min = 48.dp).background(colors.surfaceContainerLow, pillShape)
-                .border(1.dp, colors.outlineVariant, pillShape).padding(horizontal = 14.dp, vertical = 8.dp),
+            Modifier.weight(1f).heightIn(min = 50.dp)
+                .border(1.dp, colors.outlineVariant, pillShape)
+                .padding(start = 16.dp, top = 8.dp, end = 7.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(activity.title, color = colors.onSurface, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            Image(
-                painterResource(Res.drawable.icon_back),
-                contentDescription = null,
-                modifier = Modifier.size(12.dp).graphicsLayer { scaleX = -1f },
-                colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
+            Text(
+                activity.title,
+                color = colors.onSurface,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f),
             )
+            Box(
+                Modifier.size(32.dp).background(colors.surfaceContainerHigh, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painterResource(Res.drawable.icon_schedule),
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
+                )
+            }
         }
     }
 }

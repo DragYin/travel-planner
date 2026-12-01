@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="journey_find_stops">Tìm điểm dừng</string>
+    <string name="journey_search_stops">Tìm trong danh sách điểm dừng</string>
+    <string name="journey_no_matching_stops">Không tìm thấy điểm dừng phù hợp.</string>
+    <string name="journey_email_itinerary">Gửi lịch trình qua email</string>
+    <string name="journey_email_after_save">Mở bản nháp email sau khi lưu</string>
+</resources>

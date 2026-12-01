@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.places_close_sort
@@ -95,7 +97,11 @@ internal fun OrbitSortSheet(
         containerColor = colors.surfaceContainerLow,
         contentColor = colors.onSurface,
         scrimColor = Color.Black.copy(alpha = 0.48f),
-        dragHandle = null,
+        dragHandle = {
+            Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(32.dp, 4.dp).background(colors.outlineVariant, CircleShape))
+            }
+        },
     ) {
         SortOptions(order, enabled = !closing, onDismiss = ::closeSheet) { option ->
             onSelect(option)
@@ -144,8 +150,11 @@ private fun SortOptions(
                 }
             }
         }
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            DiscoveryOrder.entries.forEach { option ->
+        Column(Modifier.selectableGroup()) {
+            DiscoveryOrder.entries.forEachIndexed { index, option ->
+                if (index > 0) {
+                    HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = colors.outlineVariant)
+                }
                 SortChoice(
                     label = stringResource(option.label),
                     selected = order == option,
@@ -160,11 +169,10 @@ private fun SortOptions(
 @Composable
 private fun SortChoice(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(14.dp)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape)
-            .background(if (selected) colors.primaryContainer else colors.surface)
-            .border(1.dp, if (selected) colors.primary else colors.outlineVariant, shape)
+            .background(if (selected) colors.primaryContainer.copy(alpha = 0.55f) else Color.Transparent)
             .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -173,8 +181,9 @@ private fun SortChoice(label: String, selected: Boolean, enabled: Boolean, onCli
         Text(
             label,
             modifier = Modifier.weight(1f),
-            color = if (selected) colors.onPrimaryContainer else colors.onSurface,
-            style = MaterialTheme.typography.titleMedium,
+            color = colors.onSurface,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
         )
         Canvas(Modifier.size(22.dp)) {
             if (selected) {

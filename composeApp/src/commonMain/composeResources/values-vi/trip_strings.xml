@@ -33,6 +33,7 @@
     <string name="trip_saving">Đang lưu…</string>
     <string name="trip_list_title">Chuyến đi</string>
     <string name="trip_empty_list">Chưa có chuyến đi</string>
+    <string name="trip_empty_list_hint">Chọn điểm đến để bắt đầu lên kế hoạch.</string>
     <string name="trip_explore_places">Khám phá địa điểm</string>
     <string name="trip_unknown_place">Điểm đến đã lưu</string>
     <string-array name="trip_month_names">

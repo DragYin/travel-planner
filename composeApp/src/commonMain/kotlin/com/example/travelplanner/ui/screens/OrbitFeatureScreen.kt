@@ -48,6 +48,7 @@ internal fun OrbitFeatureScreen(
     title: String,
     onBack: () -> Unit,
     contentMaxWidth: Dp = 520.dp,
+    compactHeader: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -63,28 +64,32 @@ internal fun OrbitFeatureScreen(
         }
         Column(
             Modifier.widthIn(max = contentMaxWidth).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+                .padding(horizontal = 24.dp, vertical = if (compactHeader) 14.dp else 24.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compactHeader) 16.dp else 18.dp),
         ) {
-            Box(
-                Modifier.size(48.dp).clip(CircleShape).background(colors.surface)
-                    .border(1.dp, colors.outlineVariant, CircleShape)
-                    .clickable(role = Role.Button, onClick = onBack),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    painterResource(Res.drawable.icon_back),
-                    contentDescription = stringResource(Res.string.core_back),
-                    modifier = Modifier.size(15.dp),
-                    colorFilter = ColorFilter.tint(colors.onSurface),
+            if (compactHeader) {
+                TripTopBar(title = title, onBack = onBack)
+            } else {
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).background(colors.surface)
+                        .border(1.dp, colors.outlineVariant, CircleShape)
+                        .clickable(role = Role.Button, onClick = onBack),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painterResource(Res.drawable.icon_back),
+                        contentDescription = stringResource(Res.string.core_back),
+                        modifier = Modifier.size(15.dp),
+                        colorFilter = ColorFilter.tint(colors.onSurface),
+                    )
+                }
+                Text(
+                    title,
+                    modifier = Modifier.semantics { heading() },
+                    color = colors.onSurface,
+                    style = MaterialTheme.typography.headlineSmall,
                 )
             }
-            Text(
-                title,
-                modifier = Modifier.semantics { heading() },
-                color = colors.onSurface,
-                style = MaterialTheme.typography.headlineSmall,
-            )
             content()
         }
     }

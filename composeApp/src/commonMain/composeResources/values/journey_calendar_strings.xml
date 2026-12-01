@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="journey_find_stops">Find a stop</string>
+    <string name="journey_search_stops">Search journey stops</string>
+    <string name="journey_no_matching_stops">No stops match your search.</string>
+    <string name="journey_email_itinerary">Email itinerary</string>
+    <string name="journey_email_after_save">Open an email draft after saving</string>
+</resources>

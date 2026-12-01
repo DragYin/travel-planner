@@ -1,0 +1,242 @@
+package com.example.travelplanner.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.travelplanner.data.Place
+import com.example.travelplanner.data.planning.JourneyStop
+import com.example.travelplanner.data.planning.journeyTemplates
+import com.example.travelplanner.data.trip.TripPlan
+import com.example.travelplanner.resources.Res
+import com.example.travelplanner.resources.icon_heart
+import com.example.travelplanner.resources.icon_home
+import com.example.travelplanner.resources.icon_profile
+import com.example.travelplanner.resources.icon_schedule
+import com.example.travelplanner.resources.journey_choose_template
+import com.example.travelplanner.resources.journey_edit
+import com.example.travelplanner.resources.journey_email
+import com.example.travelplanner.resources.journey_plan_from_scratch
+import com.example.travelplanner.resources.journey_plan_title
+import com.example.travelplanner.resources.journey_sample_caption
+import com.example.travelplanner.resources.journey_sample_schedule
+import com.example.travelplanner.resources.journey_schedule
+import com.example.travelplanner.resources.journey_template_title
+import com.example.travelplanner.resources.journey_use_template
+import com.example.travelplanner.resources.journey_weather
+import com.example.travelplanner.resources.places_nav_home
+import com.example.travelplanner.resources.places_nav_saved
+import com.example.travelplanner.resources.places_nav_trips
+import com.example.travelplanner.resources.profile_title
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun JourneyPlanScreen(
+    place: Place,
+    trip: TripPlan? = null,
+    onBack: () -> Unit,
+    onChooseTemplate: () -> Unit,
+    onPlan: () -> Unit,
+    onEdit: () -> Unit = {},
+    onEmail: () -> Unit = {},
+    onWeather: (Long?) -> Unit,
+    navigation: @Composable () -> Unit,
+    companions: @Composable () -> Unit = {},
+) {
+    val colors = MaterialTheme.colorScheme
+    val sampleStops = journeyTemplates(place.id).firstOrNull()?.stops.orEmpty()
+    val summary = trip?.summary
+    val sampleDayCount = (sampleStops.maxOfOrNull { it.dayIndex } ?: 0) + 1
+    val dayCount = summary?.let { (it.endEpochDay - it.startEpochDay + 1).coerceIn(1, Int.MAX_VALUE.toLong()).toInt() }
+        ?: sampleDayCount
+    var selectedDay by rememberSaveable(place.id, summary?.id, summary?.startEpochDay, summary?.endEpochDay) {
+        mutableIntStateOf(0)
+    }
+    val activeDay = selectedDay.coerceIn(0, dayCount - 1)
+    val selectedEpochDay = summary?.startEpochDay?.plus(activeDay.toLong())
+    val stops = if (trip != null) {
+        trip.activities.filter { it.epochDay == selectedEpochDay }
+            .sortedBy { it.minuteOfDay }
+            .map { JourneyTimelineStop(it.id, it.minuteOfDay, it.title) }
+    } else {
+        localizedStops(sampleStops.filter { it.dayIndex == activeDay })
+    }
+    val location = summary?.let { tripDateRange(it.startEpochDay, it.endEpochDay) } ?: place.location
+
+    JourneyFeatureScreen(
+        title = stringResource(Res.string.journey_plan_title, place.name),
+        onBack = onBack,
+        navigation = navigation,
+        primary = {
+            if (trip != null) {
+                TripPrimaryButton(stringResource(Res.string.journey_edit), enabled = true, onClick = onEdit)
+            } else if (sampleStops.isNotEmpty()) {
+                TripPrimaryButton(stringResource(Res.string.journey_choose_template), enabled = true, onClick = onChooseTemplate)
+            }
+        },
+    ) {
+        Box(Modifier.fillMaxWidth()) {
+            TripPlaceBanner(place, place.name, location, Modifier.fillMaxWidth().heightIn(min = 158.dp))
+            Box(Modifier.align(Alignment.TopEnd).padding(14.dp)) { companions() }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            JourneySectionTitle(stringResource(if (trip == null) Res.string.journey_sample_schedule else Res.string.journey_schedule))
+            if (trip == null) {
+                Text(
+                    stringResource(Res.string.journey_sample_caption),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            JourneyDayTabs(dayCount, activeDay, summary?.startEpochDay, { selectedDay = it })
+            JourneyTimeline(stops)
+        }
+        TextButton(onClick = { onWeather(selectedEpochDay) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(Res.string.journey_weather))
+        }
+        if (trip == null) {
+            TextButton(onClick = onPlan, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(Res.string.journey_plan_from_scratch))
+            }
+        } else {
+            TextButton(onClick = onEmail, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(Res.string.journey_email))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun JourneyTemplateScreen(
+    place: Place,
+    onBack: () -> Unit,
+    navigation: @Composable () -> Unit,
+    onChoose: (String) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val templates = journeyTemplates(place.id)
+    var selectedTemplateId by rememberSaveable(place.id) { mutableStateOf(templates.firstOrNull()?.id) }
+    var selectedDay by rememberSaveable(place.id) { mutableIntStateOf(0) }
+    val template = templates.firstOrNull { it.id == selectedTemplateId } ?: templates.firstOrNull()
+
+    JourneyFeatureScreen(
+        title = stringResource(Res.string.journey_template_title),
+        onBack = onBack,
+        navigation = navigation,
+        compactHeader = true,
+        primary = {
+            if (template != null) {
+                TripPrimaryButton(
+                    stringResource(Res.string.journey_use_template),
+                    enabled = true,
+                    onClick = { onChoose(template.id) },
+                )
+            }
+        },
+    ) {
+        if (template != null) {
+            val days = (template.stops.maxOfOrNull { it.dayIndex } ?: 0) + 1
+            val activeDay = selectedDay.coerceIn(0, days - 1)
+            JourneyThemes(templates, template.id) { id ->
+                if (id != template.id) {
+                    selectedTemplateId = id
+                    selectedDay = 0
+                }
+            }
+            JourneyDayTabs(days, activeDay, startEpochDay = null, onSelect = { selectedDay = it })
+            JourneyTimeline(localizedStops(template.stops.filter { it.dayIndex == activeDay }))
+            Text(
+                stringResource(Res.string.journey_sample_caption),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun JourneyFeatureScreen(
+    title: String,
+    onBack: () -> Unit,
+    navigation: @Composable () -> Unit,
+    compactHeader: Boolean = false,
+    primary: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) {
+            OrbitFeatureScreen(title, onBack, compactHeader = compactHeader, content = content)
+        }
+        Box(
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
+                primary()
+            }
+        }
+        navigation()
+    }
+}
+
+@Composable
+internal fun JourneyNavigationBar(
+    onHome: () -> Unit,
+    onTrips: () -> Unit,
+    onSavedPlaces: () -> Unit,
+    onProfile: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().background(colors.surface), horizontalAlignment = Alignment.CenterHorizontally) {
+        HorizontalDivider(color = colors.outlineVariant)
+        Row(Modifier.widthIn(max = 520.dp).fillMaxWidth().height(60.dp).padding(horizontal = 10.dp).selectableGroup()) {
+            HomeTab(stringResource(Res.string.places_nav_home), Res.drawable.icon_home, false, onHome, Modifier.weight(1f))
+            HomeTab(stringResource(Res.string.places_nav_trips), Res.drawable.icon_schedule, true, onTrips, Modifier.weight(1f))
+            HomeTab(stringResource(Res.string.places_nav_saved), Res.drawable.icon_heart, false, onSavedPlaces, Modifier.weight(1f))
+            HomeTab(stringResource(Res.string.profile_title), Res.drawable.icon_profile, false, onProfile, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun JourneySectionTitle(title: String) {
+    Text(
+        title,
+        modifier = Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+}
+
+
+@Composable
+private fun localizedStops(stops: List<JourneyStop>): List<JourneyTimelineStop> =
+    stops.sortedBy { it.minuteOfDay }.map {
+        JourneyTimelineStop(it.id, it.minuteOfDay, stringResource(it.title), stringResource(it.detail))
+    }

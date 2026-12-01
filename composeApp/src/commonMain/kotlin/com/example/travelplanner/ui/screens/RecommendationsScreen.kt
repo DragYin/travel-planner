@@ -5,12 +5,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,8 +22,6 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -30,7 +30,6 @@ import com.example.travelplanner.data.planning.PlaceRecommendation
 import com.example.travelplanner.data.planning.RecommendationReason
 import com.example.travelplanner.data.planning.TravelStyle
 import com.example.travelplanner.resources.Res
-import com.example.travelplanner.resources.icon_back
 import com.example.travelplanner.resources.recommend_empty
 import com.example.travelplanner.resources.recommend_for_you
 import com.example.travelplanner.resources.recommend_preferences
@@ -67,12 +66,14 @@ internal fun RecommendationsScreen(
             )
             TravelStyleOptions(selectedStyle, enabled, onSelectTravelStyle)
         } else {
-            Text(
-                stringResource(Res.string.recommend_style_active, stringResource(selectedStyle.label)),
-                color = colors.primary,
-                style = typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Box(Modifier.background(colors.primaryContainer, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                Text(
+                    stringResource(Res.string.recommend_style_active, stringResource(selectedStyle.label)),
+                    color = colors.onPrimaryContainer,
+                    style = typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
         if (recommendations.isEmpty()) {
             Text(
@@ -100,7 +101,7 @@ private fun RecommendationCard(recommendation: PlaceRecommendation, onClick: () 
     val place = recommendation.place
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(24.dp)
     Row(
         Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainerLow)
             .border(1.dp, colors.outlineVariant, shape)
@@ -110,12 +111,12 @@ private fun RecommendationCard(recommendation: PlaceRecommendation, onClick: () 
     ) {
         Image(
             painterResource(place.cardImage), contentDescription = null,
-            modifier = Modifier.size(76.dp, 88.dp).clip(RoundedCornerShape(13.dp)),
+            modifier = Modifier.size(74.dp, 86.dp).clip(RoundedCornerShape(16.dp)),
             contentScale = ContentScale.Crop,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(place.name, color = colors.onSurface, style = typography.titleMedium)
-            Text(place.location, color = colors.onSurfaceVariant, style = typography.bodySmall)
+            DiscoveryPlaceLocation(place.location)
             Text(
                 stringResource(recommendation.reason.label),
                 color = colors.primary,
@@ -123,10 +124,7 @@ private fun RecommendationCard(recommendation: PlaceRecommendation, onClick: () 
                 fontWeight = FontWeight.SemiBold,
             )
         }
-        Image(
-            painterResource(Res.drawable.icon_back), contentDescription = null,
-            modifier = Modifier.size(15.dp).rotate(180f), colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
-        )
+        DiscoveryOpenIndicator()
     }
 }
 

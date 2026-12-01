@@ -6,6 +6,14 @@
     <string name="companions_experiencer">Chuyên gia trải nghiệm du lịch</string>
     <string name="companions_guide">Hướng dẫn viên du lịch riêng</string>
     <string name="companions_creator">Nhà sáng tạo YouTube du lịch</string>
-    <string name="companions_view_profile">Xem hồ sơ</string>
     <string name="companions_sign_out">Đăng xuất</string>
+    <string name="companions_profile_title">Hồ sơ bạn đồng hành</string>
+    <string name="companions_not_found">Không tìm thấy hồ sơ bạn đồng hành này.</string>
+    <string name="companions_add">Thêm bạn đồng hành</string>
+    <string name="companions_remove">Bỏ chọn bạn đồng hành</string>
+    <string name="companions_selected">Đã thêm làm bạn đồng hành</string>
+    <string name="companions_archit_description">Bạn đồng hành mẫu cho các hoạt động ngoài trời, trải nghiệm địa phương và những chuyến đi bộ ngắm cảnh.</string>
+    <string name="companions_parth_description">Bạn đồng hành mẫu để ghé các điểm văn hóa, dạo quanh khu phố và thử món địa phương.</string>
+    <string name="companions_rudra_description">Hướng dẫn viên riêng mẫu cho chuyến khám phá với lịch trình linh hoạt.</string>
+    <string name="companions_dhruv_description">Bạn đồng hành mẫu cho những chuyến đi ngắm cảnh, chụp ảnh và quay video.</string>
 </resources>

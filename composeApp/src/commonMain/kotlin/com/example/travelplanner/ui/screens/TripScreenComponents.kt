@@ -67,7 +67,7 @@ internal fun TripTopBar(title: String, onBack: () -> Unit, backEnabled: Boolean 
         Text(
             title,
             style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = colors.onSurface,
             textAlign = TextAlign.Center,
             modifier = Modifier.align(Alignment.Center).padding(horizontal = 54.dp, vertical = 8.dp)
@@ -75,27 +75,38 @@ internal fun TripTopBar(title: String, onBack: () -> Unit, backEnabled: Boolean 
         )
         Box(
             Modifier.align(Alignment.CenterStart).size(48.dp).clip(CircleShape)
-                .background(colors.surfaceContainerLow).border(1.dp, colors.outlineVariant, CircleShape)
                 .clickable(enabled = backEnabled, role = Role.Button, onClick = onBack)
                 .semantics { contentDescription = backLabel },
             contentAlignment = Alignment.Center,
         ) {
-            Image(
-                painterResource(Res.drawable.icon_back),
-                contentDescription = null,
-                modifier = Modifier.size(15.dp),
-                colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
-            )
+            Box(
+                Modifier.size(44.dp).background(colors.surfaceContainerHigh, CircleShape)
+                    .border(1.dp, colors.outlineVariant, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painterResource(Res.drawable.icon_back),
+                    contentDescription = null,
+                    modifier = Modifier.size(15.dp),
+                    colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
+                )
+            }
         }
     }
 }
 
 @Composable
-internal fun TripPlaceBanner(place: Place?, name: String, subtitle: String, modifier: Modifier = Modifier) {
+internal fun TripPlaceBanner(
+    place: Place?,
+    name: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+) {
     val colorScheme = MaterialTheme.colorScheme
     val imageBackground = place != null
     Box(
-        modifier.clip(RoundedCornerShape(20.dp)).background(colorScheme.surfaceVariant),
+        modifier.clip(RoundedCornerShape(if (compact) 5.dp else 20.dp)).background(colorScheme.surfaceVariant),
         contentAlignment = Alignment.BottomStart,
     ) {
         if (place != null) {
@@ -111,15 +122,7 @@ internal fun TripPlaceBanner(place: Place?, name: String, subtitle: String, modi
                 ),
             )
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(
-                name,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (imageBackground) Color.White else colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+        val supportingText: @Composable () -> Unit = {
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodySmall,
@@ -128,21 +131,41 @@ internal fun TripPlaceBanner(place: Place?, name: String, subtitle: String, modi
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        Column(
+            Modifier.fillMaxWidth().padding(
+                horizontal = if (compact) 12.dp else 16.dp,
+                vertical = if (compact) 10.dp else 12.dp,
+            ),
+        ) {
+            if (compact) supportingText()
+            Text(
+                name,
+                style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                fontWeight = if (compact) FontWeight.SemiBold else FontWeight.Bold,
+                color = if (imageBackground) Color.White else colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!compact) supportingText()
+        }
     }
 }
 
 @Composable
-internal fun TripPrimaryButton(label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TripPrimaryButton(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    planningStep: Boolean = false,
+) {
     val colors = MaterialTheme.colorScheme
-    val accent = tripAccent()
-    val dark = colors.surface.luminance() < 0.5f
-    val gradient = if (enabled) {
-        listOf(accent, if (dark) Color(0xFFFF934F) else Color(0xFF9F2F09))
-    } else {
-        listOf(colors.surfaceVariant, colors.surfaceVariant)
-    }
+    val gradient = if (enabled) listOf(Color(0xFFFC4B08), Color(0xFFFFA360))
+        else listOf(colors.surfaceVariant, colors.surfaceVariant)
+    val ink = if (enabled) Color(0xFF2A1005) else colors.onSurfaceVariant
     Box(
-        modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp))
+        modifier.fillMaxWidth().heightIn(min = if (planningStep) 54.dp else 52.dp)
+            .clip(RoundedCornerShape(if (planningStep) 10.dp else 16.dp))
             .background(Brush.horizontalGradient(gradient))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -152,7 +175,7 @@ internal fun TripPrimaryButton(label: String, enabled: Boolean, onClick: () -> U
             label,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
-            color = if (enabled) tripOnAccent() else colors.onSurfaceVariant,
+            color = ink,
             textAlign = TextAlign.Center,
         )
     }

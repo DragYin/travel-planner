@@ -33,6 +33,12 @@ The original Figma page includes the screens above. Settings and the dark palett
 - Saved places takes its layout from refined Trips. Use a destination photo, a short explanation, and an Explore action when empty. Put the photo, name, and location in a single tappable card for each saved place. [Refined Extensions](https://www.figma.com/design/LiYB9tKeDk65sz2KdZfoKv/Travel-Planner-%C2%B7-Orbit?node-id=6312-387)
 - The sort sheet uses the same choices as Home. Mark the selected row with a check, apply changes when a row is selected, and give dismissal a round icon with an accessible label. [Home Screen](https://www.figma.com/design/LiYB9tKeDk65sz2KdZfoKv/Travel-Planner-%C2%B7-Orbit?node-id=2313-2)
 
+## Itinerary, Guide and profile extensions
+
+- Use compact centered headers for guided steps. Themes are rounded capsules with a glyph and a warm selection. Days and forecast dates use a flat tab with one short underline. In a timeline, align times on the left, connect the stops with one rail, and use an outline marker after the first orange point. Position the itinerary action above the four-icon navigation bar. [Itinerary Form](https://www.figma.com/design/LiYB9tKeDk65sz2KdZfoKv/Travel-Planner-%C2%B7-Orbit?node-id=2367-58) · [Manali Plan](https://www.figma.com/design/LiYB9tKeDk65sz2KdZfoKv/Travel-Planner-%C2%B7-Orbit?node-id=2367-43)
+- In Guide, place the destination name and back action on the photo, overlap the photo with a rounded content surface, and use flat provider rows with the original flight and lodging glyphs. Place the planning action at the foot of the viewport. Weather and visit conditions use the same date and type rhythm. [Guide](https://www.figma.com/design/LiYB9tKeDk65sz2KdZfoKv/Travel-Planner-%C2%B7-Orbit?node-id=2367-73)
+- The account entry uses the original compact title and warm primary action for the local demo. Profile links lead to Friend Partners and Settings. Friend Partners keeps the original portraits, separators and Home action. Settings extends the approved appearance previews with travel preferences. [Login](https://www.figma.com/design/LiYB9tKeDk65sz2KdZfoKv/Travel-Planner-%C2%B7-Orbit?node-id=2357-88) · [Friend Partners](https://www.figma.com/design/LiYB9tKeDk65sz2KdZfoKv/Travel-Planner-%C2%B7-Orbit?node-id=2368-630) · [Refined Settings](https://www.figma.com/design/LiYB9tKeDk65sz2KdZfoKv/Travel-Planner-%C2%B7-Orbit?node-id=6312-388)
+
 ## Review a new screen
 
 1. Link the closest Figma frame and identify which patterns apply to the new task.

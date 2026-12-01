@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="profile_title">Profile</string>
+    <string name="profile_settings_description">Appearance and travel preferences</string>
     <string name="profile_guest">Guest profile</string>
     <string name="profile_guest_description">Explore Orbit with a sample profile stored on this device.</string>
     <string name="profile_demo_active">Orbit demo profile</string>
@@ -10,4 +11,11 @@
     <string name="profile_continue_guest">Continue as guest</string>
     <string name="profile_companions">Travel companions</string>
     <string name="profile_companions_description">Browse and select sample companions.</string>
+    <string name="profile_edit">Edit profile</string>
+    <string name="profile_edit_description">Your name and travel role are saved on this device.</string>
+    <string name="profile_name">Display name</string>
+    <string name="profile_role">Travel role</string>
+    <string name="profile_name_required">Enter your display name.</string>
+    <string name="profile_role_required">Enter your travel role.</string>
+    <string name="profile_save">Save profile</string>
 </resources>

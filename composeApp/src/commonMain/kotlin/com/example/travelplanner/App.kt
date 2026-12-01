@@ -43,9 +43,12 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
+import com.example.travelplanner.data.Place
 import com.example.travelplanner.data.PlaceCatalog
 import com.example.travelplanner.data.planning.TravelPreferences
+import com.example.travelplanner.data.planning.journeyStops
 import com.example.travelplanner.data.planning.recommendPlaces
+import com.example.travelplanner.data.planning.selectedJourneyStops
 import com.example.travelplanner.data.trip.ThemeMode
 import com.example.travelplanner.data.trip.TripActivity
 import com.example.travelplanner.data.trip.TripPlan
@@ -62,16 +65,24 @@ import com.example.travelplanner.resources.core_trip_load_failed
 import com.example.travelplanner.resources.core_trip_save_failed
 import com.example.travelplanner.resources.core_trip_unavailable
 import com.example.travelplanner.resources.core_trips_load_failed
+import com.example.travelplanner.resources.journey_email_app_unavailable
+import com.example.travelplanner.resources.journey_email_saved_no_app
 import com.example.travelplanner.resources.montserrat_bold
 import com.example.travelplanner.resources.orbit_globe
 import com.example.travelplanner.ui.layout.OrbitWindowHinge
 import com.example.travelplanner.ui.layout.OrbitWindowPane
+import com.example.travelplanner.ui.screens.CompanionAvatarStack
+import com.example.travelplanner.ui.screens.CompanionDetailsScreen
 import com.example.travelplanner.ui.screens.CompanionsScreen
 import com.example.travelplanner.ui.screens.DemoProfileScreen
 import com.example.travelplanner.ui.screens.DestinationGuideScreen
 import com.example.travelplanner.ui.screens.DestinationWeatherScreen
 import com.example.travelplanner.ui.screens.HomeScreen
+import com.example.travelplanner.ui.screens.ItineraryEmailDraft
 import com.example.travelplanner.ui.screens.ItineraryScreen
+import com.example.travelplanner.ui.screens.JourneyNavigationBar
+import com.example.travelplanner.ui.screens.JourneyPlanScreen
+import com.example.travelplanner.ui.screens.JourneyTemplateScreen
 import com.example.travelplanner.ui.screens.NewTripScreen
 import com.example.travelplanner.ui.screens.OrbitLoadingContent
 import com.example.travelplanner.ui.screens.OrbitUnavailableContent
@@ -79,8 +90,10 @@ import com.example.travelplanner.ui.screens.PlaceDetailScreen
 import com.example.travelplanner.ui.screens.RecommendationsScreen
 import com.example.travelplanner.ui.screens.SavedPlacesScreen
 import com.example.travelplanner.ui.screens.SettingsScreen
+import com.example.travelplanner.ui.screens.TravelerProfileEditorScreen
 import com.example.travelplanner.ui.screens.TripsScreen
 import com.example.travelplanner.ui.screens.VisitConditionsScreen
+import com.example.travelplanner.ui.screens.itineraryEmail
 import com.example.travelplanner.ui.theme.LocalDarkTheme
 import com.example.travelplanner.ui.theme.TravelPlannerTheme
 import kotlinx.coroutines.CancellationException
@@ -112,10 +125,26 @@ private data object SavedPlaces : NavKey
 private data object Trips : NavKey
 
 @Serializable
-private data class NewTrip(val placeId: String) : NavKey
+private data class PlaceJourney(val id: String) : NavKey
 
 @Serializable
-private data class DraftItinerary(val placeId: String, val startEpochDay: Long, val endEpochDay: Long) : NavKey
+private data class JourneyTemplate(val placeId: String) : NavKey
+
+@Serializable
+private data class NewTrip(val placeId: String, val templateId: String? = null) : NavKey
+
+@Serializable
+private data class DraftItinerary(
+    val placeId: String,
+    val startEpochDay: Long,
+    val endEpochDay: Long,
+    val templateId: String? = null,
+    val extraStopIds: List<String> = emptyList(),
+    val sendEmail: Boolean = false,
+) : NavKey
+
+@Serializable
+private data class SavedJourney(val tripId: Long) : NavKey
 
 @Serializable
 private data class SavedItinerary(val tripId: Long) : NavKey
@@ -128,6 +157,12 @@ private data object DemoProfile : NavKey
 
 @Serializable
 private data object TravelCompanions : NavKey
+
+@Serializable
+private data object TravelerProfileEditor : NavKey
+
+@Serializable
+private data class CompanionDetails(val id: String) : NavKey
 
 @Serializable
 private data class PlaceGuide(val id: String) : NavKey
@@ -147,12 +182,17 @@ private val navigationConfiguration = SavedStateConfiguration {
             subclass(PlaceDetail::class, PlaceDetail.serializer())
             subclass(SavedPlaces::class, SavedPlaces.serializer())
             subclass(Trips::class, Trips.serializer())
+            subclass(PlaceJourney::class, PlaceJourney.serializer())
+            subclass(JourneyTemplate::class, JourneyTemplate.serializer())
             subclass(NewTrip::class, NewTrip.serializer())
             subclass(DraftItinerary::class, DraftItinerary.serializer())
+            subclass(SavedJourney::class, SavedJourney.serializer())
             subclass(SavedItinerary::class, SavedItinerary.serializer())
             subclass(Settings::class, Settings.serializer())
             subclass(DemoProfile::class, DemoProfile.serializer())
             subclass(TravelCompanions::class, TravelCompanions.serializer())
+            subclass(TravelerProfileEditor::class, TravelerProfileEditor.serializer())
+            subclass(CompanionDetails::class, CompanionDetails.serializer())
             subclass(PlaceGuide::class, PlaceGuide.serializer())
             subclass(PlaceWeather::class, PlaceWeather.serializer())
             subclass(PlaceVisit::class, PlaceVisit.serializer())
@@ -166,12 +206,14 @@ fun App(
     forecastSource: ForecastSource,
     windowHinge: OrbitWindowHinge? = null,
     onThemeChanged: (ThemeMode, Boolean) -> Unit = { _, _ -> },
+    onComposeItineraryEmail: (String, String) -> Boolean = { _, _ -> false },
 ) {
     val backStack = rememberNavBackStack(navigationConfiguration, Splash)
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val themeMode by tripStore.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
     val demoProfileActive by tripStore.demoProfileActive.collectAsState(initial = null)
+    val travelerProfile by tripStore.travelerProfile.collectAsState(initial = null)
     val selectedCompanions by tripStore.selectedCompanions.collectAsState(initial = null)
     val savedIds by tripStore.savedPlaceIds.collectAsState(initial = null)
     val travelPreferences by tripStore.travelPreferences.collectAsState(initial = null)
@@ -182,6 +224,8 @@ fun App(
     val saveTripError = stringResource(Res.string.core_trip_save_failed)
     val saveThemeError = stringResource(Res.string.core_theme_save_failed)
     val savePreferenceError = stringResource(Res.string.core_preference_save_failed)
+    val emailUnavailable = stringResource(Res.string.journey_email_app_unavailable)
+    val savedEmailUnavailable = stringResource(Res.string.journey_email_saved_no_app)
 
     val darkTheme = when (themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -196,6 +240,20 @@ fun App(
 
     fun openScreen(route: NavKey) {
         if (backStack.lastOrNull() != route) backStack.add(route)
+    }
+
+    fun openTopLevel(route: NavKey) {
+        while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+        openScreen(route)
+    }
+
+    val journeyNavigation: @Composable () -> Unit = {
+        JourneyNavigationBar(
+            onHome = { openTopLevel(Home) },
+            onTrips = { openTopLevel(Trips) },
+            onSavedPlaces = { openTopLevel(SavedPlaces) },
+            onProfile = { openTopLevel(DemoProfile) },
+        )
     }
 
     fun setAppearance(mode: ThemeMode) {
@@ -246,18 +304,35 @@ fun App(
         }
     }
 
-    fun saveTrip(id: Long?, placeId: String, start: Long, end: Long, activities: List<TripActivity>) {
+    fun composeEmail(draft: ItineraryEmailDraft, afterSave: Boolean = false) {
+        if (!onComposeItineraryEmail(draft.subject, draft.body)) {
+            scope.launch {
+                snackbar.showSnackbar(if (afterSave) savedEmailUnavailable else emailUnavailable, withDismissAction = true)
+            }
+        }
+    }
+
+    fun saveTrip(
+        id: Long?,
+        placeId: String,
+        start: Long,
+        end: Long,
+        activities: List<TripActivity>,
+        email: ItineraryEmailDraft? = null,
+    ) {
         if (savingItinerary) return
         val origin = backStack.lastOrNull()
         savingItinerary = true
         scope.launch {
+            var openEmailAfterSave = false
             try {
                 val savedId = tripStore.saveTrip(id, placeId, start, end, activities)
                 if (backStack.lastOrNull() == origin) {
                     if (id == null) {
                         while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
                         backStack.add(Trips)
-                        backStack.add(SavedItinerary(savedId))
+                        backStack.add(SavedJourney(savedId))
+                        openEmailAfterSave = email != null
                     } else {
                         backStack.removeAt(backStack.lastIndex)
                     }
@@ -269,6 +344,7 @@ fun App(
             } finally {
                 savingItinerary = false
             }
+            if (openEmailAfterSave && email != null) composeEmail(email, afterSave = true)
         }
     }
 
@@ -293,7 +369,6 @@ fun App(
                                 onSavedPlaces = { openScreen(SavedPlaces) },
                                 onTrips = { openScreen(Trips) },
                                 onProfile = { openScreen(DemoProfile) },
-                                onSettings = { openScreen(Settings) },
                                 onRecommendations = { openScreen(Recommendations) },
                             )
                         }
@@ -336,7 +411,7 @@ fun App(
                                     },
                                     onBack = ::popScreen,
                                     onToggleSaved = { toggleSavedPlace(place.id) },
-                                    onEnterPlan = { openScreen(NewTrip(place.id)) },
+                                    onEnterPlan = { openScreen(PlaceJourney(place.id)) },
                                     onGuide = { openScreen(PlaceGuide(place.id)) },
                                     onWeather = { openScreen(PlaceWeather(place.id)) },
                                     onViewOther = {
@@ -392,7 +467,33 @@ fun App(
                             }
                         }
                         entry<Trips> {
-                            TripsDestination(tripStore, ::popScreen) { openScreen(SavedItinerary(it)) }
+                            TripsDestination(tripStore, ::popScreen) { openScreen(SavedJourney(it)) }
+                        }
+                        entry<PlaceJourney> { route ->
+                            val place = PlaceCatalog.places.firstOrNull { it.id == route.id }
+                            if (place == null) {
+                                MissingPlaceScreen(onBack = ::popScreen)
+                            } else {
+                                JourneyPlanScreen(
+                                    place = place,
+                                    onBack = ::popScreen,
+                                    onChooseTemplate = { openScreen(JourneyTemplate(place.id)) },
+                                    onPlan = { openScreen(NewTrip(place.id)) },
+                                    onWeather = { openScreen(PlaceWeather(place.id, it)) },
+                                    navigation = journeyNavigation,
+                                    companions = { CompanionAvatarStack(selectedCompanions.orEmpty()) },
+                                )
+                            }
+                        }
+                        entry<JourneyTemplate> { route ->
+                            val place = PlaceCatalog.places.firstOrNull { it.id == route.placeId }
+                            if (place == null) {
+                                MissingPlaceScreen(onBack = ::popScreen)
+                            } else {
+                                JourneyTemplateScreen(place, ::popScreen, journeyNavigation) { templateId ->
+                                    openScreen(NewTrip(place.id, templateId))
+                                }
+                            }
                         }
                         entry<NewTrip> { route ->
                             val place = PlaceCatalog.places.firstOrNull { it.id == route.placeId }
@@ -403,7 +504,10 @@ fun App(
                                     place = place,
                                     onBack = ::popScreen,
                                     onVisit = { openScreen(PlaceVisit(place.id, it)) },
-                                    onNext = { start, end -> openScreen(DraftItinerary(place.id, start, end)) },
+                                    suggestedStops = remember(place.id) { journeyStops(place.id) },
+                                    onNext = { start, end, extraStops, sendEmail ->
+                                        openScreen(DraftItinerary(place.id, start, end, route.templateId, extraStops, sendEmail))
+                                    },
                                 )
                             }
                         }
@@ -412,30 +516,76 @@ fun App(
                             if (place == null) {
                                 MissingPlaceScreen(onBack = ::popScreen)
                             } else {
+                                val stops = remember(route) {
+                                    selectedJourneyStops(
+                                        place.id,
+                                        route.templateId,
+                                        route.extraStopIds,
+                                        route.endEpochDay - route.startEpochDay + 1,
+                                    )
+                                }
+                                val initialActivities = stops.map { stop ->
+                                    TripActivity(
+                                        id = "suggestion-${stop.id}",
+                                        epochDay = route.startEpochDay + stop.dayIndex,
+                                        minuteOfDay = stop.minuteOfDay,
+                                        title = stringResource(stop.title),
+                                    )
+                                }
+                                val buildEmail = if (route.sendEmail) {
+                                    itineraryEmail(place.name, route.startEpochDay, route.endEpochDay)
+                                } else null
                                 ItineraryScreen(
                                     place = place,
                                     startEpochDay = route.startEpochDay,
                                     endEpochDay = route.endEpochDay,
-                                    initialActivities = emptyList(),
+                                    initialActivities = initialActivities,
                                     isExistingTrip = false,
                                     isSaving = savingItinerary,
                                     onBack = ::popScreen,
                                     onVisit = { openScreen(PlaceVisit(place.id, it)) },
-                                    onSave = { saveTrip(null, place.id, route.startEpochDay, route.endEpochDay, it) },
+                                    onSave = { activities ->
+                                        saveTrip(
+                                            null, place.id, route.startEpochDay, route.endEpochDay, activities,
+                                            email = buildEmail?.invoke(activities),
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                        entry<SavedJourney> { route ->
+                            StoredTripDestination(tripStore, route.tripId, ::popScreen) { place, trip ->
+                                val buildEmail = itineraryEmail(place.name, trip.summary.startEpochDay, trip.summary.endEpochDay)
+                                JourneyPlanScreen(
+                                    place = place,
+                                    trip = trip,
+                                    onBack = ::popScreen,
+                                    onChooseTemplate = { openScreen(JourneyTemplate(place.id)) },
+                                    onPlan = { openScreen(NewTrip(place.id)) },
+                                    onEdit = { openScreen(SavedItinerary(route.tripId)) },
+                                    onEmail = { composeEmail(buildEmail(trip.activities)) },
+                                    onWeather = { openScreen(PlaceWeather(place.id, it)) },
+                                    navigation = journeyNavigation,
+                                    companions = { CompanionAvatarStack(selectedCompanions.orEmpty()) },
                                 )
                             }
                         }
                         entry<SavedItinerary> { route ->
-                            SavedItineraryDestination(
-                                store = tripStore,
-                                tripId = route.tripId,
-                                isSaving = savingItinerary,
-                                onBack = ::popScreen,
-                                onVisit = { placeId, day -> openScreen(PlaceVisit(placeId, day)) },
-                                onSave = { trip, activities ->
-                                    saveTrip(trip.id, trip.placeId, trip.startEpochDay, trip.endEpochDay, activities)
-                                },
-                            )
+                            StoredTripDestination(tripStore, route.tripId, ::popScreen) { place, trip ->
+                                ItineraryScreen(
+                                    place = place,
+                                    startEpochDay = trip.summary.startEpochDay,
+                                    endEpochDay = trip.summary.endEpochDay,
+                                    initialActivities = trip.activities,
+                                    isExistingTrip = true,
+                                    isSaving = savingItinerary,
+                                    onBack = ::popScreen,
+                                    onVisit = { openScreen(PlaceVisit(place.id, it)) },
+                                    onSave = { activities ->
+                                        saveTrip(trip.summary.id, place.id, trip.summary.startEpochDay, trip.summary.endEpochDay, activities)
+                                    },
+                                )
+                            }
                         }
                         entry<Settings> {
                             SettingsScreen(
@@ -459,11 +609,13 @@ fun App(
                             } else {
                                 DemoProfileScreen(
                                     isDemoActive = active,
+                                    profile = travelerProfile,
                                     saving = savingDiscoveryPreference,
                                     onToggleDemo = { enabled ->
                                         saveDiscoveryPreference { tripStore.setDemoProfileActive(enabled) }
                                     },
                                     onOpenCompanions = { openScreen(TravelCompanions) },
+                                    onOpenSettings = { openScreen(Settings) },
                                     onBack = ::popScreen,
                                 )
                             }
@@ -478,19 +630,43 @@ fun App(
                                     selectedIds = companions,
                                     saving = savingDiscoveryPreference,
                                     isDemoActive = active,
-                                    onToggle = { id ->
-                                        saveDiscoveryPreference { tripStore.toggleCompanion(id) }
-                                    },
-                                    onViewProfile = ::popScreen,
-                                    onHome = {
-                                        while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
-                                    },
+                                    profile = travelerProfile,
+                                    onOpenCompanion = { openScreen(CompanionDetails(it)) },
+                                    onEditProfile = { openScreen(TravelerProfileEditor) },
+                                    onHome = { openTopLevel(Home) },
                                     onSignOut = {
                                         saveDiscoveryPreference {
                                             tripStore.setDemoProfileActive(false)
                                             if (backStack.lastOrNull() == TravelCompanions) popScreen()
                                         }
                                     },
+                                )
+                            }
+                        }
+                        entry<TravelerProfileEditor> {
+                            TravelerProfileEditorScreen(
+                                profile = travelerProfile,
+                                saving = savingDiscoveryPreference,
+                                onSave = { profile ->
+                                    saveDiscoveryPreference {
+                                        tripStore.saveTravelerProfile(profile)
+                                        if (backStack.lastOrNull() == TravelerProfileEditor) popScreen()
+                                    }
+                                },
+                                onBack = ::popScreen,
+                            )
+                        }
+                        entry<CompanionDetails> { route ->
+                            val companions = selectedCompanions
+                            if (companions == null) {
+                                OrbitLoadingContent()
+                            } else {
+                                CompanionDetailsScreen(
+                                    companionId = route.id,
+                                    selected = route.id in companions,
+                                    saving = savingDiscoveryPreference,
+                                    onToggle = { saveDiscoveryPreference { tripStore.toggleCompanion(route.id) } },
+                                    onBack = ::popScreen,
                                 )
                             }
                         }
@@ -591,23 +767,21 @@ private fun TripsDestination(store: TripStore, onBack: () -> Unit, onTripSelecte
 }
 
 @Composable
-private fun SavedItineraryDestination(
+private fun StoredTripDestination(
     store: TripStore,
     tripId: Long,
-    isSaving: Boolean,
     onBack: () -> Unit,
-    onVisit: (String, Long) -> Unit,
-    onSave: (TripSummary, List<TripActivity>) -> Unit,
+    content: @Composable (Place, TripPlan) -> Unit,
 ) {
     var attempt by remember { mutableStateOf(0) }
     val state by produceState<DestinationLoad<TripPlan?>>(DestinationLoad.Loading, store, tripId, attempt) {
         value = DestinationLoad.Loading
-        value = try {
-            DestinationLoad.Loaded(store.loadTrip(tripId))
+        try {
+            store.observeTrip(tripId).collect { value = DestinationLoad.Loaded(it) }
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            DestinationLoad.Failed
+            value = DestinationLoad.Failed
         }
     }
     when (val load = state) {
@@ -619,17 +793,7 @@ private fun SavedItineraryDestination(
             if (trip == null || place == null) {
                 OrbitUnavailableContent(stringResource(Res.string.core_trip_unavailable), onBack)
             } else {
-                ItineraryScreen(
-                    place = place,
-                    startEpochDay = trip.summary.startEpochDay,
-                    endEpochDay = trip.summary.endEpochDay,
-                    initialActivities = trip.activities,
-                    isExistingTrip = true,
-                    isSaving = isSaving,
-                    onBack = onBack,
-                    onVisit = { onVisit(place.id, it) },
-                    onSave = { onSave(trip.summary, it) },
-                )
+                content(place, trip)
             }
         }
     }
