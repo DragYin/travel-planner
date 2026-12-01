@@ -52,6 +52,14 @@ jobs:
           java-version: '21'
           architecture: aarch64
 
+      - name: Resolve Gradle plugins
+        run: |
+          if ! sh ./gradlew help --console=plain; then
+            echo "::warning::Gradle configuration failed. Retrying with refreshed dependency metadata."
+            sleep 5
+            sh ./gradlew help --console=plain --refresh-dependencies --info --stacktrace
+          fi
+
       - name: Select an iPhone simulator
         id: simulator
         run: |
