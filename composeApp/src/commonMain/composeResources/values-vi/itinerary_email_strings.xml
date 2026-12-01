@@ -1,0 +1,5 @@
+<resources>
+    <string name="journey_email_subject">Lịch trình Orbit · %1$s</string>
+    <string name="journey_email_app_unavailable">Thiết bị chưa có ứng dụng email để mở lịch trình.</string>
+    <string name="journey_email_saved_no_app">Đã lưu chuyến đi. Thiết bị chưa có ứng dụng email.</string>
+</resources>

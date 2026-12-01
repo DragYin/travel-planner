@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -191,8 +192,9 @@ private fun DestinationDetails(
             stringResource(Res.string.places_duration),
             pluralStringResource(Res.plurals.places_duration_hours, place.durationHours, place.durationHours),
         )
+        val weatherLabel = stringResource(Res.string.weather_title)
+        DestinationFact(Res.drawable.icon_weather, weatherLabel, weatherLabel, onClick = onWeather)
         DestinationFact(Res.drawable.icon_rating, stringResource(Res.string.places_rating), place.rating)
-        DetailResourceLink(stringResource(Res.string.weather_title), Res.drawable.icon_weather, onWeather, Modifier)
     }
     Text(
         text = stringResource(if (showDetails) place.details else place.overview),
@@ -274,9 +276,14 @@ private fun DetailResourceLink(
         )
         Text(
             label,
+            modifier = Modifier.weight(1f),
             color = colors.onSurface,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
+        )
+        Image(
+            painterResource(Res.drawable.icon_back), contentDescription = null,
+            modifier = Modifier.size(13.dp).rotate(180f), colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
         )
     }
 }
@@ -407,28 +414,48 @@ private fun DetailTab(label: String, active: Boolean, font: FontFamily, onClick:
 }
 
 @Composable
-private fun DestinationFact(icon: DrawableResource, label: String, value: String) {
+private fun DestinationFact(icon: DrawableResource, label: String, value: String, onClick: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val dark = colors.surface.luminance() < 0.5f
+    val action = if (onClick == null) Modifier else Modifier.clip(RoundedCornerShape(10.dp))
+        .clickable(role = Role.Button, onClick = onClick).padding(end = 4.dp)
     Row(
-        Modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) { contentDescription = label },
+        Modifier.heightIn(min = 48.dp).then(action).semantics(mergeDescendants = true) {
+            if (label != value) contentDescription = label
+        },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(34.dp).background(if (dark) colors.surfaceContainerHigh else Color(0xFFEDEDED), RoundedCornerShape(6.dp)),
+            Modifier.size(32.dp).background(
+                if (onClick != null) colors.primaryContainer
+                else if (dark) colors.surfaceContainerHigh else Color(0xFFEDEDED),
+                RoundedCornerShape(7.dp),
+            ),
             contentAlignment = Alignment.Center,
         ) {
-            Image(painterResource(icon), null, Modifier.size(18.dp), colorFilter = if (dark) ColorFilter.tint(colors.primary) else null)
+            Image(
+                painterResource(icon), contentDescription = null,
+                modifier = Modifier.size(17.dp),
+                colorFilter = when {
+                    onClick != null -> ColorFilter.tint(colors.onPrimaryContainer)
+                    dark -> ColorFilter.tint(colors.onSurfaceVariant)
+                    else -> null
+                },
+            )
         }
         Spacer(Modifier.width(6.dp))
-        Text(value, color = if (dark) colors.onSurfaceVariant else DetailMuted, fontSize = 16.sp,
-            fontWeight = FontWeight.Medium, maxLines = 2)
+        Text(
+            value,
+            color = if (onClick != null) colors.primary else if (dark) colors.onSurfaceVariant else DetailMuted,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (onClick != null) FontWeight.SemiBold else FontWeight.Medium,
+        )
     }
 }
 
 @Composable
 private fun DetailAction(label: String, primary: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val shape = RoundedCornerShape(24.dp)
+    val shape = if (primary) RoundedCornerShape(20.dp) else CircleShape
     val colors = MaterialTheme.colorScheme
     val dark = colors.surface.luminance() < 0.5f
     val fill = when {

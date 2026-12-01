@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -98,7 +99,7 @@ import com.example.travelplanner.resources.places_latest
 import com.example.travelplanner.resources.places_most_viewed
 import com.example.travelplanner.resources.places_nav_home
 import com.example.travelplanner.resources.places_nav_saved
-import com.example.travelplanner.resources.places_nav_settings
+import com.example.travelplanner.resources.icon_profile
 import com.example.travelplanner.resources.places_nav_trips
 import com.example.travelplanner.resources.profile_title
 import com.example.travelplanner.resources.places_near_kochi
@@ -135,7 +136,6 @@ fun HomeScreen(
     onSavedPlaces: () -> Unit,
     onTrips: () -> Unit,
     onProfile: () -> Unit,
-    onSettings: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var order by rememberSaveable { mutableStateOf(DiscoveryOrder.MostViewed) }
@@ -189,8 +189,10 @@ fun HomeScreen(
                             fontFamily = headings, fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            stringResource(Res.string.places_explore), color = muted, fontSize = 18.sp, lineHeight = 25.sp,
-                            fontFamily = headings, fontWeight = FontWeight.SemiBold,
+                            stringResource(Res.string.places_explore),
+                            color = muted,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
                         )
                     }
                     Image(
@@ -207,30 +209,45 @@ fun HomeScreen(
                     onSort = { showSort = true },
                     modifier = Modifier.padding(start = 24.dp, top = 24.dp, end = 24.dp),
                 )
-                TextButton(
-                    onClick = onRecommendations,
-                    modifier = Modifier.padding(start = 12.dp, top = 8.dp).heightIn(min = 48.dp),
-                ) {
-                    Image(
-                        painterResource(Res.drawable.icon_small_star), contentDescription = null,
-                        modifier = Modifier.size(16.dp), colorFilter = ColorFilter.tint(colors.primary),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(Res.string.recommend_for_you), fontWeight = FontWeight.SemiBold)
-                }
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 24.dp, end = 14.dp),
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        stringResource(Res.string.places_popular), Modifier.weight(1f), color = ink, fontSize = 16.sp,
-                        fontFamily = headings, fontWeight = FontWeight.Bold,
-                    )
-                    TextButton(onClick = { showAll = !showAll }) {
+                    Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                        Text(
+                            stringResource(Res.string.places_popular),
+                            modifier = Modifier.semantics { heading() },
+                            color = ink,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontFamily = headings,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    TextButton(
+                        onClick = onRecommendations,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    ) {
+                        Image(
+                            painterResource(Res.drawable.icon_small_star), contentDescription = null,
+                            modifier = Modifier.size(13.dp), colorFilter = ColorFilter.tint(colors.primary),
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            stringResource(Res.string.recommend_for_you),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    TextButton(
+                        onClick = { showAll = !showAll },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    ) {
                         Text(
                             stringResource(if (showAll) Res.string.places_carousel else Res.string.places_view_all),
                             color = muted,
+                            style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -316,7 +333,7 @@ fun HomeScreen(
                 },
                 onTrips = onTrips,
                 onSavedPlaces = onSavedPlaces,
-                onSettings = onSettings,
+                onProfile = onProfile,
             )
         }
     }
@@ -552,7 +569,7 @@ private fun HomeNavigation(
     onHome: () -> Unit,
     onTrips: () -> Unit,
     onSavedPlaces: () -> Unit,
-    onSettings: () -> Unit,
+    onProfile: () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 10.dp).selectableGroup(),
@@ -561,14 +578,14 @@ private fun HomeNavigation(
         HomeTab(stringResource(Res.string.places_nav_home), Res.drawable.icon_home, true, onHome, Modifier.weight(1f))
         HomeTab(stringResource(Res.string.places_nav_trips), Res.drawable.icon_schedule, false, onTrips, Modifier.weight(1f))
         HomeTab(stringResource(Res.string.places_nav_saved), Res.drawable.icon_heart, false, onSavedPlaces, Modifier.weight(1f))
-        HomeTab(stringResource(Res.string.places_nav_settings), null, false, onSettings, Modifier.weight(1f))
+        HomeTab(stringResource(Res.string.profile_title), Res.drawable.icon_profile, false, onProfile, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun HomeTab(
+internal fun HomeTab(
     label: String,
-    icon: DrawableResource?,
+    icon: DrawableResource,
     active: Boolean,
     onClick: () -> Unit,
     modifier: Modifier,
@@ -587,18 +604,14 @@ private fun HomeTab(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (icon == null) {
-            SettingsGlyph(tint)
-        } else {
-            Image(painterResource(icon), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(tint))
-        }
+        Image(painterResource(icon), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(tint))
         Spacer(Modifier.height(7.dp))
         Box(Modifier.size(8.dp).background(if (active) Color(0xFFFF4A4A) else Color.Transparent, CircleShape))
     }
 }
 
 @Composable
-private fun SettingsGlyph(color: Color) {
+internal fun SettingsGlyph(color: Color) {
     Canvas(Modifier.size(24.dp)) {
         val stroke = 1.8.dp.toPx()
         val gearRadius = size.minDimension * 0.33f

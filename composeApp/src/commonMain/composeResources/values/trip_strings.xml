@@ -33,6 +33,7 @@
     <string name="trip_saving">Saving…</string>
     <string name="trip_list_title">Trips</string>
     <string name="trip_empty_list">No trips yet</string>
+    <string name="trip_empty_list_hint">Pick a destination to start planning.</string>
     <string name="trip_explore_places">Explore places</string>
     <string name="trip_unknown_place">Saved destination</string>
     <string-array name="trip_month_names">

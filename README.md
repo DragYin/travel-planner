@@ -17,12 +17,14 @@ Travel Planner is an offline travel planning app for Android phones. Find a dest
 - Explore destinations in the **Overview** and **Details** tabs. Sample prices and ratings come from the bundled catalog.
 - Add or remove bookmarks and revisit them in **Saved places**, with destination photos and locations. The app saves bookmark changes on the device, including when offline.
 - Create a trip from a destination, choose an inclusive date range, and add, edit, or remove timed activities for each day. Save the itinerary and find it again under **Trips**, even after restarting the app offline.
+- Preview destination itineraries by theme and day, use one as an editable starting point, and add individual stops from the calendar search. Open a saved trip to read its timeline, edit it, or open a draft in an Android email app.
 - Open **For you** from Home and choose **Explore** or **Relax**. Orbit adjusts suggestions on this device using bookmarks and places you mark visited or skip.
 - Open **Visit conditions** in a destination guide or while planning a trip. Compare recommended seasons, estimated crowds, and listed holidays, festivals, and closures for a selected date. [Planning coverage](docs/milestone-6.md)
 - Check current conditions and daily forecasts from **Weather**. Open-Meteo provides weather at the catalog’s destination coordinates, with up to 16 days of forecast data. Forecasts can use a labeled saved copy when offline. [Open-Meteo](https://open-meteo.com/)
 - Open **Profile** from Home to try the demo profile and choose sample travel companions. The app saves those choices on the device.
+- Edit the local traveler name and role from **Travel companions**. Open a companion’s profile to add or remove them, then see your selected companion portraits on the trip overview. [Milestone 7 journey flow](docs/milestone-7.md)
 - Use the app in English or Vietnamese. It follows the language selected for the app in system settings or the device language when no app-specific language is set.
-- Choose **Follow system**, **Light**, or **Dark** under **Settings → Appearance**. The selection is saved on the device.
+- Open **Profile → Settings → Appearance** to choose **Follow system**, **Light**, or **Dark**. The selection is saved on the device.
 - Browse and plan in adaptive layouts that respond to the usable window. On wider windows, destinations can use two columns and the trip calendar or agenda sits alongside its context. Android uses an unobstructed pane when a separating hinge is reported.
 
 ## Beta releases

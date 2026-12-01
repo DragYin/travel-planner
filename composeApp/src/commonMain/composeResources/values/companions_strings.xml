@@ -6,6 +6,14 @@
     <string name="companions_experiencer">Chief Travel Experiencer</string>
     <string name="companions_guide">Private tour guide</string>
     <string name="companions_creator">Travel YouTube master</string>
-    <string name="companions_view_profile">View profile</string>
     <string name="companions_sign_out">Log out</string>
+    <string name="companions_profile_title">Companion profile</string>
+    <string name="companions_not_found">This companion profile is unavailable.</string>
+    <string name="companions_add">Add companion</string>
+    <string name="companions_remove">Remove companion</string>
+    <string name="companions_selected">Added to companions</string>
+    <string name="companions_archit_description">A sample companion for outdoor activities, local experiences, and scenic walks.</string>
+    <string name="companions_parth_description">A sample companion for cultural stops, neighborhood walks, and local food.</string>
+    <string name="companions_rudra_description">A sample private guide for exploring a destination with a flexible schedule.</string>
+    <string name="companions_dhruv_description">A sample companion for trips centered on viewpoints, photography, and video.</string>
 </resources>

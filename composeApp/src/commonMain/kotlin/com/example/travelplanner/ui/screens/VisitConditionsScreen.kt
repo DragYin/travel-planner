@@ -92,7 +92,7 @@ internal fun VisitConditionsScreen(
     val date = LocalDate.fromEpochDays(epochDay)
     val insights = visitInsights(place.id, date)
 
-    OrbitFeatureScreen(stringResource(Res.string.visit_title), onBack) {
+    OrbitFeatureScreen(stringResource(Res.string.visit_title), onBack, compactHeader = true) {
         TripPlaceBanner(place, place.name, place.location, Modifier.fillMaxWidth().heightIn(min = 128.dp))
         VisitActionRow(
             icon = Res.drawable.icon_schedule,

@@ -1,8 +1,8 @@
 package com.example.travelplanner.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,14 +15,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,19 +43,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.travelplanner.data.Place
+import com.example.travelplanner.data.planning.JourneyStop
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.icon_back
+import com.example.travelplanner.resources.icon_location
+import com.example.travelplanner.resources.journey_email_after_save
+import com.example.travelplanner.resources.journey_email_itinerary
+import com.example.travelplanner.resources.journey_find_stops
+import com.example.travelplanner.resources.journey_no_matching_stops
+import com.example.travelplanner.resources.journey_search_stops
 import com.example.travelplanner.resources.trip_choose_end
 import com.example.travelplanner.resources.trip_choose_start
 import com.example.travelplanner.resources.trip_date_full
@@ -59,6 +82,7 @@ import com.example.travelplanner.resources.trip_next_step
 import com.example.travelplanner.resources.trip_previous_month
 import com.example.travelplanner.resources.trip_select_dates
 import com.example.travelplanner.resources.trip_weekday_names
+import com.example.travelplanner.ui.theme.LocalDarkTheme
 import kotlin.time.Clock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -70,13 +94,23 @@ import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun NewTripScreen(place: Place, onBack: () -> Unit, onVisit: (Long) -> Unit, onNext: (Long, Long) -> Unit) {
+internal fun NewTripScreen(
+    place: Place,
+    onBack: () -> Unit,
+    onVisit: (Long) -> Unit,
+    suggestedStops: List<JourneyStop>,
+    onNext: (start: Long, end: Long, extraStopIds: List<String>, sendEmail: Boolean) -> Unit,
+) {
     val today = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
     var shownMonthEpochDay by rememberSaveable(place.id) {
         mutableLongStateOf(LocalDate(today.year, today.month, 1).toEpochDays())
     }
     var selectedStart by rememberSaveable(place.id) { mutableStateOf<Long?>(null) }
     var selectedEnd by rememberSaveable(place.id) { mutableStateOf<Long?>(null) }
+    var journeyQuery by rememberSaveable(place.id) { mutableStateOf("") }
+    var searchedQuery by rememberSaveable(place.id) { mutableStateOf<String?>(null) }
+    var selectedStopIds by rememberSaveable(place.id) { mutableStateOf(arrayListOf<String>()) }
+    var sendEmail by rememberSaveable(place.id) { mutableStateOf(false) }
     val monthStart = LocalDate.fromEpochDays(shownMonthEpochDay)
 
     fun selectDate(epochDay: Long) {
@@ -117,20 +151,43 @@ fun NewTripScreen(place: Place, onBack: () -> Unit, onVisit: (Long) -> Unit, onN
         TripPrimaryButton(
             stringResource(Res.string.trip_next_step),
             enabled = start != null && end != null,
-            onClick = { if (start != null && end != null) onNext(start, end) },
+            onClick = {
+                if (start != null && end != null) onNext(start, end, selectedStopIds.toList(), sendEmail)
+            },
             modifier = Modifier.padding(top = 8.dp, bottom = 14.dp),
+            planningStep = true,
         )
     }
     val dateContext: @Composable () -> Unit = {
         TripDateSummary(summary)
         if (start != null) VisitConditionsLink(start) { onVisit(start) }
+        JourneyOptions(
+            suggestedStops = suggestedStops,
+            query = journeyQuery,
+            onQueryChange = { updated ->
+                journeyQuery = updated
+                searchedQuery = null
+            },
+            searchedQuery = searchedQuery,
+            onSearch = { searchedQuery = journeyQuery.trim() },
+            selectedStopIds = selectedStopIds,
+            onStopToggle = { id ->
+                selectedStopIds = if (id in selectedStopIds) {
+                    ArrayList(selectedStopIds.filterNot { it == id })
+                } else {
+                    ArrayList(selectedStopIds + id)
+                }
+            },
+            sendEmail = sendEmail,
+            onSendEmailChange = { sendEmail = it },
+        )
     }
 
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val showContextPane = maxWidth >= 760.dp && maxHeight >= 420.dp
         Column(
             Modifier.widthIn(max = if (showContextPane) 1120.dp else 520.dp).fillMaxSize()
-                .padding(horizontal = if (showContextPane) 32.dp else 20.dp),
+                .imePadding().padding(horizontal = if (showContextPane) 32.dp else 17.dp),
         ) {
             TripTopBar(stringResource(Res.string.trip_new_plan), onBack)
             if (showContextPane) {
@@ -154,16 +211,180 @@ fun NewTripScreen(place: Place, onBack: () -> Unit, onVisit: (Long) -> Unit, onN
             } else {
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(compactScroll)
-                        .padding(top = 10.dp, bottom = 12.dp),
+                        .padding(top = 14.dp, bottom = 12.dp),
                 ) {
-                    TripPlaceBanner(place, place.name, place.location, Modifier.fillMaxWidth().heightIn(min = 78.dp))
-                    Spacer(Modifier.height(24.dp))
+                    TripPlaceBanner(
+                        place, place.name, place.location,
+                        Modifier.fillMaxWidth().heightIn(min = 92.dp),
+                        compact = true,
+                    )
+                    Spacer(Modifier.height(18.dp))
                     calendar()
                     dateContext()
                 }
                 nextStep()
             }
         }
+    }
+}
+
+@Composable
+private fun JourneyOptions(
+    suggestedStops: List<JourneyStop>,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    searchedQuery: String?,
+    onSearch: () -> Unit,
+    selectedStopIds: List<String>,
+    onStopToggle: (String) -> Unit,
+    sendEmail: Boolean,
+    onSendEmailChange: (Boolean) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val focusManager = LocalFocusManager.current
+    val searchLabel = stringResource(Res.string.journey_search_stops)
+    val submitSearch = {
+        focusManager.clearFocus()
+        onSearch()
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(top = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (suggestedStops.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    label = { Text(stringResource(Res.string.journey_find_stops)) },
+                    singleLine = true,
+                    shape = CircleShape,
+                    leadingIcon = {
+                        Image(
+                            painterResource(Res.drawable.icon_location),
+                            contentDescription = null,
+                            modifier = Modifier.size(17.dp),
+                            colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
+                        )
+                    },
+                    colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = colors.outlineVariant),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { submitSearch() }),
+                    modifier = Modifier.weight(1f),
+                )
+                JourneySearchButton(searchLabel, submitSearch)
+            }
+            val rows = suggestedStops.map { stop ->
+                SearchableJourneyStop(stop.id, stringResource(stop.title), stringResource(stop.detail))
+            }
+            val matches = if (searchedQuery == null) {
+                emptyList()
+            } else {
+                rows.filter { it.matches(searchedQuery) }
+            }
+            if (searchedQuery != null && matches.isEmpty()) {
+                Text(
+                    text = stringResource(Res.string.journey_no_matching_stops),
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            rows.filter { it in matches || it.id in selectedStopIds }.forEach { stop ->
+                JourneyStopRow(stop, stop.id in selectedStopIds) { onStopToggle(stop.id) }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .toggleable(value = sendEmail, role = Role.Switch, onValueChange = onSendEmailChange)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(Res.string.journey_email_itinerary), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(Res.string.journey_email_after_save),
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Switch(
+                checked = sendEmail,
+                onCheckedChange = null,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = colors.primary,
+                    checkedTrackColor = colors.primaryContainer,
+                    uncheckedTrackColor = colors.surfaceContainerHigh,
+                    uncheckedBorderColor = colors.outlineVariant,
+                ),
+            )
+        }
+    }
+}
+
+private data class SearchableJourneyStop(val id: String, val title: String, val detail: String) {
+    fun matches(query: String): Boolean = title.contains(query, ignoreCase = true) ||
+        detail.contains(query, ignoreCase = true) || id.replace('-', ' ').contains(query, ignoreCase = true)
+}
+
+@Composable
+private fun JourneySearchButton(label: String, onClick: () -> Unit) {
+    val dark = LocalDarkTheme.current
+    val background = if (dark) MaterialTheme.colorScheme.primary else Color(0xFFFC4B08)
+    val iconColor = Color(0xFF2A1005)
+    Box(
+        Modifier.size(48.dp).clip(CircleShape).background(background)
+            .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(20.dp)) {
+            val plane = Path().apply {
+                moveTo(size.width * 0.92f, size.height * 0.08f)
+                lineTo(size.width * 0.65f, size.height * 0.92f)
+                lineTo(size.width * 0.46f, size.height * 0.55f)
+                lineTo(size.width * 0.08f, size.height * 0.34f)
+                close()
+                moveTo(size.width * 0.46f, size.height * 0.55f)
+                lineTo(size.width * 0.92f, size.height * 0.08f)
+            }
+            drawPath(
+                plane, iconColor,
+                style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        }
+    }
+}
+
+@Composable
+private fun JourneyStopRow(stop: SearchableJourneyStop, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape)
+            .background(if (selected) colors.primaryContainer else colors.surfaceContainerLow)
+            .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+            .padding(start = 12.dp, top = 8.dp, end = 10.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                stop.title,
+                color = if (selected) colors.onPrimaryContainer else colors.onSurface,
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                stop.detail,
+                color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Checkbox(checked = selected, onCheckedChange = null)
     }
 }
 
@@ -272,7 +493,7 @@ private fun TripCalendarDay(
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val accent = tripAccent()
+    val accent = if (LocalDarkTheme.current) colorScheme.primary else Color(0xFFFC4B08)
     Box(
         modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
             .clickable(role = Role.Button, onClick = onClick)
@@ -295,7 +516,7 @@ private fun TripCalendarDay(
             Text(
                 day.toString(),
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (isEndpoint) tripOnAccent() else colorScheme.onSurface,
+                color = if (isEndpoint) Color(0xFF2A1005) else colorScheme.onSurface,
                 fontWeight = if (isEndpoint) FontWeight.Bold else FontWeight.Medium,
             )
         }
@@ -310,17 +531,11 @@ private fun TripMonthControl(label: String, forward: Boolean, onClick: () -> Uni
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier.size(34.dp).background(colors.surfaceContainerLow, CircleShape)
-                .border(1.dp, colors.outlineVariant, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                painterResource(Res.drawable.icon_back),
-                contentDescription = null,
-                modifier = Modifier.size(12.dp).graphicsLayer { scaleX = if (forward) -1f else 1f },
-                colorFilter = ColorFilter.tint(colors.onSurface),
-            )
-        }
+        Image(
+            painterResource(Res.drawable.icon_back),
+            contentDescription = null,
+            modifier = Modifier.size(12.dp).graphicsLayer { scaleX = if (forward) -1f else 1f },
+            colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
+        )
     }
 }

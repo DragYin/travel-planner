@@ -10,12 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -114,7 +115,7 @@ internal fun DestinationWeatherScreen(
     }
     val uriHandler = LocalUriHandler.current
 
-    OrbitFeatureScreen(title = stringResource(Res.string.weather_title), onBack = onBack) {
+    OrbitFeatureScreen(title = stringResource(Res.string.weather_title), onBack = onBack, compactHeader = true) {
         val currentTemperature = current?.temperature
         WeatherHero(
             place = place,
@@ -134,21 +135,21 @@ internal fun DestinationWeatherScreen(
                 color = colors.onSurface,
                 modifier = Modifier.semantics { heading() },
             )
-            LazyRow(
-                state = rememberLazyListState(initialFirstVisibleItemIndex = dates.indexOf(selectedDate).coerceAtLeast(0)),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(dates, key = { it.toEpochDays() }) { date ->
-                    FilterChip(
-                        selected = date == selectedDate,
-                        onClick = { selectedDay = date.toEpochDays() },
-                        label = { Text(tripDateLabel(date, short = true)) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = colors.primaryContainer,
-                            selectedLabelColor = colors.onPrimaryContainer,
-                        ),
-                    )
+            Box {
+                HorizontalDivider(Modifier.align(Alignment.BottomCenter), color = colors.outlineVariant)
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().selectableGroup(),
+                    state = rememberLazyListState(initialFirstVisibleItemIndex = dates.indexOf(selectedDate).coerceAtLeast(0)),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    items(dates, key = { it.toEpochDays() }) { date ->
+                        OrbitDateTab(
+                            label = tripDateLabel(date, short = true),
+                            selected = date == selectedDate,
+                            onSelect = { selectedDay = date.toEpochDays() },
+                            modifier = Modifier.widthIn(min = 64.dp),
+                        )
+                    }
                 }
             }
         }

@@ -23,6 +23,13 @@ data class TripActivity(
 
 data class TripPlan(val summary: TripSummary, val activities: List<TripActivity>)
 
+data class LocalTravelerProfile(val name: String, val role: String) {
+    companion object {
+        internal const val MaxNameLength = 50
+        internal const val MaxRoleLength = 80
+    }
+}
+
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 class TripStore internal constructor(private val dao: TripDao) {
@@ -32,6 +39,14 @@ class TripStore internal constructor(private val dao: TripDao) {
         ThemeMode.entries.firstOrNull { it.name == name } ?: ThemeMode.SYSTEM
     }
     val demoProfileActive: Flow<Boolean> = dao.observePreference(DemoProfileKey).map { it == "true" }
+    val travelerProfile: Flow<LocalTravelerProfile?> = dao.observePreference(TravelerProfileKey).map { value ->
+        val fields = value?.split('\n')
+        if (fields?.size == 2 && fields.all { it.isNotBlank() }) {
+            LocalTravelerProfile(fields[0], fields[1])
+        } else {
+            null
+        }
+    }
     val selectedCompanions: Flow<Set<String>> = dao.observePreference(SelectedCompanionsKey).map(::decodePreferenceIds)
     val savedPlaceIds: Flow<Set<String>> = dao.observePreference(SavedPlaceIdsKey).map(::decodePreferenceIds)
     val travelPreferences: Flow<TravelPreferences> =
@@ -43,6 +58,14 @@ class TripStore internal constructor(private val dao: TripDao) {
 
     suspend fun setDemoProfileActive(active: Boolean) {
         dao.savePreference(AppPreference(DemoProfileKey, active.toString()))
+    }
+
+    suspend fun saveTravelerProfile(profile: LocalTravelerProfile) {
+        val name = profile.name.trim()
+        val role = profile.role.trim()
+        require(name.length in 1..LocalTravelerProfile.MaxNameLength && name.none { it.isISOControl() })
+        require(role.length in 1..LocalTravelerProfile.MaxRoleLength && role.none { it.isISOControl() })
+        dao.savePreference(AppPreference(TravelerProfileKey, "$name\n$role"))
     }
 
     suspend fun toggleCompanion(id: String) {
@@ -74,15 +97,9 @@ class TripStore internal constructor(private val dao: TripDao) {
         dao.savePreference(TravelPreferences().toAppPreference())
     }
 
-    suspend fun loadTrip(id: Long): TripPlan? {
-        val trip = dao.loadTrip(id) ?: return null
-        return TripPlan(
-            summary = trip.trip.toSummary(),
-            activities = trip.activities
-                .sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }, { it.id }))
-                .map { TripActivity(it.id, it.epochDay, it.minuteOfDay, it.title) },
-        )
-    }
+    suspend fun loadTrip(id: Long): TripPlan? = dao.loadTrip(id)?.toPlan()
+
+    fun observeTrip(id: Long): Flow<TripPlan?> = dao.observeTrip(id).map { it?.toPlan() }
 
     suspend fun saveTrip(
         id: Long?,
@@ -116,6 +133,7 @@ class TripStore internal constructor(private val dao: TripDao) {
 
 private const val ThemeModeKey = "theme_mode"
 private const val DemoProfileKey = "demo_profile_active"
+private const val TravelerProfileKey = "traveler_profile"
 private const val SelectedCompanionsKey = "selected_companions"
 private const val SavedPlaceIdsKey = "saved_place_ids"
 internal const val TravelPreferencesKey = "travel_preferences"
@@ -147,3 +165,9 @@ internal fun TravelPreferences.toAppPreference(): AppPreference =
     })
 
 private fun TripEntity.toSummary(): TripSummary = TripSummary(id, placeId, startEpochDay, endEpochDay)
+
+private fun TripWithActivities.toPlan(): TripPlan = TripPlan(
+    summary = trip.toSummary(),
+    activities = activities.sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }, { it.id }))
+        .map { TripActivity(it.id, it.epochDay, it.minuteOfDay, it.title) },
+)

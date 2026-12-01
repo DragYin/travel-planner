@@ -121,8 +121,8 @@ private fun SavedPlaceCard(place: Place, headings: FontFamily, modifier: Modifie
         Image(
             painter = painterResource(place.coverImage),
             contentDescription = null,
-            modifier = Modifier.fillMaxWidth().padding(start = 6.dp, top = 6.dp, end = 6.dp)
-                .aspectRatio(16f / 9f).clip(SavedPlacePhotoShape),
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp, end = 8.dp)
+                .aspectRatio(326f / 178f).clip(SavedPlacePhotoShape),
             contentScale = ContentScale.Crop,
         )
         Row(
@@ -138,31 +138,35 @@ private fun SavedPlaceCard(place: Place, headings: FontFamily, modifier: Modifie
                     fontWeight = FontWeight.SemiBold,
                     color = colors.onSurface,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Image(
-                        painter = painterResource(Res.drawable.icon_location),
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
-                    )
-                    Text(
-                        text = place.location,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant,
-                    )
-                }
+                DiscoveryPlaceLocation(place.location)
             }
-            Box(
-                modifier = Modifier.size(36.dp).background(colors.primaryContainer, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    painter = painterResource(Res.drawable.icon_back),
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp).rotate(180f),
-                    colorFilter = ColorFilter.tint(colors.onPrimaryContainer),
-                )
-            }
+            DiscoveryOpenIndicator()
         }
+    }
+}
+
+@Composable
+internal fun DiscoveryPlaceLocation(location: String) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Image(
+            painterResource(Res.drawable.icon_location), contentDescription = null,
+            modifier = Modifier.size(13.dp), colorFilter = ColorFilter.tint(muted),
+        )
+        Text(location, style = MaterialTheme.typography.bodySmall, color = muted)
+    }
+}
+
+@Composable
+internal fun DiscoveryOpenIndicator() {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier.size(36.dp).background(colors.primaryContainer, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painterResource(Res.drawable.icon_back), contentDescription = null,
+            modifier = Modifier.size(14.dp).rotate(180f), colorFilter = ColorFilter.tint(colors.primary),
+        )
     }
 }

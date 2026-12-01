@@ -1,0 +1,5 @@
+<resources>
+    <string name="journey_email_subject">Orbit itinerary · %1$s</string>
+    <string name="journey_email_app_unavailable">No email app is available to open the itinerary.</string>
+    <string name="journey_email_saved_no_app">Trip saved. No email app is available on this device.</string>
+</resources>

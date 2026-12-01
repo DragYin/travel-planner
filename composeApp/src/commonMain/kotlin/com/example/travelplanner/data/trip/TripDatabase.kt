@@ -93,6 +93,10 @@ internal abstract class TripDao {
     @Query("SELECT * FROM trips WHERE id = :id")
     abstract suspend fun loadTrip(id: Long): TripWithActivities?
 
+    @Transaction
+    @Query("SELECT * FROM trips WHERE id = :id")
+    abstract fun observeTrip(id: Long): Flow<TripWithActivities?>
+
     @Insert
     protected abstract suspend fun insertTrip(trip: TripEntity): Long
 
