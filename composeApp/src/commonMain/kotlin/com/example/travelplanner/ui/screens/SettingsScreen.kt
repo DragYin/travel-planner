@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.travelplanner.data.planning.TravelPreferences
@@ -72,6 +73,10 @@ import com.example.travelplanner.resources.icon_location
 import com.example.travelplanner.resources.icon_weather
 import com.example.travelplanner.resources.inter_medium
 import com.example.travelplanner.resources.inter_semibold
+import com.example.travelplanner.resources.language_english
+import com.example.travelplanner.resources.language_system
+import com.example.travelplanner.resources.language_title
+import com.example.travelplanner.resources.language_vietnamese
 import com.example.travelplanner.resources.recommend_explore
 import com.example.travelplanner.resources.recommend_explore_description
 import com.example.travelplanner.resources.recommend_local_learning
@@ -149,15 +154,9 @@ internal fun SettingsScreen(
             Modifier.widthIn(max = SettingsContentWidth).fillMaxWidth()
                 .padding(start = SettingsInset, top = 18.dp, end = SettingsInset, bottom = 24.dp),
         ) {
-            Text(
-                stringResource(Res.string.core_appearance),
-                modifier = Modifier.padding(bottom = 14.dp).semantics { heading() },
-                color = colors.onSurface,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
-                lineHeight = 24.sp,
-            )
+            SettingsHeading(Res.string.language_title)
+            LanguageOptions(optionFont)
+            SettingsHeading(Res.string.core_appearance, Modifier.padding(top = 24.dp))
             BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
                 val minimumTileWidth = 132.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
                 val showTilesSideBySide = maxWidth >= minimumTileWidth * 2 + TileSpacing
@@ -211,6 +210,63 @@ internal fun SettingsScreen(
                 ) {
                     Text(stringResource(Res.string.recommend_reset_preferences))
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsHeading(title: StringResource, modifier: Modifier = Modifier) {
+    Text(
+        stringResource(title),
+        modifier = modifier.padding(bottom = 14.dp).semantics { heading() },
+        color = MaterialTheme.colorScheme.onSurface,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Bold,
+        fontSize = 18.sp,
+        lineHeight = 24.sp,
+    )
+}
+
+@Composable
+private fun LanguageOptions(font: FontFamily) {
+    val selection = LocalLanguageSelection.current
+    val colors = MaterialTheme.colorScheme
+    BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
+        val option: @Composable (AppLanguage, Modifier) -> Unit = { language, modifier ->
+            val selected = selection.current == language
+            val label = when (language) {
+                AppLanguage.SYSTEM -> Res.string.language_system
+                AppLanguage.ENGLISH -> Res.string.language_english
+                AppLanguage.VIETNAMESE -> Res.string.language_vietnamese
+            }
+            Box(
+                modifier.heightIn(min = 48.dp).clip(PreviewShape)
+                    .then(if (selected) Modifier.background(SelectionGradient) else Modifier.background(colors.surfaceContainerHigh))
+                    .selectable(selected, role = Role.RadioButton) { selection.select(language) }
+                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(label),
+                    color = if (selected) Color(0xFF351407) else colors.onSurface,
+                    fontFamily = font,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        if (maxWidth >= 300.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                option(AppLanguage.SYSTEM, Modifier.weight(1.4f))
+                option(AppLanguage.ENGLISH, Modifier.weight(1f))
+                option(AppLanguage.VIETNAMESE, Modifier.weight(1.1f))
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (language in AppLanguage.entries) option(language, Modifier.fillMaxWidth())
             }
         }
     }

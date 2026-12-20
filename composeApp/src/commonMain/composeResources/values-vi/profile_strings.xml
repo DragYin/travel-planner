@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="profile_title">Hồ sơ</string>
-    <string name="profile_settings_description">Giao diện và tùy chọn du lịch</string>
+    <string name="profile_settings_description">Ngôn ngữ, giao diện và tùy chọn du lịch</string>
     <string name="profile_guest">Khách</string>
     <string name="profile_local">Hồ sơ trên máy</string>
     <string name="profile_signed_in">Đã đăng nhập</string>

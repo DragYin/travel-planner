@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -13,11 +14,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.IntRect
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
@@ -30,9 +34,23 @@ import com.example.travelplanner.data.trip.SyncReply
 import com.example.travelplanner.data.trip.openTripStore
 import com.example.travelplanner.data.weather.OpenMeteoForecastSource
 import com.example.travelplanner.ui.layout.OrbitWindowHinge
+import com.example.travelplanner.ui.screens.AppLanguage
+import com.example.travelplanner.ui.screens.LanguageSelection
+import com.example.travelplanner.ui.screens.LocalLanguageSelection
 import java.io.IOException
 
 class MainActivity : ComponentActivity() {
+    private var language by mutableStateOf(AppLanguage.SYSTEM)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withAppLanguage())
+    }
+
+    override fun onResume() {
+        super.onResume()
+        language = selectedLanguage()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -60,42 +78,52 @@ class MainActivity : ComponentActivity() {
             val foreground by lifecycle.currentStateFlow.collectAsState()
             val token = session.token
             val account = session.identity
-            key(account?.accountId) {
-                val tripStore = remember { openTripStore(applicationContext, account) }
-                DisposableEffect(tripStore) {
-                    onDispose { tripStore.close() }
+            val selection = remember(language) {
+                LanguageSelection(language) { requested ->
+                    if (requested != language) {
+                        language = requested
+                        selectLanguage(requested)
+                    }
                 }
-                App(
-                    tripStore,
-                    account = account,
-                    syncActive = token != null && foreground.isAtLeast(Lifecycle.State.STARTED),
-                    syncRequest = { body ->
-                        try {
-                            SyncReply(200, OrbitAccountClient.sync(checkNotNull(token), body))
-                        } catch (failure: SyncHttpException) {
-                            SyncReply(failure.status)
-                        } catch (_: IOException) {
-                            SyncReply(0)
-                        }
-                    },
-                    onSessionExpired = { if (token != null) session.invalidate(token) },
-                    sessionExpired = session.expired,
-                    authenticate = session::authenticate,
-                    onAccountChanged = session::switchTo,
-                    onCopyRecoveryCode = ::copyRecoveryCode,
-                    recoveryToShow = session.pending,
-                    onRecoveryPending = { session.pending = it },
-                    accountBusy = session.working,
-                    forecastSource = forecastSource,
-                    windowHinge = hinge,
-                    onComposeItineraryEmail = ::composeItineraryEmail,
-                    onThemeChanged = { _, dark ->
-                        WindowCompat.getInsetsController(window, window.decorView).apply {
-                            isAppearanceLightStatusBars = !dark
-                            isAppearanceLightNavigationBars = !dark
-                        }
-                    },
-                )
+            }
+            CompositionLocalProvider(LocalLanguageSelection provides selection) {
+                key(account?.accountId) {
+                    val tripStore = remember { openTripStore(applicationContext, account) }
+                    DisposableEffect(tripStore) {
+                        onDispose { tripStore.close() }
+                    }
+                    App(
+                        tripStore,
+                        account = account,
+                        syncActive = token != null && foreground.isAtLeast(Lifecycle.State.STARTED),
+                        syncRequest = { body ->
+                            try {
+                                SyncReply(200, OrbitAccountClient.sync(checkNotNull(token), body))
+                            } catch (failure: SyncHttpException) {
+                                SyncReply(failure.status)
+                            } catch (_: IOException) {
+                                SyncReply(0)
+                            }
+                        },
+                        onSessionExpired = { if (token != null) session.invalidate(token) },
+                        sessionExpired = session.expired,
+                        authenticate = session::authenticate,
+                        onAccountChanged = session::switchTo,
+                        onCopyRecoveryCode = ::copyRecoveryCode,
+                        recoveryToShow = session.pending,
+                        onRecoveryPending = { session.pending = it },
+                        accountBusy = session.working,
+                        forecastSource = forecastSource,
+                        windowHinge = hinge,
+                        onComposeItineraryEmail = ::composeItineraryEmail,
+                        onThemeChanged = { _, dark ->
+                            WindowCompat.getInsetsController(window, window.decorView).apply {
+                                isAppearanceLightStatusBars = !dark
+                                isAppearanceLightNavigationBars = !dark
+                            }
+                        },
+                    )
+                }
             }
         }
     }

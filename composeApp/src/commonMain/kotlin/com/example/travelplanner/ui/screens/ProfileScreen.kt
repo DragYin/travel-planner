@@ -117,6 +117,12 @@ internal fun ProfileScreen(
                     HorizontalDivider(thickness = Dp.Hairline, color = separator)
                 }
                 ProfileLink(
+                    stringResource(Res.string.core_settings),
+                    stringResource(Res.string.profile_settings_description),
+                    onOpenSettings,
+                ) { tint -> SettingsGlyph(tint) }
+                HorizontalDivider(thickness = Dp.Hairline, color = separator)
+                ProfileLink(
                     stringResource(Res.string.profile_companions),
                     stringResource(Res.string.profile_companions_description),
                     onOpenCompanions,
@@ -128,12 +134,6 @@ internal fun ProfileScreen(
                         colorFilter = ColorFilter.tint(tint),
                     )
                 }
-                HorizontalDivider(thickness = Dp.Hairline, color = separator)
-                ProfileLink(
-                    stringResource(Res.string.core_settings),
-                    stringResource(Res.string.profile_settings_description),
-                    onOpenSettings,
-                ) { tint -> SettingsGlyph(tint) }
                 HorizontalDivider(thickness = Dp.Hairline, color = separator)
                 if (username != null) {
                     ProfileLink(
