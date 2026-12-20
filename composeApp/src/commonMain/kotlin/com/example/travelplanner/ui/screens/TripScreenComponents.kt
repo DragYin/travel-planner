@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.travelplanner.data.Place
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.icon_back
@@ -62,7 +63,6 @@ internal fun tripOnAccent(): Color = if (MaterialTheme.colorScheme.surface.lumin
 @Composable
 internal fun TripTopBar(title: String, onBack: () -> Unit, backEnabled: Boolean = true) {
     val colors = MaterialTheme.colorScheme
-    val backLabel = stringResource(Res.string.trip_back)
     Box(Modifier.fillMaxWidth().heightIn(min = 58.dp)) {
         Text(
             title,
@@ -73,24 +73,31 @@ internal fun TripTopBar(title: String, onBack: () -> Unit, backEnabled: Boolean 
             modifier = Modifier.align(Alignment.Center).padding(horizontal = 54.dp, vertical = 8.dp)
                 .semantics { heading() },
         )
+        OrbitBackButton(onBack, Modifier.align(Alignment.CenterStart), enabled = backEnabled)
+    }
+}
+
+@Composable
+internal fun OrbitBackButton(onBack: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val colors = MaterialTheme.colorScheme
+    val backLabel = stringResource(Res.string.trip_back)
+    Box(
+        modifier.size(48.dp).clip(CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onBack)
+            .semantics { contentDescription = backLabel },
+        contentAlignment = Alignment.Center,
+    ) {
         Box(
-            Modifier.align(Alignment.CenterStart).size(48.dp).clip(CircleShape)
-                .clickable(enabled = backEnabled, role = Role.Button, onClick = onBack)
-                .semantics { contentDescription = backLabel },
+            Modifier.size(38.dp).background(colors.surface, CircleShape)
+                .border(1.dp, colors.outlineVariant, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                Modifier.size(44.dp).background(colors.surfaceContainerHigh, CircleShape)
-                    .border(1.dp, colors.outlineVariant, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    painterResource(Res.drawable.icon_back),
-                    contentDescription = null,
-                    modifier = Modifier.size(15.dp),
-                    colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
-                )
-            }
+            Image(
+                painterResource(Res.drawable.icon_back),
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                colorFilter = ColorFilter.tint(colors.onSurface),
+            )
         }
     }
 }
@@ -158,28 +165,51 @@ internal fun TripPrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     planningStep: Boolean = false,
+    compact: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val gradient = if (enabled) listOf(Color(0xFFFC4B08), Color(0xFFFFA360))
         else listOf(colors.surfaceVariant, colors.surfaceVariant)
     val ink = if (enabled) Color(0xFF2A1005) else colors.onSurfaceVariant
+    val shape = RoundedCornerShape(if (compact || planningStep) 10.dp else 16.dp)
+    val minimumHeight = when {
+        compact -> 48.dp
+        planningStep -> 54.dp
+        else -> 52.dp
+    }
+    val brush = Brush.horizontalGradient(gradient)
+    val control = modifier.fillMaxWidth().heightIn(min = minimumHeight).clip(shape)
+    val surface = if (compact) {
+        control.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(vertical = 3.dp).clip(shape).background(brush)
+    } else {
+        control.background(brush).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+    }
     Box(
-        modifier.fillMaxWidth().heightIn(min = if (planningStep) 54.dp else 52.dp)
-            .clip(RoundedCornerShape(if (planningStep) 10.dp else 16.dp))
-            .background(Brush.horizontalGradient(gradient))
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+        surface.padding(
+            horizontal = if (compact) CompactTripActionHorizontalPadding else 14.dp,
+            vertical = if (compact) 7.dp else 12.dp,
+        ),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             label,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
+            style = if (compact) compactTripActionTextStyle() else MaterialTheme.typography.titleSmall,
+            fontWeight = if (compact) FontWeight.SemiBold else FontWeight.Bold,
             color = ink,
             textAlign = TextAlign.Center,
         )
     }
 }
+
+internal val CompactTripActionHorizontalPadding = 12.dp
+
+@Composable
+internal fun compactTripActionTextStyle() = MaterialTheme.typography.labelLarge.copy(
+    fontSize = 13.sp,
+    lineHeight = 18.sp,
+    fontWeight = FontWeight.SemiBold,
+)
 
 @Composable
 internal fun tripDateLabel(date: LocalDate, short: Boolean = false): String {

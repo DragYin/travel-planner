@@ -9,6 +9,7 @@ import com.example.travelplanner.resources.places_rohtang_details
 import com.example.travelplanner.resources.places_rohtang_overview
 import com.example.travelplanner.resources.rohtang_card
 import com.example.travelplanner.resources.rohtang_cover
+import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 
@@ -17,6 +18,7 @@ data class Place(
     val name: String,
     val region: String,
     val location: String,
+    val timeZone: TimeZone,
     val cardImage: DrawableResource,
     val coverImage: DrawableResource,
     val price: String,
@@ -27,12 +29,15 @@ data class Place(
 )
 
 object PlaceCatalog {
+    private val indiaTimeZone = TimeZone.of("Asia/Kolkata")
+
     val places = listOf(
         Place(
             id = "rohtang-tunnel",
             name = "Rohtang Tunnel",
             region = "Leh–Manali",
             location = "Himachal, India",
+            timeZone = indiaTimeZone,
             cardImage = Res.drawable.rohtang_card,
             coverImage = Res.drawable.rohtang_cover,
             price = "299/-",
@@ -46,6 +51,7 @@ object PlaceCatalog {
             name = "Munnar",
             region = "Idukki",
             location = "Kerala, India",
+            timeZone = indiaTimeZone,
             cardImage = Res.drawable.munnar_card,
             coverImage = Res.drawable.munnar_cover,
             price = "299/-",

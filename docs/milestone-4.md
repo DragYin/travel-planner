@@ -26,7 +26,7 @@ Review the shipped screens and replace remaining generic controls with Orbit pat
 | Profile, Guide, Weather, Trips, Settings, and companions | The existing screen references guide their hierarchy. The demo profile uses the companion portrait when active. Shared title and body roles use Montserrat and Inter. |
 | Loading and unavailable states | Loading uses the Orbit accent and an accessible label. Unavailable screens reuse the circular Back control and display Retry when the operation supports it. |
 
-The [Orbit size and spacing reference](../.agents/skills/orbit-design/references/size-and-spacing.md) records the type hierarchy and phone checks added during this review. It includes default-scale proportions and reflow at larger system text sizes.
+The review covered type hierarchy, spacing and how layouts reflow at larger system text sizes.
 
 ## Adaptive layouts
 

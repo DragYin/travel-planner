@@ -37,7 +37,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.travelplanner.data.Place
 import com.example.travelplanner.data.planning.JourneyStop
+import com.example.travelplanner.data.trip.TripActivity
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.icon_back
 import com.example.travelplanner.resources.icon_location
@@ -80,13 +80,16 @@ import com.example.travelplanner.resources.trip_new_plan
 import com.example.travelplanner.resources.trip_next_month
 import com.example.travelplanner.resources.trip_next_step
 import com.example.travelplanner.resources.trip_previous_month
+import com.example.travelplanner.resources.trip_save_trip
+import com.example.travelplanner.resources.trip_saving
 import com.example.travelplanner.resources.trip_select_dates
+import com.example.travelplanner.resources.trip_selected_template
+import com.example.travelplanner.resources.trip_travel_dates
 import com.example.travelplanner.resources.trip_weekday_names
 import com.example.travelplanner.ui.theme.LocalDarkTheme
 import kotlin.time.Clock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.painterResource
@@ -96,13 +99,15 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun NewTripScreen(
     place: Place,
+    templateName: String?,
+    isSaving: Boolean,
     onBack: () -> Unit,
     onVisit: (Long) -> Unit,
     suggestedStops: List<JourneyStop>,
-    onNext: (start: Long, end: Long, extraStopIds: List<String>, sendEmail: Boolean) -> Unit,
+    onNext: (start: Long, end: Long, extraStopIds: List<String>, email: ((List<TripActivity>) -> ItineraryEmailDraft)?) -> Unit,
 ) {
-    val today = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
     var shownMonthEpochDay by rememberSaveable(place.id) {
+        val today = Clock.System.now().toLocalDateTime(place.timeZone).date
         mutableLongStateOf(LocalDate(today.year, today.month, 1).toEpochDays())
     }
     var selectedStart by rememberSaveable(place.id) { mutableStateOf<Long?>(null) }
@@ -128,6 +133,10 @@ internal fun NewTripScreen(
     val calendarScroll = rememberScrollState()
     val start = selectedStart
     val end = selectedEnd
+    val buildEmail = if (sendEmail && start != null && end != null) {
+        itineraryEmail(place.name, start, end)
+    } else null
+    val bannerSubtitle = templateName?.let { stringResource(Res.string.trip_selected_template, it) } ?: place.location
     val summary = when {
         start == null -> stringResource(Res.string.trip_choose_start)
         end == null -> stringResource(
@@ -145,14 +154,21 @@ internal fun NewTripScreen(
             onPreviousMonth = { shownMonthEpochDay = monthStart.plus(-1, DateTimeUnit.MONTH).toEpochDays() },
             onNextMonth = { shownMonthEpochDay = monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays() },
             onSelectDate = ::selectDate,
+            enabled = !isSaving,
         )
     }
     val nextStep: @Composable () -> Unit = {
         TripPrimaryButton(
-            stringResource(Res.string.trip_next_step),
-            enabled = start != null && end != null,
+            stringResource(
+                when {
+                    isSaving -> Res.string.trip_saving
+                    templateName != null -> Res.string.trip_save_trip
+                    else -> Res.string.trip_next_step
+                },
+            ),
+            enabled = !isSaving && start != null && end != null,
             onClick = {
-                if (start != null && end != null) onNext(start, end, selectedStopIds.toList(), sendEmail)
+                if (start != null && end != null) onNext(start, end, selectedStopIds.toList(), buildEmail)
             },
             modifier = Modifier.padding(top = 8.dp, bottom = 14.dp),
             planningStep = true,
@@ -160,8 +176,9 @@ internal fun NewTripScreen(
     }
     val dateContext: @Composable () -> Unit = {
         TripDateSummary(summary)
-        if (start != null) VisitConditionsLink(start) { onVisit(start) }
+        if (start != null) VisitConditionsLink(start) { if (!isSaving) onVisit(start) }
         JourneyOptions(
+            enabled = !isSaving,
             suggestedStops = suggestedStops,
             query = journeyQuery,
             onQueryChange = { updated ->
@@ -189,14 +206,18 @@ internal fun NewTripScreen(
             Modifier.widthIn(max = if (showContextPane) 1120.dp else 520.dp).fillMaxSize()
                 .imePadding().padding(horizontal = if (showContextPane) 32.dp else 17.dp),
         ) {
-            TripTopBar(stringResource(Res.string.trip_new_plan), onBack)
+            TripTopBar(
+                stringResource(if (templateName == null) Res.string.trip_new_plan else Res.string.trip_travel_dates),
+                onBack,
+                backEnabled = !isSaving,
+            )
             if (showContextPane) {
                 Row(
                     Modifier.weight(1f).fillMaxWidth().padding(top = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(28.dp),
                 ) {
                     Column(Modifier.weight(0.72f).verticalScroll(rememberScrollState())) {
-                        TripPlaceBanner(place, place.name, place.location, Modifier.fillMaxWidth().heightIn(min = 184.dp))
+                        TripPlaceBanner(place, place.name, bannerSubtitle, Modifier.fillMaxWidth().heightIn(min = 184.dp))
                         dateContext()
                     }
                     Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -214,7 +235,7 @@ internal fun NewTripScreen(
                         .padding(top = 14.dp, bottom = 12.dp),
                 ) {
                     TripPlaceBanner(
-                        place, place.name, place.location,
+                        place, place.name, bannerSubtitle,
                         Modifier.fillMaxWidth().heightIn(min = 92.dp),
                         compact = true,
                     )
@@ -230,6 +251,7 @@ internal fun NewTripScreen(
 
 @Composable
 private fun JourneyOptions(
+    enabled: Boolean,
     suggestedStops: List<JourneyStop>,
     query: String,
     onQueryChange: (String) -> Unit,
@@ -244,8 +266,10 @@ private fun JourneyOptions(
     val focusManager = LocalFocusManager.current
     val searchLabel = stringResource(Res.string.journey_search_stops)
     val submitSearch = {
-        focusManager.clearFocus()
-        onSearch()
+        if (enabled) {
+            focusManager.clearFocus()
+            onSearch()
+        }
     }
     Column(
         Modifier.fillMaxWidth().padding(top = 16.dp),
@@ -260,6 +284,7 @@ private fun JourneyOptions(
                 OutlinedTextField(
                     value = query,
                     onValueChange = onQueryChange,
+                    enabled = enabled,
                     label = { Text(stringResource(Res.string.journey_find_stops)) },
                     singleLine = true,
                     shape = CircleShape,
@@ -276,7 +301,7 @@ private fun JourneyOptions(
                     keyboardActions = KeyboardActions(onSearch = { submitSearch() }),
                     modifier = Modifier.weight(1f),
                 )
-                JourneySearchButton(searchLabel, submitSearch)
+                JourneySearchButton(searchLabel, enabled, submitSearch)
             }
             val rows = suggestedStops.map { stop ->
                 SearchableJourneyStop(stop.id, stringResource(stop.title), stringResource(stop.detail))
@@ -294,13 +319,13 @@ private fun JourneyOptions(
                 )
             }
             rows.filter { it in matches || it.id in selectedStopIds }.forEach { stop ->
-                JourneyStopRow(stop, stop.id in selectedStopIds) { onStopToggle(stop.id) }
+                JourneyStopRow(stop, stop.id in selectedStopIds, enabled) { onStopToggle(stop.id) }
             }
         }
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .toggleable(value = sendEmail, role = Role.Switch, onValueChange = onSendEmailChange)
+                .toggleable(value = sendEmail, enabled = enabled, role = Role.Switch, onValueChange = onSendEmailChange)
                 .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -315,6 +340,7 @@ private fun JourneyOptions(
             }
             Switch(
                 checked = sendEmail,
+                enabled = enabled,
                 onCheckedChange = null,
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = colors.primary,
@@ -333,13 +359,14 @@ private data class SearchableJourneyStop(val id: String, val title: String, val 
 }
 
 @Composable
-private fun JourneySearchButton(label: String, onClick: () -> Unit) {
+private fun JourneySearchButton(label: String, enabled: Boolean, onClick: () -> Unit) {
     val dark = LocalDarkTheme.current
     val background = if (dark) MaterialTheme.colorScheme.primary else Color(0xFFFC4B08)
     val iconColor = Color(0xFF2A1005)
     Box(
-        Modifier.size(48.dp).clip(CircleShape).background(background)
-            .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+        Modifier.size(48.dp).clip(CircleShape).background(background.copy(alpha = if (enabled) 1f else 0.38f))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(20.dp)) {
@@ -361,13 +388,13 @@ private fun JourneySearchButton(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun JourneyStopRow(stop: SearchableJourneyStop, selected: Boolean, onClick: () -> Unit) {
+private fun JourneyStopRow(stop: SearchableJourneyStop, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(16.dp)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape)
             .background(if (selected) colors.primaryContainer else colors.surfaceContainerLow)
-            .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+            .toggleable(value = selected, enabled = enabled, role = Role.Checkbox, onValueChange = { onClick() })
             .padding(start = 12.dp, top = 8.dp, end = 10.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -384,7 +411,7 @@ private fun JourneyStopRow(stop: SearchableJourneyStop, selected: Boolean, onCli
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        Checkbox(checked = selected, onCheckedChange = null)
+        Checkbox(checked = selected, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -406,6 +433,7 @@ internal fun TripCalendar(
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onSelectDate: (Long) -> Unit,
+    enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     val months = stringArrayResource(Res.array.trip_month_names)
@@ -424,7 +452,7 @@ internal fun TripCalendar(
                 if (fitsInline) {
                     CalendarTitle(Modifier.weight(1f))
                 }
-                TripMonthControl(stringResource(Res.string.trip_previous_month), false, onPreviousMonth)
+                TripMonthControl(stringResource(Res.string.trip_previous_month), false, enabled, onPreviousMonth)
                 Text(
                     stringResource(Res.string.trip_month_year, months[monthStart.month.ordinal], monthStart.year),
                     color = colors.onSurface,
@@ -433,7 +461,7 @@ internal fun TripCalendar(
                     textAlign = TextAlign.Center,
                     modifier = if (fitsInline) Modifier.widthIn(min = 96.dp, max = 120.dp) else Modifier.weight(1f),
                 )
-                TripMonthControl(stringResource(Res.string.trip_next_month), true, onNextMonth)
+                TripMonthControl(stringResource(Res.string.trip_next_month), true, enabled, onNextMonth)
             }
         }
     }
@@ -461,6 +489,7 @@ internal fun TripCalendar(
                         label = stringResource(Res.string.trip_date_full, months[monthStart.month.ordinal], day, monthStart.year),
                         isEndpoint = isEndpoint,
                         isInRange = isInRange,
+                        enabled = enabled,
                         onClick = { onSelectDate(epochDay) },
                         modifier = Modifier.weight(1f),
                     )
@@ -489,6 +518,7 @@ private fun TripCalendarDay(
     label: String,
     isEndpoint: Boolean,
     isInRange: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -496,7 +526,7 @@ private fun TripCalendarDay(
     val accent = if (LocalDarkTheme.current) colorScheme.primary else Color(0xFFFC4B08)
     Box(
         modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics {
                 contentDescription = label
                 selected = isEndpoint || isInRange
@@ -524,10 +554,10 @@ private fun TripCalendarDay(
 }
 
 @Composable
-private fun TripMonthControl(label: String, forward: Boolean, onClick: () -> Unit) {
+private fun TripMonthControl(label: String, forward: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Box(
-        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+        Modifier.size(48.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {

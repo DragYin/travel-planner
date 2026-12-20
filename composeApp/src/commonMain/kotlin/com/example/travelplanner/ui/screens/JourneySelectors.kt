@@ -26,6 +26,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -106,6 +107,12 @@ internal fun JourneyDayTabs(
     val visibleCount = dayCount.coerceAtMost(3)
     val firstVisibleDay = (selectedDay.coerceIn(0, dayCount - 1) - visibleCount + 1).coerceAtLeast(0)
     val dayListState = rememberLazyListState(initialFirstVisibleItemIndex = firstVisibleDay)
+    LaunchedEffect(selectedDay) {
+        val visibleDays = dayListState.layoutInfo.visibleItemsInfo
+        if (visibleDays.isNotEmpty() && visibleDays.none { it.index == selectedDay }) {
+            dayListState.scrollToItem(firstVisibleDay)
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val minimumTabWidth = ((maxWidth - gap * (visibleCount - 1)) / visibleCount).coerceAtLeast(48.dp)
         HorizontalDivider(

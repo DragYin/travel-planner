@@ -60,9 +60,9 @@ import com.example.travelplanner.resources.guide_title
 import com.example.travelplanner.resources.guide_forward
 import com.example.travelplanner.resources.guide_hotel
 import com.example.travelplanner.resources.guide_plane
-import com.example.travelplanner.resources.guide_star
 import com.example.travelplanner.resources.icon_back
 import com.example.travelplanner.resources.icon_location
+import com.example.travelplanner.resources.icon_rating
 import com.example.travelplanner.resources.icon_schedule
 import com.example.travelplanner.resources.icon_weather
 import com.example.travelplanner.resources.journey_guide_about
@@ -182,7 +182,10 @@ private fun GuideAbout(place: Place) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Image(painterResource(Res.drawable.guide_star), contentDescription = null, modifier = Modifier.size(15.dp))
+            Image(
+                painterResource(Res.drawable.icon_rating), contentDescription = null,
+                modifier = Modifier.size(15.dp), colorFilter = ColorFilter.tint(Color(0xFFF2A303)),
+            )
             Text(place.rating, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         }
     }
