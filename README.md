@@ -40,9 +40,20 @@ For a suggested route, open Munnar or Rohtang Tunnel from Home. Choose a templat
 
 ## Accounts and offline data
 
-Guest mode works without a connection. Use **Profile → Sign in → Create account** while connected to the private Tailscale network to create a separate profile. Save the one-time recovery code. **Forgot password?** requires that code and issues a new one after a reset. If you still know your password, sign in and replace a lost recovery code from **Profile**.
+Guest mode works without a connection. To use a private profile, connect your phone to the Tailscale network that hosts the [account service](server/README.md).
 
-Guest data stays in the original database. Each account has its own trips, bookmarks and preferences on this phone. Signing out returns to the guest profile. The session lives in memory, so a fresh app process requires signing in again. The [account service](server/README.md) verifies credentials only. It does not upload or restore trips. Removing app data removes local itineraries.
+1. Open **Profile → Sign in → Create account**. Choose a username and a password of at least 10 characters.
+2. Save the single-use recovery code in a password manager. You will need it if you forget your password.
+3. Use **Forgot password?** to reset your password with the code. Save the replacement code after a reset.
+
+If you still know your password, you can replace a lost code from **Profile**. **Losing both the password and the code prevents recovery.** There is no email reset.
+
+<p>
+  <img src="docs/screenshots/android-sign-in.png" width="216" alt="Sign in and password recovery in English on a 390 dp phone in light mode">
+  <img src="docs/screenshots/android-sign-in-vi.png" width="177" alt="Vietnamese sign-in screen in dark mode with larger text on a 320 dp phone">
+</p>
+
+Guest data stays in the original database. Each account has its own trips, bookmarks and preferences on this phone. Signing out returns to the guest profile. The session lives in memory, so a fresh app process requires signing in again. The server verifies credentials only. It does not upload or restore trips. Removing app data removes local itineraries.
 
 ## Android releases
 
