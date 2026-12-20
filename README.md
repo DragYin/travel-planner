@@ -90,7 +90,7 @@ Gradle 9.6.1 is a patch release in the 9.6 series. AGP 9.3.1 and Gradle Wrapper 
 
 ## Design sources and licenses
 
-The [Orbit design guide](docs/design-guide.md) documents the shared patterns, and the [Orbit Design skill](.agents/skills/orbit-design/SKILL.md) guides new UI work. The [Milestone 4 interface review](docs/milestone-4.md) lists the Figma frames used for discovery and planning. The [Milestone 3 plan](docs/milestone-3.md) links to Friend Partners in the private design file.
+The [Orbit design guide](docs/design-guide.md) documents the shared UI patterns. The [Milestone 4 interface review](docs/milestone-4.md) lists the Figma frames used for discovery and planning. The [Milestone 3 plan](docs/milestone-3.md) links to Friend Partners in the private design file.
 
 The UI is adapted from **Orbit: Your Ultimate Travel Companion!** by Rohan (@patilrohan) under CC BY 4.0. [Original design on Figma Community](https://www.figma.com/community/file/1448038428005819520/orbit-your-ultimate-travel-companion) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
