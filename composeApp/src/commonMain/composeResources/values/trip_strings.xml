@@ -32,6 +32,10 @@
     <string name="trip_save_activity">Save activity</string>
     <string name="trip_save_trip">Save trip</string>
     <string name="trip_save_changes">Save changes</string>
+    <string name="trip_discard_title">Discard changes?</string>
+    <string name="trip_discard_message">Going back will undo your unsaved activity changes.</string>
+    <string name="trip_keep_editing">Keep editing</string>
+    <string name="trip_discard">Discard</string>
     <string name="trip_saving">Saving…</string>
     <string name="trip_list_title">Trips</string>
     <string name="trip_empty_list">No trips yet</string>

@@ -21,4 +21,5 @@
     <string name="core_theme_dark">Tối</string>
     <string name="core_theme_save_failed">Không lưu được chế độ giao diện. Hãy thử lại.</string>
     <string name="core_preference_save_failed">Không lưu được lựa chọn. Hãy thử lại.</string>
+    <string name="core_trip_delete_failed">Chưa xóa được chuyến đi. Vui lòng thử lại.</string>
 </resources>

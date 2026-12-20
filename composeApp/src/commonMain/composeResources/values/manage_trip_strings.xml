@@ -1,0 +1,10 @@
+<resources>
+    <string name="manage_change_dates">Change dates</string>
+    <string name="manage_one_day">One day</string>
+    <string name="manage_shift_hint">Activities keep their times and move with the trip.</string>
+    <string name="manage_dates_too_short">Choose at least %1$s days to keep all activities.</string>
+    <string name="manage_delete_trip">Delete trip</string>
+    <string name="manage_delete_title">Delete your trip to %1$s?</string>
+    <string name="manage_delete_message">%1$s\n\nThis permanently deletes the trip and all its activities.</string>
+    <string name="manage_delete">Delete</string>
+</resources>

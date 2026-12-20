@@ -67,10 +67,16 @@ import com.example.travelplanner.resources.journey_schedule
 import com.example.travelplanner.resources.journey_template_title
 import com.example.travelplanner.resources.journey_use_template
 import com.example.travelplanner.resources.journey_weather
+import com.example.travelplanner.resources.manage_change_dates
+import com.example.travelplanner.resources.manage_delete
+import com.example.travelplanner.resources.manage_delete_message
+import com.example.travelplanner.resources.manage_delete_title
+import com.example.travelplanner.resources.manage_delete_trip
 import com.example.travelplanner.resources.places_nav_home
 import com.example.travelplanner.resources.places_nav_saved
 import com.example.travelplanner.resources.places_nav_trips
 import com.example.travelplanner.resources.profile_title
+import com.example.travelplanner.resources.trip_cancel
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -88,6 +94,9 @@ internal fun JourneyPlanScreen(
     onWeather: (Long?) -> Unit,
     navigation: @Composable () -> Unit,
     companions: @Composable () -> Unit = {},
+    onChangeDates: () -> Unit = {},
+    onDelete: () -> Unit = {},
+    isSaving: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val sampleStops = journeyTemplates(place.id).firstOrNull()?.stops.orEmpty()
@@ -117,16 +126,22 @@ internal fun JourneyPlanScreen(
     }
     val location = summary?.let { tripDateRange(it.startEpochDay, it.endEpochDay) } ?: place.location
 
+    var confirmDelete by rememberSaveable(summary?.id) { mutableStateOf(false) }
     JourneyFeatureScreen(
         title = stringResource(Res.string.journey_plan_title, place.name),
         onBack = onBack,
         navigation = navigation,
         primary = {
             when {
-                trip != null -> TripPrimaryButton(
-                    stringResource(Res.string.journey_edit), enabled = true, onClick = onEdit, compact = true,
+                trip != null -> JourneyPlanActions(
+                    stringResource(Res.string.journey_edit), onEdit,
+                    stringResource(Res.string.manage_change_dates), onChangeDates,
+                    enabled = !isSaving,
                 )
-                sampleStops.isNotEmpty() -> JourneyPlanActions(onChooseTemplate, onPlan)
+                sampleStops.isNotEmpty() -> JourneyPlanActions(
+                    stringResource(Res.string.journey_choose_template), onChooseTemplate,
+                    stringResource(Res.string.journey_plan_from_scratch), onPlan,
+                )
                 else -> TripPrimaryButton(
                     stringResource(Res.string.journey_plan_from_scratch), enabled = true, onClick = onPlan, compact = true,
                 )
@@ -152,26 +167,56 @@ internal fun JourneyPlanScreen(
                 onClick = { onWeather(selectedEpochDay) },
                 icon = Res.drawable.icon_weather,
                 showForward = true,
+                enabled = !isSaving,
             )
             JourneyTimeline(stops, date = selectedEpochDay?.let { LocalDate.fromEpochDays(it) }, localTime = localTime)
         }
         if (trip != null) {
-            JourneyOutlinedAction(stringResource(Res.string.journey_email), onClick = onEmail, showForward = true)
+            JourneyOutlinedAction(
+                stringResource(Res.string.journey_email), onClick = onEmail, showForward = true, enabled = !isSaving,
+            )
+            OutlinedButton(
+                onClick = { confirmDelete = true },
+                enabled = !isSaving,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, colors.error.copy(alpha = 0.4f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.error),
+            ) {
+                Text(stringResource(Res.string.manage_delete_trip), style = compactTripActionTextStyle())
+            }
         }
+    }
+    if (trip != null && confirmDelete) {
+        TripDiscardDialog(
+            title = stringResource(Res.string.manage_delete_title, place.name),
+            message = stringResource(Res.string.manage_delete_message, location),
+            keepLabel = stringResource(Res.string.trip_cancel),
+            discardLabel = stringResource(Res.string.manage_delete),
+            onKeep = { confirmDelete = false },
+            onDiscard = {
+                confirmDelete = false
+                onDelete()
+            },
+        )
     }
 }
 
 @Composable
-private fun JourneyPlanActions(onChooseTemplate: () -> Unit, onPlan: () -> Unit) {
-    val templateLabel = stringResource(Res.string.journey_choose_template)
-    val blankLabel = stringResource(Res.string.journey_plan_from_scratch)
+private fun JourneyPlanActions(
+    primaryLabel: String,
+    onPrimary: () -> Unit,
+    secondaryLabel: String,
+    onSecondary: () -> Unit,
+    enabled: Boolean = true,
+) {
     val labelStyle = compactTripActionTextStyle()
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val gap = 8.dp
     val labelWidth = maxOf(
-        textMeasurer.measure(templateLabel, style = labelStyle).size.width,
-        textMeasurer.measure(blankLabel, style = labelStyle).size.width,
+        textMeasurer.measure(primaryLabel, style = labelStyle).size.width,
+        textMeasurer.measure(secondaryLabel, style = labelStyle).size.width,
     )
     val buttonWidth = maxOf(48.dp, with(density) { labelWidth.toDp() } + CompactTripActionHorizontalPadding * 2)
 
@@ -180,15 +225,15 @@ private fun JourneyPlanActions(onChooseTemplate: () -> Unit, onPlan: () -> Unit)
         if (fitsInline) {
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 TripPrimaryButton(
-                    templateLabel, enabled = true, onClick = onChooseTemplate,
+                    primaryLabel, enabled = enabled, onClick = onPrimary,
                     modifier = Modifier.weight(1f), compact = true,
                 )
-                JourneyOutlinedAction(blankLabel, onClick = onPlan, modifier = Modifier.weight(1f))
+                JourneyOutlinedAction(secondaryLabel, onClick = onSecondary, enabled = enabled, modifier = Modifier.weight(1f))
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                TripPrimaryButton(templateLabel, enabled = true, onClick = onChooseTemplate, compact = true)
-                JourneyOutlinedAction(blankLabel, onClick = onPlan)
+                TripPrimaryButton(primaryLabel, enabled = enabled, onClick = onPrimary, compact = true)
+                JourneyOutlinedAction(secondaryLabel, onClick = onSecondary, enabled = enabled)
             }
         }
     }
@@ -201,10 +246,12 @@ private fun JourneyOutlinedAction(
     modifier: Modifier = Modifier,
     icon: DrawableResource? = null,
     showForward: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     OutlinedButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.fillMaxWidth().heightIn(min = if (showForward) 48.dp else 42.dp),
         shape = RoundedCornerShape(10.dp),
         colors = ButtonDefaults.outlinedButtonColors(

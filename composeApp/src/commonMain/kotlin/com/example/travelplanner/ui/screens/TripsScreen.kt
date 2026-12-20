@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
@@ -32,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.travelplanner.data.Place
@@ -54,7 +55,6 @@ import com.example.travelplanner.resources.icon_schedule
 import com.example.travelplanner.resources.montserrat_bold
 import com.example.travelplanner.resources.montserrat_semibold
 import com.example.travelplanner.resources.munnar_cover
-import com.example.travelplanner.resources.trip_back
 import com.example.travelplanner.resources.trip_empty_list
 import com.example.travelplanner.resources.trip_empty_list_hint
 import com.example.travelplanner.resources.trip_explore_places
@@ -77,30 +77,69 @@ fun TripsScreen(trips: List<TripSummary>, onBack: () -> Unit, onExplore: () -> U
     )
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.background), contentAlignment = Alignment.TopCenter) {
         val wide = trips.isNotEmpty() && maxWidth >= OrbitCollectionWideMinWidth
+        val contentWidth = if (wide) OrbitCollectionWideMaxWidth else 520.dp
+        val title = stringResource(Res.string.trip_list_title)
+        val action = stringResource(Res.string.trip_explore_places)
+        val titleStyle = MaterialTheme.typography.titleLarge
+        val actionStyle = compactTripActionTextStyle()
+        val measurer = rememberTextMeasurer()
+        val labelsWidth = with(LocalDensity.current) {
+            (measurer.measure(title, titleStyle).size.width + measurer.measure(action, actionStyle).size.width).toDp()
+        }
+        val rowWidth = minOf(maxWidth, contentWidth) - TripsInset * 2
+        val inlineAction = trips.isNotEmpty() && rowWidth >= labelsWidth + 48.dp + 20.dp + CompactTripActionHorizontalPadding * 2
+        val spacing = if (maxHeight < 480.dp) 6.dp else 14.dp
         TripsArcs(Modifier.matchParentSize())
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(if (wide) 2 else 1),
-            modifier = Modifier.widthIn(max = if (wide) OrbitCollectionWideMaxWidth else 520.dp).fillMaxSize(),
-            contentPadding = PaddingValues(start = TripsInset, top = 24.dp, end = TripsInset, bottom = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            item(key = "trips_header", span = { GridItemSpan(maxLineSpan) }) {
-                TripsHeader(onBack, onExplore = onExplore.takeIf { trips.isNotEmpty() })
+        Column(Modifier.widthIn(max = contentWidth).fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = TripsInset, vertical = spacing),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OrbitBackButton(onBack)
+                Text(
+                    title,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                    color = colors.onSurface,
+                    style = titleStyle,
+                )
+                if (inlineAction) {
+                    Box(
+                        Modifier.heightIn(min = 48.dp).clip(CircleShape)
+                            .background(colors.surfaceContainerLow).border(1.dp, colors.outlineVariant, CircleShape)
+                            .clickable(role = Role.Button, onClick = onExplore)
+                            .padding(horizontal = CompactTripActionHorizontalPadding, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(action, style = actionStyle, color = tripAccent())
+                    }
+                }
             }
-            if (trips.isEmpty()) {
-                item(key = "trips_empty", span = { GridItemSpan(maxLineSpan) }) {
-                    EmptyTrips(headings, onExplore)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(if (wide) 2 else 1),
+                modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
+                contentPadding = PaddingValues(start = TripsInset, end = TripsInset, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                if (trips.isEmpty()) {
+                    item(key = "trips_empty") { EmptyTrips(headings) }
+                } else {
+                    items(trips, key = { it.id }) { trip ->
+                        SavedTripCard(
+                            place = PlaceCatalog.places.firstOrNull { it.id == trip.placeId },
+                            date = tripDateRange(trip.startEpochDay, trip.endEpochDay),
+                            headings = headings,
+                            onClick = { onTripSelected(trip.id) },
+                        )
+                    }
                 }
-            } else {
-                items(trips, key = { it.id }) { trip ->
-                    SavedTripCard(
-                        place = PlaceCatalog.places.firstOrNull { it.id == trip.placeId },
-                        date = tripDateRange(trip.startEpochDay, trip.endEpochDay),
-                        headings = headings,
-                        onClick = { onTripSelected(trip.id) },
-                    )
-                }
+            }
+            if (!inlineAction) {
+                TripPrimaryButton(
+                    action, enabled = true, onClick = onExplore, compact = true,
+                    modifier = Modifier.padding(horizontal = TripsInset, vertical = spacing),
+                )
             }
         }
     }
@@ -121,79 +160,7 @@ private fun TripsArcs(modifier: Modifier) {
 }
 
 @Composable
-private fun TripsHeader(onBack: () -> Unit, onExplore: (() -> Unit)?) {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        Modifier.fillMaxWidth().padding(bottom = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        Box(
-            Modifier.size(48.dp).clip(CircleShape).background(colors.surface)
-                .border(1.dp, colors.outlineVariant, CircleShape)
-                .clickable(role = Role.Button, onClick = onBack),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                painterResource(Res.drawable.icon_back),
-                contentDescription = stringResource(Res.string.trip_back),
-                modifier = Modifier.size(15.dp),
-                colorFilter = ColorFilter.tint(colors.onSurface),
-            )
-        }
-        val title: @Composable () -> Unit = {
-            Text(
-                stringResource(Res.string.trip_list_title),
-                modifier = Modifier.semantics { heading() },
-                color = colors.onSurface,
-                style = MaterialTheme.typography.headlineSmall,
-            )
-        }
-        if (onExplore == null) {
-            title()
-        } else {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val minimumInlineWidth = 286.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-                if (maxWidth >= minimumInlineWidth) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        title()
-                        TripsExploreAction(onExplore)
-                    }
-                } else {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        title()
-                        TripsExploreAction(onExplore, modifier = Modifier.align(Alignment.End))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TripsExploreAction(onExplore: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier.heightIn(min = 48.dp).clip(CircleShape)
-            .background(colors.surfaceContainerLow).border(1.dp, colors.outlineVariant, CircleShape)
-            .clickable(role = Role.Button, onClick = onExplore).padding(horizontal = 16.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            stringResource(Res.string.trip_explore_places),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = tripAccent(),
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
-private fun EmptyTrips(headings: FontFamily, onExplore: () -> Unit) {
+private fun EmptyTrips(headings: FontFamily) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -222,8 +189,6 @@ private fun EmptyTrips(headings: FontFamily, onExplore: () -> Unit) {
                 textAlign = TextAlign.Center,
             )
         }
-        Spacer(Modifier.height(28.dp))
-        TripPrimaryButton(stringResource(Res.string.trip_explore_places), enabled = true, onClick = onExplore)
     }
 }
 

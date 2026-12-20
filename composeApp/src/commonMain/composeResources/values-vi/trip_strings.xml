@@ -32,6 +32,10 @@
     <string name="trip_save_activity">Lưu hoạt động</string>
     <string name="trip_save_trip">Lưu chuyến đi</string>
     <string name="trip_save_changes">Lưu thay đổi</string>
+    <string name="trip_discard_title">Bỏ thay đổi?</string>
+    <string name="trip_discard_message">Nếu quay lại, bạn sẽ mất những thay đổi chưa lưu trong lịch trình.</string>
+    <string name="trip_keep_editing">Tiếp tục chỉnh sửa</string>
+    <string name="trip_discard">Bỏ thay đổi</string>
     <string name="trip_saving">Đang lưu…</string>
     <string name="trip_list_title">Chuyến đi</string>
     <string name="trip_empty_list">Chưa có chuyến đi</string>
