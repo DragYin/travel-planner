@@ -45,8 +45,10 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.example.travelplanner.data.Place
 import com.example.travelplanner.data.PlaceCatalog
+import com.example.travelplanner.data.planning.JourneyStop
 import com.example.travelplanner.data.planning.TravelPreferences
 import com.example.travelplanner.data.planning.journeyStops
+import com.example.travelplanner.data.planning.journeyTemplates
 import com.example.travelplanner.data.planning.recommendPlaces
 import com.example.travelplanner.data.planning.selectedJourneyStops
 import com.example.travelplanner.data.trip.ThemeMode
@@ -200,6 +202,9 @@ private val navigationConfiguration = SavedStateConfiguration {
     }
 }
 
+private fun JourneyStop.toTripActivity(startEpochDay: Long, title: String) =
+    TripActivity("suggestion-$id", startEpochDay + dayIndex, minuteOfDay, title)
+
 @Composable
 fun App(
     tripStore: TripStore,
@@ -239,10 +244,11 @@ fun App(
     }
 
     fun openScreen(route: NavKey) {
-        if (backStack.lastOrNull() != route) backStack.add(route)
+        if (!savingItinerary && backStack.lastOrNull() != route) backStack.add(route)
     }
 
     fun openTopLevel(route: NavKey) {
+        if (savingItinerary) return
         while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
         openScreen(route)
     }
@@ -313,6 +319,7 @@ fun App(
     }
 
     fun saveTrip(
+        origin: NavKey,
         id: Long?,
         placeId: String,
         start: Long,
@@ -320,8 +327,7 @@ fun App(
         activities: List<TripActivity>,
         email: ItineraryEmailDraft? = null,
     ) {
-        if (savingItinerary) return
-        val origin = backStack.lastOrNull()
+        if (savingItinerary || backStack.lastOrNull() != origin) return
         savingItinerary = true
         scope.launch {
             var openEmailAfterSave = false
@@ -500,13 +506,38 @@ fun App(
                             if (place == null) {
                                 MissingPlaceScreen(onBack = ::popScreen)
                             } else {
+                                val suggestedStops = remember(place.id) { journeyStops(place.id) }
+                                val template = remember(route) {
+                                    journeyTemplates(place.id).firstOrNull { it.id == route.templateId }
+                                }
+                                val stopTitles = if (template == null) emptyMap() else suggestedStops.associate {
+                                    it.id to stringResource(it.title)
+                                }
                                 NewTripScreen(
                                     place = place,
+                                    templateName = template?.let { stringResource(it.label) },
+                                    isSaving = savingItinerary,
                                     onBack = ::popScreen,
                                     onVisit = { openScreen(PlaceVisit(place.id, it)) },
-                                    suggestedStops = remember(place.id) { journeyStops(place.id) },
-                                    onNext = { start, end, extraStops, sendEmail ->
-                                        openScreen(DraftItinerary(place.id, start, end, route.templateId, extraStops, sendEmail))
+                                    suggestedStops = suggestedStops,
+                                    onNext = confirm@ { start, end, extraStops, buildEmail ->
+                                        if (savingItinerary || backStack.lastOrNull() != route) return@confirm
+                                        if (template == null) {
+                                            openScreen(
+                                                DraftItinerary(
+                                                    place.id, start, end, extraStopIds = extraStops,
+                                                    sendEmail = buildEmail != null,
+                                                ),
+                                            )
+                                        } else {
+                                            val activities = selectedJourneyStops(
+                                                place.id, template.id, extraStops, end - start + 1,
+                                            ).map { it.toTripActivity(start, stopTitles.getValue(it.id)) }
+                                            saveTrip(
+                                                route, null, place.id, start, end, activities,
+                                                email = buildEmail?.invoke(activities),
+                                            )
+                                        }
                                     },
                                 )
                             }
@@ -525,12 +556,7 @@ fun App(
                                     )
                                 }
                                 val initialActivities = stops.map { stop ->
-                                    TripActivity(
-                                        id = "suggestion-${stop.id}",
-                                        epochDay = route.startEpochDay + stop.dayIndex,
-                                        minuteOfDay = stop.minuteOfDay,
-                                        title = stringResource(stop.title),
-                                    )
+                                    stop.toTripActivity(route.startEpochDay, stringResource(stop.title))
                                 }
                                 val buildEmail = if (route.sendEmail) {
                                     itineraryEmail(place.name, route.startEpochDay, route.endEpochDay)
@@ -546,7 +572,7 @@ fun App(
                                     onVisit = { openScreen(PlaceVisit(place.id, it)) },
                                     onSave = { activities ->
                                         saveTrip(
-                                            null, place.id, route.startEpochDay, route.endEpochDay, activities,
+                                            route, null, place.id, route.startEpochDay, route.endEpochDay, activities,
                                             email = buildEmail?.invoke(activities),
                                         )
                                     },
@@ -582,7 +608,10 @@ fun App(
                                     onBack = ::popScreen,
                                     onVisit = { openScreen(PlaceVisit(place.id, it)) },
                                     onSave = { activities ->
-                                        saveTrip(trip.summary.id, place.id, trip.summary.startEpochDay, trip.summary.endEpochDay, activities)
+                                        saveTrip(
+                                            route, trip.summary.id, place.id, trip.summary.startEpochDay,
+                                            trip.summary.endEpochDay, activities,
+                                        )
                                     },
                                 )
                             }

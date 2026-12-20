@@ -1,43 +1,61 @@
 package com.example.travelplanner.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.travelplanner.data.Place
 import com.example.travelplanner.data.planning.JourneyStop
 import com.example.travelplanner.data.planning.journeyTemplates
 import com.example.travelplanner.data.trip.TripPlan
 import com.example.travelplanner.resources.Res
+import com.example.travelplanner.resources.guide_forward
 import com.example.travelplanner.resources.icon_heart
 import com.example.travelplanner.resources.icon_home
 import com.example.travelplanner.resources.icon_profile
 import com.example.travelplanner.resources.icon_schedule
+import com.example.travelplanner.resources.icon_weather
 import com.example.travelplanner.resources.journey_choose_template
 import com.example.travelplanner.resources.journey_edit
 import com.example.travelplanner.resources.journey_email
@@ -53,6 +71,9 @@ import com.example.travelplanner.resources.places_nav_home
 import com.example.travelplanner.resources.places_nav_saved
 import com.example.travelplanner.resources.places_nav_trips
 import com.example.travelplanner.resources.profile_title
+import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -74,10 +95,18 @@ internal fun JourneyPlanScreen(
     val sampleDayCount = (sampleStops.maxOfOrNull { it.dayIndex } ?: 0) + 1
     val dayCount = summary?.let { (it.endEpochDay - it.startEpochDay + 1).coerceIn(1, Int.MAX_VALUE.toLong()).toInt() }
         ?: sampleDayCount
-    var selectedDay by rememberSaveable(place.id, summary?.id, summary?.startEpochDay, summary?.endEpochDay) {
-        mutableIntStateOf(0)
+    val localTime = if (summary != null) rememberJourneyLocalTime(place.timeZone) else null
+    val today by remember(localTime) { derivedStateOf { localTime?.value?.date } }
+    val defaultDay = if (summary != null) {
+        val todayEpochDay = today?.toEpochDays() ?: summary.startEpochDay
+        (todayEpochDay - summary.startEpochDay).coerceIn(0, dayCount.toLong() - 1).toInt()
+    } else {
+        0
     }
-    val activeDay = selectedDay.coerceIn(0, dayCount - 1)
+    var selectedDay by rememberSaveable(place.id, summary?.id, summary?.startEpochDay, summary?.endEpochDay) {
+        mutableStateOf<Int?>(null)
+    }
+    val activeDay = selectedDay?.coerceIn(0, dayCount - 1) ?: defaultDay
     val selectedEpochDay = summary?.startEpochDay?.plus(activeDay.toLong())
     val stops = if (trip != null) {
         trip.activities.filter { it.epochDay == selectedEpochDay }
@@ -93,10 +122,14 @@ internal fun JourneyPlanScreen(
         onBack = onBack,
         navigation = navigation,
         primary = {
-            if (trip != null) {
-                TripPrimaryButton(stringResource(Res.string.journey_edit), enabled = true, onClick = onEdit)
-            } else if (sampleStops.isNotEmpty()) {
-                TripPrimaryButton(stringResource(Res.string.journey_choose_template), enabled = true, onClick = onChooseTemplate)
+            when {
+                trip != null -> TripPrimaryButton(
+                    stringResource(Res.string.journey_edit), enabled = true, onClick = onEdit, compact = true,
+                )
+                sampleStops.isNotEmpty() -> JourneyPlanActions(onChooseTemplate, onPlan)
+                else -> TripPrimaryButton(
+                    stringResource(Res.string.journey_plan_from_scratch), enabled = true, onClick = onPlan, compact = true,
+                )
             }
         },
     ) {
@@ -114,19 +147,93 @@ internal fun JourneyPlanScreen(
                 )
             }
             JourneyDayTabs(dayCount, activeDay, summary?.startEpochDay, { selectedDay = it })
-            JourneyTimeline(stops)
+            JourneyOutlinedAction(
+                stringResource(Res.string.journey_weather),
+                onClick = { onWeather(selectedEpochDay) },
+                icon = Res.drawable.icon_weather,
+                showForward = true,
+            )
+            JourneyTimeline(stops, date = selectedEpochDay?.let { LocalDate.fromEpochDays(it) }, localTime = localTime)
         }
-        TextButton(onClick = { onWeather(selectedEpochDay) }, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(Res.string.journey_weather))
+        if (trip != null) {
+            JourneyOutlinedAction(stringResource(Res.string.journey_email), onClick = onEmail, showForward = true)
         }
-        if (trip == null) {
-            TextButton(onClick = onPlan, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(Res.string.journey_plan_from_scratch))
+    }
+}
+
+@Composable
+private fun JourneyPlanActions(onChooseTemplate: () -> Unit, onPlan: () -> Unit) {
+    val templateLabel = stringResource(Res.string.journey_choose_template)
+    val blankLabel = stringResource(Res.string.journey_plan_from_scratch)
+    val labelStyle = compactTripActionTextStyle()
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val gap = 8.dp
+    val labelWidth = maxOf(
+        textMeasurer.measure(templateLabel, style = labelStyle).size.width,
+        textMeasurer.measure(blankLabel, style = labelStyle).size.width,
+    )
+    val buttonWidth = maxOf(48.dp, with(density) { labelWidth.toDp() } + CompactTripActionHorizontalPadding * 2)
+
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val fitsInline = maxWidth >= buttonWidth * 2 + gap
+        if (fitsInline) {
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                TripPrimaryButton(
+                    templateLabel, enabled = true, onClick = onChooseTemplate,
+                    modifier = Modifier.weight(1f), compact = true,
+                )
+                JourneyOutlinedAction(blankLabel, onClick = onPlan, modifier = Modifier.weight(1f))
             }
         } else {
-            TextButton(onClick = onEmail, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(Res.string.journey_email))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TripPrimaryButton(templateLabel, enabled = true, onClick = onChooseTemplate, compact = true)
+                JourneyOutlinedAction(blankLabel, onClick = onPlan)
             }
+        }
+    }
+}
+
+@Composable
+private fun JourneyOutlinedAction(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: DrawableResource? = null,
+    showForward: Boolean = false,
+) {
+    val colors = MaterialTheme.colorScheme
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().heightIn(min = if (showForward) 48.dp else 42.dp),
+        shape = RoundedCornerShape(10.dp),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = colors.surfaceContainerLow,
+            contentColor = colors.onSurface,
+        ),
+        border = BorderStroke(1.dp, colors.outline),
+        contentPadding = PaddingValues(horizontal = CompactTripActionHorizontalPadding, vertical = 7.dp),
+    ) {
+        if (icon != null) {
+            Image(
+                painterResource(icon), contentDescription = null, modifier = Modifier.size(17.dp),
+                colorFilter = ColorFilter.tint(colors.primary),
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(
+            label,
+            modifier = if (showForward) Modifier.weight(1f) else Modifier,
+            style = compactTripActionTextStyle(),
+            textAlign = if (showForward) TextAlign.Start else TextAlign.Center,
+        )
+        if (showForward) {
+            Spacer(Modifier.width(8.dp))
+            Image(
+                painterResource(Res.drawable.guide_forward), contentDescription = null,
+                modifier = Modifier.size(14.dp).rotate(-90f),
+                colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
+            )
         }
     }
 }

@@ -56,6 +56,7 @@ Build a debug APK from PowerShell on Windows.
 
 ```powershell
 .\gradlew.bat :androidApp:assembleDebug
+.\gradlew.bat :composeApp:testAndroidHostTest :androidApp:lintDebug
 ```
 
 From a Bash shell, run `./gradlew :androidApp:assembleDebug`. The APK is written to `androidApp/build/outputs/apk/debug/androidApp-debug.apk`. Install it on a connected device with Android SDK Platform-Tools.

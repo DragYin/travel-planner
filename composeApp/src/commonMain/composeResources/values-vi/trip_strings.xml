@@ -2,6 +2,8 @@
 <resources>
     <string name="trip_back">Quay lại</string>
     <string name="trip_new_plan">Chuyến đi mới</string>
+    <string name="trip_travel_dates">Ngày đi</string>
+    <string name="trip_selected_template">Mẫu · %1$s</string>
     <string name="trip_select_dates">Chọn ngày</string>
     <string name="trip_previous_month">Tháng trước</string>
     <string name="trip_next_month">Tháng sau</string>

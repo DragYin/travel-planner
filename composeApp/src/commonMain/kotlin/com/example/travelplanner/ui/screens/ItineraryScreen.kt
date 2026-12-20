@@ -1,5 +1,7 @@
 package com.example.travelplanner.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,22 +32,24 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -73,9 +77,10 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val tripActivitiesSaver = listSaver<List<TripActivity>, String>(
+// listSaver treats an empty list as missing state and restores the deleted activities.
+internal val tripActivitiesSaver = Saver<List<TripActivity>, ArrayList<String>>(
     save = { list ->
-        list.flatMap { activity ->
+        list.flatMapTo(ArrayList(list.size * 4)) { activity ->
             listOf(activity.id, activity.epochDay.toString(), activity.minuteOfDay.toString(), activity.title)
         }
     },
@@ -157,30 +162,9 @@ fun ItineraryScreen(
                 }
             }
             item {
-                val addActionColors = if (isSaving) {
-                    listOf(colors.surfaceContainerHigh, colors.surfaceContainerHigh)
-                } else {
-                    listOf(
-                        Color(0x54FC4B08).compositeOver(agendaColor),
-                        Color(0x54FFA360).compositeOver(agendaColor),
-                    )
-                }
-                Box(
-                    Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(10.dp))
-                        .background(Brush.horizontalGradient(addActionColors))
-                        .clickable(enabled = !isSaving, role = Role.Button) {
-                            editingId = null
-                            isEditing = true
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        stringResource(Res.string.trip_add_activity),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isSaving) colors.onSurfaceVariant else colors.onSurface,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 14.dp),
-                    )
+                AddItineraryActivityButton(enabled = !isSaving) {
+                    editingId = null
+                    isEditing = true
                 }
             }
             if (!isSaving) {
@@ -270,6 +254,58 @@ fun ItineraryScreen(
                 isEditing = false
             },
         )
+    }
+}
+
+@Composable
+private fun AddItineraryActivityButton(enabled: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val plusColor = if (enabled) tripAccent() else colors.onSurfaceVariant
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        OutlinedButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier.heightIn(min = 44.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = colors.surfaceContainer,
+                contentColor = colors.onSurface,
+            ),
+            border = BorderStroke(1.dp, colors.outlineVariant),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(24.dp).background(colors.surfaceContainerHigh, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Canvas(Modifier.size(12.dp)) {
+                        val inset = 1.6.dp.toPx()
+                        drawLine(
+                            plusColor,
+                            Offset(inset, center.y),
+                            Offset(size.width - inset, center.y),
+                            strokeWidth = inset,
+                            cap = StrokeCap.Round,
+                        )
+                        drawLine(
+                            plusColor,
+                            Offset(center.x, inset),
+                            Offset(center.x, size.height - inset),
+                            strokeWidth = inset,
+                            cap = StrokeCap.Round,
+                        )
+                    }
+                }
+                Text(
+                    stringResource(Res.string.trip_add_activity),
+                    style = compactTripActionTextStyle(),
+                )
+            }
+        }
     }
 }
 

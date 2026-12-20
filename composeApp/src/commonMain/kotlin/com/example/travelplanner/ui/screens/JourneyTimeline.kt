@@ -20,54 +20,129 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.journey_free_day
+import com.example.travelplanner.resources.journey_timeline_current
+import com.example.travelplanner.resources.journey_timeline_passed
+import com.example.travelplanner.resources.journey_timeline_upcoming
 import com.example.travelplanner.ui.theme.LocalDarkTheme
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
-
-internal data class JourneyTimelineStop(
-    val id: String,
-    val minuteOfDay: Int,
-    val title: String,
-    val detail: String? = null,
-)
+import kotlin.time.Clock
 
 @Composable
-internal fun JourneyTimeline(stops: List<JourneyTimelineStop>) {
+internal fun rememberJourneyLocalTime(timeZone: TimeZone): State<LocalDateTime> = key(timeZone) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val initialTime = remember { Clock.System.now().toLocalDateTime(timeZone) }
+    produceState(initialTime, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (isActive) {
+                val now = Clock.System.now()
+                value = now.toLocalDateTime(timeZone)
+                delay(1_000L - now.toEpochMilliseconds().mod(1_000L))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun JourneyTimeline(
+    stops: List<JourneyTimelineStop>,
+    date: LocalDate? = null,
+    localTime: State<LocalDateTime>? = null,
+) {
     val colors = MaterialTheme.colorScheme
     val panelColor = colors.surfaceContainerLow
+    val panel = Modifier.fillMaxWidth().background(panelColor, RoundedCornerShape(20.dp))
+        .padding(horizontal = 10.dp, vertical = 8.dp)
+    if (stops.isEmpty()) {
+        Text(
+            stringResource(Res.string.journey_free_day),
+            modifier = panel.padding(8.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+        )
+        return
+    }
+
+    val orderedStops = remember(stops) { stops.sortedBy(JourneyTimelineStop::minuteOfDay) }
+    val progress = remember(orderedStops, date, localTime) {
+        derivedStateOf(structuralEqualityPolicy()) {
+            journeyTimelineProgress(orderedStops, date, localTime?.value)
+        }
+    }
+    val markers by remember(orderedStops, progress) {
+        derivedStateOf(structuralEqualityPolicy()) {
+            orderedStops.map(progress.value::markerFor)
+        }
+    }
+    val dark = LocalDarkTheme.current
+    val markerColor = if (dark) colors.primary else Color(0xFFF94D13)
+    val railColor = colors.outline.copy(alpha = if (dark) 0.65f else 0.55f)
+    var railOrigin by remember { mutableStateOf(Offset.Zero) }
+    val markerCenters = remember(orderedStops) { mutableStateMapOf<Int, Offset>() }
     Column(
-        Modifier.fillMaxWidth().background(panelColor, RoundedCornerShape(20.dp))
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+        panel.onGloballyPositioned { railOrigin = it.positionInRoot() }.drawBehind {
+            val railPosition = progress.value.railPosition
+            for (index in 0 until orderedStops.lastIndex) {
+                val from = markerCenters[index]?.minus(railOrigin) ?: continue
+                val to = markerCenters[index + 1]?.minus(railOrigin) ?: continue
+                drawLine(railColor, from, to, strokeWidth = 1.35.dp.toPx())
+                val fraction = (railPosition - index).coerceIn(0f, 1f)
+                if (fraction > 0f) {
+                    drawLine(markerColor, from, lerp(from, to, fraction), strokeWidth = 2.dp.toPx())
+                }
+            }
+        },
     ) {
-        if (stops.isEmpty()) {
-            Text(
-                stringResource(Res.string.journey_free_day),
-                modifier = Modifier.padding(8.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-            )
-        } else {
-            stops.forEachIndexed { index, stop ->
+        orderedStops.forEachIndexed { index, stop ->
+            key(stop.id) {
                 JourneyTimelineRow(
                     stop = stop,
                     panelColor = panelColor,
-                    first = index == 0,
-                    last = index == stops.lastIndex,
+                    marker = markers[index],
+                    markerColor = markerColor,
+                    railColor = railColor,
+                    showStatus = date != null && localTime != null,
+                    onMarkerPositioned = { markerCenters[index] = it },
                 )
             }
         }
@@ -75,21 +150,43 @@ internal fun JourneyTimeline(stops: List<JourneyTimelineStop>) {
 }
 
 @Composable
-private fun JourneyTimelineRow(stop: JourneyTimelineStop, panelColor: Color, first: Boolean, last: Boolean) {
+private fun JourneyTimelineRow(
+    stop: JourneyTimelineStop,
+    panelColor: Color,
+    marker: JourneyMarker,
+    markerColor: Color,
+    railColor: Color,
+    showStatus: Boolean,
+    onMarkerPositioned: (Offset) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
-    val dark = LocalDarkTheme.current
-    val markerColor = if (dark) colors.primary else Color(0xFFF94D13)
-    val railColor = colors.outline.copy(alpha = if (dark) 0.65f else 0.55f)
     val titleStyle = MaterialTheme.typography.bodyMedium
     val timeStyle = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
     val titleInset = 12.dp
-    val markerCenter = titleInset + with(LocalDensity.current) { titleStyle.lineHeight.toDp() / 2 }
-    val timeInset = markerCenter - with(LocalDensity.current) { timeStyle.lineHeight.toDp() / 2 }
+    val density = LocalDensity.current
+    val markerCenter = titleInset + with(density) { titleStyle.lineHeight.toDp() / 2 }
+    val timeInset = markerCenter - with(density) { timeStyle.lineHeight.toDp() / 2 }
+    val markerCenterPx = with(density) { markerCenter.toPx() }
     val hour = (stop.minuteOfDay / 60).toString().padStart(2, '0')
     val minute = (stop.minuteOfDay % 60).toString().padStart(2, '0')
+    val status = if (showStatus) {
+        stringResource(
+            when (marker) {
+                JourneyMarker.Upcoming -> Res.string.journey_timeline_upcoming
+                JourneyMarker.Current -> Res.string.journey_timeline_current
+                JourneyMarker.Passed -> Res.string.journey_timeline_passed
+            },
+        )
+    } else {
+        null
+    }
+    val statusSemantics = if (status == null) Modifier else Modifier.semantics(mergeDescendants = true) {
+        stateDescription = status
+    }
 
     Row(
-        Modifier.fillMaxWidth().heightIn(min = if (stop.detail == null) 58.dp else 76.dp).height(IntrinsicSize.Min),
+        Modifier.fillMaxWidth().heightIn(min = if (stop.detail == null) 58.dp else 76.dp)
+            .height(IntrinsicSize.Min).then(statusSemantics),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -102,24 +199,27 @@ private fun JourneyTimelineRow(stop: JourneyTimelineStop, panelColor: Color, fir
             maxLines = 1,
         )
         Box(Modifier.width(22.dp).fillMaxHeight()) {
-            Canvas(Modifier.matchParentSize()) {
-                val center = Offset(size.width / 2f, markerCenter.toPx())
-                val lineWidth = 1.35.dp.toPx()
-                if (!first) drawLine(railColor, Offset(center.x, 0f), center, strokeWidth = lineWidth)
-                if (!last) {
-                    drawLine(railColor, center, Offset(center.x, size.height), strokeWidth = lineWidth)
-                    if (first) {
-                        val leadEnd = (center.y + 29.dp.toPx()).coerceAtMost(size.height)
-                        drawLine(markerColor, center, Offset(center.x, leadEnd), strokeWidth = 2.dp.toPx())
+            Canvas(
+                Modifier.matchParentSize().onGloballyPositioned {
+                    onMarkerPositioned(it.positionInRoot() + Offset(it.size.width / 2f, markerCenterPx))
+                },
+            ) {
+                val center = Offset(size.width / 2f, markerCenterPx)
+                when (marker) {
+                    JourneyMarker.Current -> {
+                        drawCircle(markerColor, radius = 9.dp.toPx(), center = center)
+                        drawCircle(panelColor, radius = 3.8.dp.toPx(), center = center)
+                        drawCircle(markerColor, radius = 1.5.dp.toPx(), center = center)
                     }
-                }
-                if (first) {
-                    drawCircle(markerColor, radius = 9.dp.toPx(), center = center)
-                    drawCircle(panelColor, radius = 3.8.dp.toPx(), center = center)
-                    drawCircle(markerColor, radius = 1.5.dp.toPx(), center = center)
-                } else {
-                    drawCircle(panelColor, radius = 7.5.dp.toPx(), center = center)
-                    drawCircle(railColor, radius = 7.5.dp.toPx(), center = center, style = Stroke(lineWidth))
+                    JourneyMarker.Passed -> {
+                        drawCircle(panelColor, radius = 7.5.dp.toPx(), center = center)
+                        drawCircle(markerColor, radius = 7.5.dp.toPx(), center = center, style = Stroke(1.5.dp.toPx()))
+                        drawCircle(markerColor, radius = 2.5.dp.toPx(), center = center)
+                    }
+                    JourneyMarker.Upcoming -> {
+                        drawCircle(panelColor, radius = 7.5.dp.toPx(), center = center)
+                        drawCircle(railColor, radius = 7.5.dp.toPx(), center = center, style = Stroke(1.35.dp.toPx()))
+                    }
                 }
             }
         }

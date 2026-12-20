@@ -2,6 +2,8 @@
 <resources>
     <string name="trip_back">Back</string>
     <string name="trip_new_plan">New plan</string>
+    <string name="trip_travel_dates">Travel dates</string>
+    <string name="trip_selected_template">Template · %1$s</string>
     <string name="trip_select_dates">Select dates</string>
     <string name="trip_previous_month">Previous month</string>
     <string name="trip_next_month">Next month</string>

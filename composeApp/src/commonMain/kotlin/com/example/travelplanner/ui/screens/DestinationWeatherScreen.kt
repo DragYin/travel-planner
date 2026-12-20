@@ -2,6 +2,7 @@ package com.example.travelplanner.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,9 +38,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.travelplanner.data.Place
@@ -167,25 +169,49 @@ internal fun DestinationWeatherScreen(
             day == null -> ForecastMessage(stringResource(Res.string.weather_no_forecast))
             else -> ForecastDetails(day, latest?.savedAfterFailedRefresh == true)
         }
-        if (latest != null) {
-            val localUpdate = latest.fetchedAt.toLocalDateTime(forecastTimeZone)
-            val time = localUpdate.time.toString().take(5)
-            Text(
-                stringResource(Res.string.weather_as_of, tripDateLabel(localUpdate.date), time),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (latest != null) {
+                val localUpdate = latest.fetchedAt.toLocalDateTime(forecastTimeZone)
+                val time = localUpdate.time.toString().take(5)
+                Text(
+                    stringResource(Res.string.weather_as_of, tripDateLabel(localUpdate.date), time),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            DetailUtilityAction(
+                label = stringResource(if (latest == null) Res.string.weather_retry else Res.string.weather_refresh),
+                glyph = DetailUtilityGlyph.Refresh,
+                onClick = { refresh++ },
+                enabled = !loading,
+                loading = loading && day != null,
             )
+            HorizontalDivider(color = colors.outlineVariant)
+            ForecastAttribution {
+                uriHandler.openUri("https://open-meteo.com/en/docs")
+            }
         }
-        TextButton(
-            onClick = { refresh++ },
-            enabled = !loading,
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(if (report == null) Res.string.weather_retry else Res.string.weather_refresh))
-        }
-        TextButton(onClick = { uriHandler.openUri("https://open-meteo.com/en/docs") }) {
-            Text(stringResource(Res.string.weather_attribution), style = MaterialTheme.typography.bodySmall)
-        }
+    }
+}
+
+@Composable
+private fun ForecastAttribution(onOpen: () -> Unit) {
+    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onOpen)
+            .padding(vertical = 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(Res.string.weather_attribution),
+            modifier = Modifier.weight(1f, fill = false),
+            style = MaterialTheme.typography.bodySmall,
+            color = ink,
+            textDecoration = TextDecoration.Underline,
+        )
+        DetailUtilityIcon(DetailUtilityGlyph.ExternalLink, ink)
     }
 }
 

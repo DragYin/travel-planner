@@ -1,10 +1,7 @@
 package com.example.travelplanner.ui.screens
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,32 +10,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.travelplanner.resources.Res
-import com.example.travelplanner.resources.core_back
-import com.example.travelplanner.resources.icon_back
+import androidx.compose.ui.zIndex
 import com.example.travelplanner.ui.theme.LocalDarkTheme
-import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
 
 internal val OrbitCollectionWideMinWidth = 640.dp
 internal val OrbitCollectionWideMaxWidth = 1000.dp
@@ -62,35 +50,34 @@ internal fun OrbitFeatureScreen(
                 250.dp.toPx(), center, style = Stroke(2.dp.toPx()),
             )
         }
-        Column(
-            Modifier.widthIn(max = contentMaxWidth).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = if (compactHeader) 14.dp else 24.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compactHeader) 16.dp else 18.dp),
-        ) {
-            if (compactHeader) {
-                TripTopBar(title = title, onBack = onBack)
-            } else {
-                Box(
-                    Modifier.size(48.dp).clip(CircleShape).background(colors.surface)
-                        .border(1.dp, colors.outlineVariant, CircleShape)
-                        .clickable(role = Role.Button, onClick = onBack),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        painterResource(Res.drawable.icon_back),
-                        contentDescription = stringResource(Res.string.core_back),
-                        modifier = Modifier.size(15.dp),
-                        colorFilter = ColorFilter.tint(colors.onSurface),
+        Column(Modifier.widthIn(max = contentMaxWidth).fillMaxSize()) {
+            Box(
+                Modifier.zIndex(1f).fillMaxWidth()
+                    .padding(start = 24.dp, end = 24.dp, top = if (compactHeader) 14.dp else 24.dp),
+            ) {
+                if (compactHeader) {
+                    TripTopBar(title = title, onBack = onBack)
+                } else {
+                    OrbitBackButton(onBack = onBack)
+                }
+            }
+            val spacing = if (compactHeader) 16.dp else 18.dp
+            Column(
+                Modifier.weight(1f).fillMaxWidth().clipToBounds().verticalScroll(rememberScrollState()).padding(
+                    start = 24.dp, end = 24.dp, top = spacing, bottom = if (compactHeader) 14.dp else 24.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(spacing),
+            ) {
+                if (!compactHeader) {
+                    Text(
+                        title,
+                        modifier = Modifier.semantics { heading() },
+                        color = colors.onSurface,
+                        style = MaterialTheme.typography.headlineSmall,
                     )
                 }
-                Text(
-                    title,
-                    modifier = Modifier.semantics { heading() },
-                    color = colors.onSurface,
-                    style = MaterialTheme.typography.headlineSmall,
-                )
+                content()
             }
-            content()
         }
     }
 }

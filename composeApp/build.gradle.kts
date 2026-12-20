@@ -16,6 +16,7 @@ kotlin {
         compileSdk = 37
         minSdk = 26
         androidResources.enable = true
+        withHostTest {}
     }
 
     sourceSets {
@@ -29,6 +30,11 @@ kotlin {
             implementation("androidx.room:room-runtime:$roomVersion")
             implementation("androidx.sqlite:sqlite-bundled:2.6.2")
             implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.8.0")
+        }
+        named("androidHostTest") {
+            dependencies {
+                implementation("junit:junit:4.13.2")
+            }
         }
     }
 }

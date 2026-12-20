@@ -27,7 +27,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -219,21 +218,22 @@ private fun PlaceFeedbackActions(
     FlowRow(
         Modifier.fillMaxWidth().padding(bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        TextButton(
+        DetailUtilityAction(
+            label = stringResource(if (visited) Res.string.recommend_undo_visited else Res.string.recommend_mark_visited),
+            glyph = DetailUtilityGlyph.Check,
             onClick = { onFeedback(if (visited) null else PlaceFeedback.VISITED) },
             enabled = enabled,
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(if (visited) Res.string.recommend_undo_visited else Res.string.recommend_mark_visited))
-        }
-        TextButton(
+            active = visited,
+        )
+        DetailUtilityAction(
+            label = stringResource(if (skipped) Res.string.recommend_restore else Res.string.recommend_skip),
+            glyph = DetailUtilityGlyph.Skip,
             onClick = { onFeedback(if (skipped) null else PlaceFeedback.SKIPPED) },
             enabled = enabled,
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(if (skipped) Res.string.recommend_restore else Res.string.recommend_skip))
-        }
+            active = skipped,
+        )
     }
 }
 
