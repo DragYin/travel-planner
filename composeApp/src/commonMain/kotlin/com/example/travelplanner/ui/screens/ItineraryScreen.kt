@@ -35,8 +35,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +55,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -64,13 +68,18 @@ import com.example.travelplanner.resources.icon_schedule
 import com.example.travelplanner.resources.trip_add_activity
 import com.example.travelplanner.resources.trip_add_itinerary
 import com.example.travelplanner.resources.trip_day_number
+import com.example.travelplanner.resources.trip_discard
+import com.example.travelplanner.resources.trip_discard_message
+import com.example.travelplanner.resources.trip_discard_title
 import com.example.travelplanner.resources.trip_edit_activity_name
 import com.example.travelplanner.resources.trip_edit_itinerary
 import com.example.travelplanner.resources.trip_empty_day
+import com.example.travelplanner.resources.trip_keep_editing
 import com.example.travelplanner.resources.trip_save_changes
 import com.example.travelplanner.resources.trip_save_trip
 import com.example.travelplanner.resources.trip_saving
 import com.example.travelplanner.resources.trip_time_value
+import com.example.travelplanner.ui.layout.OrbitDialog
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
@@ -100,6 +109,8 @@ fun ItineraryScreen(
     initialActivities: List<TripActivity>,
     isExistingTrip: Boolean,
     isSaving: Boolean,
+    requestBack: Boolean,
+    onBackHandled: () -> Unit,
     onBack: () -> Unit,
     onVisit: (Long) -> Unit,
     onSave: (List<TripActivity>) -> Unit,
@@ -112,12 +123,42 @@ fun ItineraryScreen(
     }
     var isEditing by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     val selectedDayActivities = activities.filter { it.epochDay == selectedDay }.sortedBy { it.minuteOfDay }
     val tabScroll = rememberLazyListState()
     val activityScroll = rememberLazyListState()
     val dates = tripDateRange(startEpochDay, endEpochDay)
 
-    val agenda: @Composable ColumnScope.() -> Unit = {
+    fun leaveEditor() {
+        if (isSaving || isEditing || confirmDiscard) return
+        if (activities == initialActivities) onBack() else confirmDiscard = true
+    }
+
+    LaunchedEffect(requestBack) {
+        if (requestBack) {
+            onBackHandled()
+            leaveEditor()
+        }
+    }
+
+    val tripHeading: @Composable ColumnScope.() -> Unit = {
+        Text(
+            place.name,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.onSurface,
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 5.dp),
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            dates,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp, bottom = 10.dp),
+            textAlign = TextAlign.Center,
+        )
+    }
+    val dayTabs: @Composable () -> Unit = {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val tabWidth = ((maxWidth - 16.dp) / 3).coerceAtLeast(86.dp)
             LazyRow(
@@ -143,6 +184,10 @@ fun ItineraryScreen(
                 }
             }
         }
+    }
+
+    val agenda: @Composable ColumnScope.(Boolean) -> Unit = { scrollHeader ->
+        if (!scrollHeader) dayTabs()
         val agendaColor = colors.surfaceContainerLow
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth()
@@ -151,6 +196,14 @@ fun ItineraryScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             state = activityScroll,
         ) {
+            if (scrollHeader) {
+                item {
+                    Column(Modifier.fillMaxWidth()) {
+                        tripHeading()
+                        dayTabs()
+                    }
+                }
+            }
             if (selectedDayActivities.isEmpty()) {
                 item { EmptyItineraryDay() }
             } else {
@@ -187,14 +240,15 @@ fun ItineraryScreen(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        val showContextPane = maxWidth >= 760.dp && maxHeight >= 420.dp
+        val scrollHeader = maxHeight < 420.dp
+        val showContextPane = maxWidth >= 760.dp && !scrollHeader
         Column(
             Modifier.widthIn(max = if (showContextPane) 1120.dp else 520.dp).fillMaxSize()
                 .padding(horizontal = if (showContextPane) 32.dp else 17.dp),
         ) {
             TripTopBar(
                 stringResource(if (isExistingTrip) Res.string.trip_edit_itinerary else Res.string.trip_add_itinerary),
-                onBack,
+                ::leaveEditor,
                 backEnabled = !isSaving,
             )
             if (showContextPane) {
@@ -211,27 +265,27 @@ fun ItineraryScreen(
                             modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
                         )
                     }
-                    Column(Modifier.weight(1f).fillMaxHeight(), content = agenda)
+                    Column(Modifier.weight(1f).fillMaxHeight()) { agenda(false) }
                 }
             } else {
-                Text(
-                    place.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onSurface,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 5.dp),
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    dates,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp, bottom = 10.dp),
-                    textAlign = TextAlign.Center,
-                )
-                agenda()
+                if (!scrollHeader) tripHeading()
+                agenda(scrollHeader)
             }
         }
+    }
+
+    if (confirmDiscard && !isSaving) {
+        TripDiscardDialog(
+            title = stringResource(Res.string.trip_discard_title),
+            message = stringResource(Res.string.trip_discard_message),
+            keepLabel = stringResource(Res.string.trip_keep_editing),
+            discardLabel = stringResource(Res.string.trip_discard),
+            onKeep = { confirmDiscard = false },
+            onDiscard = {
+                confirmDiscard = false
+                onBack()
+            },
+        )
     }
 
     if (isEditing) {
@@ -254,6 +308,49 @@ fun ItineraryScreen(
                 isEditing = false
             },
         )
+    }
+}
+
+@Composable
+internal fun TripDiscardDialog(
+    title: String,
+    message: String,
+    keepLabel: String,
+    discardLabel: String,
+    onKeep: () -> Unit,
+    onDiscard: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    OrbitDialog(onKeep) {
+        Surface(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp).widthIn(max = 400.dp).fillMaxWidth(),
+            shape = RoundedCornerShape(26.dp),
+            color = colors.surfaceContainer,
+            border = BorderStroke(1.dp, colors.outlineVariant),
+        ) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp)) {
+                Text(
+                    title,
+                    modifier = Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    message,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+                TripPrimaryButton(keepLabel, enabled = true, onClick = onKeep, compact = true)
+                TextButton(
+                    onClick = onDiscard,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
+                ) {
+                    Text(discardLabel, style = compactTripActionTextStyle())
+                }
+            }
+        }
     }
 }
 
@@ -378,7 +475,7 @@ private fun ItineraryActivityRow(activity: TripActivity, enabled: Boolean, onCli
         (activity.minuteOfDay / 60).toString().padStart(2, '0'),
         (activity.minuteOfDay % 60).toString().padStart(2, '0'),
     )
-    val pillShape = CircleShape
+    val pillShape = RoundedCornerShape(25.dp)
     Row(
         Modifier.fillMaxWidth().clip(pillShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },

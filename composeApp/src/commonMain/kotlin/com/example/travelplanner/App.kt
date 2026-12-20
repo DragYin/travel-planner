@@ -63,6 +63,7 @@ import com.example.travelplanner.resources.core_place_unavailable
 import com.example.travelplanner.resources.core_preference_save_failed
 import com.example.travelplanner.resources.core_splash_tagline
 import com.example.travelplanner.resources.core_theme_save_failed
+import com.example.travelplanner.resources.core_trip_delete_failed
 import com.example.travelplanner.resources.core_trip_load_failed
 import com.example.travelplanner.resources.core_trip_save_failed
 import com.example.travelplanner.resources.core_trip_unavailable
@@ -73,6 +74,7 @@ import com.example.travelplanner.resources.montserrat_bold
 import com.example.travelplanner.resources.orbit_globe
 import com.example.travelplanner.ui.layout.OrbitWindowHinge
 import com.example.travelplanner.ui.layout.OrbitWindowPane
+import com.example.travelplanner.ui.screens.ChangeDatesScreen
 import com.example.travelplanner.ui.screens.CompanionAvatarStack
 import com.example.travelplanner.ui.screens.CompanionDetailsScreen
 import com.example.travelplanner.ui.screens.CompanionsScreen
@@ -152,6 +154,9 @@ private data class SavedJourney(val tripId: Long) : NavKey
 private data class SavedItinerary(val tripId: Long) : NavKey
 
 @Serializable
+private data class ChangeDates(val tripId: Long) : NavKey
+
+@Serializable
 private data object Settings : NavKey
 
 @Serializable
@@ -190,6 +195,7 @@ private val navigationConfiguration = SavedStateConfiguration {
             subclass(DraftItinerary::class, DraftItinerary.serializer())
             subclass(SavedJourney::class, SavedJourney.serializer())
             subclass(SavedItinerary::class, SavedItinerary.serializer())
+            subclass(ChangeDates::class, ChangeDates.serializer())
             subclass(Settings::class, Settings.serializer())
             subclass(DemoProfile::class, DemoProfile.serializer())
             subclass(TravelCompanions::class, TravelCompanions.serializer())
@@ -226,6 +232,8 @@ fun App(
     var savingItinerary by remember { mutableStateOf(false) }
     var savingDiscoveryPreference by remember { mutableStateOf(false) }
     var savingPlaceIds by remember { mutableStateOf(emptySet<String>()) }
+    var requestEditorBack by remember { mutableStateOf(false) }
+    val deleteTripError = stringResource(Res.string.core_trip_delete_failed)
     val saveTripError = stringResource(Res.string.core_trip_save_failed)
     val saveThemeError = stringResource(Res.string.core_theme_save_failed)
     val savePreferenceError = stringResource(Res.string.core_preference_save_failed)
@@ -318,6 +326,23 @@ fun App(
         }
     }
 
+    fun deleteTrip(origin: SavedJourney) {
+        if (savingItinerary || backStack.lastOrNull() != origin) return
+        savingItinerary = true
+        scope.launch {
+            try {
+                tripStore.deleteTrip(origin.tripId)
+                if (backStack.lastOrNull() == origin) backStack.removeAt(backStack.lastIndex)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                scope.launch { snackbar.showSnackbar(deleteTripError, withDismissAction = true) }
+            } finally {
+                savingItinerary = false
+            }
+        }
+    }
+
     fun saveTrip(
         origin: NavKey,
         id: Long?,
@@ -360,7 +385,14 @@ fun App(
                 NavDisplay(
                     modifier = Modifier.fillMaxSize(),
                     backStack = backStack,
-                    onBack = ::popScreen,
+                    onBack = {
+                        if (!savingItinerary) {
+                            when (backStack.lastOrNull()) {
+                                is DraftItinerary, is SavedItinerary -> requestEditorBack = true
+                                else -> popScreen()
+                            }
+                        }
+                    },
                     entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
                     entryProvider = entryProvider {
                         entry<Splash> {
@@ -567,6 +599,8 @@ fun App(
                                     endEpochDay = route.endEpochDay,
                                     initialActivities = initialActivities,
                                     isExistingTrip = false,
+                                    requestBack = requestEditorBack,
+                                    onBackHandled = { requestEditorBack = false },
                                     isSaving = savingItinerary,
                                     onBack = ::popScreen,
                                     onVisit = { openScreen(PlaceVisit(place.id, it)) },
@@ -589,10 +623,26 @@ fun App(
                                     onChooseTemplate = { openScreen(JourneyTemplate(place.id)) },
                                     onPlan = { openScreen(NewTrip(place.id)) },
                                     onEdit = { openScreen(SavedItinerary(route.tripId)) },
+                                    onChangeDates = { openScreen(ChangeDates(route.tripId)) },
+                                    onDelete = { deleteTrip(route) },
+                                    isSaving = savingItinerary,
                                     onEmail = { composeEmail(buildEmail(trip.activities)) },
                                     onWeather = { openScreen(PlaceWeather(place.id, it)) },
                                     navigation = journeyNavigation,
                                     companions = { CompanionAvatarStack(selectedCompanions.orEmpty()) },
+                                )
+                            }
+                        }
+                        entry<ChangeDates> { route ->
+                            StoredTripDestination(tripStore, route.tripId, ::popScreen) { place, trip ->
+                                ChangeDatesScreen(
+                                    place = place,
+                                    trip = trip,
+                                    isSaving = savingItinerary,
+                                    onBack = ::popScreen,
+                                    onSave = { start, end, activities ->
+                                        saveTrip(route, route.tripId, place.id, start, end, activities)
+                                    },
                                 )
                             }
                         }
@@ -604,6 +654,8 @@ fun App(
                                     endEpochDay = trip.summary.endEpochDay,
                                     initialActivities = trip.activities,
                                     isExistingTrip = true,
+                                    requestBack = requestEditorBack,
+                                    onBackHandled = { requestEditorBack = false },
                                     isSaving = savingItinerary,
                                     onBack = ::popScreen,
                                     onVisit = { openScreen(PlaceVisit(place.id, it)) },

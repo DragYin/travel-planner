@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
@@ -62,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import com.example.travelplanner.data.Place
 import com.example.travelplanner.data.planning.JourneyStop
 import com.example.travelplanner.data.trip.TripActivity
+import com.example.travelplanner.data.trip.TripSummary
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.icon_back
 import com.example.travelplanner.resources.icon_location
@@ -70,10 +72,10 @@ import com.example.travelplanner.resources.journey_email_itinerary
 import com.example.travelplanner.resources.journey_find_stops
 import com.example.travelplanner.resources.journey_no_matching_stops
 import com.example.travelplanner.resources.journey_search_stops
+import com.example.travelplanner.resources.manage_one_day
 import com.example.travelplanner.resources.trip_choose_end
 import com.example.travelplanner.resources.trip_choose_start
 import com.example.travelplanner.resources.trip_date_full
-import com.example.travelplanner.resources.trip_date_range
 import com.example.travelplanner.resources.trip_month_names
 import com.example.travelplanner.resources.trip_month_year
 import com.example.travelplanner.resources.trip_new_plan
@@ -106,16 +108,82 @@ internal fun NewTripScreen(
     suggestedStops: List<JourneyStop>,
     onNext: (start: Long, end: Long, extraStopIds: List<String>, email: ((List<TripActivity>) -> ItineraryEmailDraft)?) -> Unit,
 ) {
-    var shownMonthEpochDay by rememberSaveable(place.id) {
-        val today = Clock.System.now().toLocalDateTime(place.timeZone).date
-        mutableLongStateOf(LocalDate(today.year, today.month, 1).toEpochDays())
-    }
-    var selectedStart by rememberSaveable(place.id) { mutableStateOf<Long?>(null) }
-    var selectedEnd by rememberSaveable(place.id) { mutableStateOf<Long?>(null) }
     var journeyQuery by rememberSaveable(place.id) { mutableStateOf("") }
     var searchedQuery by rememberSaveable(place.id) { mutableStateOf<String?>(null) }
     var selectedStopIds by rememberSaveable(place.id) { mutableStateOf(arrayListOf<String>()) }
     var sendEmail by rememberSaveable(place.id) { mutableStateOf(false) }
+
+    TripDatesLayout(
+        place = place,
+        title = stringResource(if (templateName == null) Res.string.trip_new_plan else Res.string.trip_travel_dates),
+        bannerSubtitle = templateName?.let { stringResource(Res.string.trip_selected_template, it) } ?: place.location,
+        isSaving = isSaving,
+        onBack = onBack,
+        details = { start ->
+            if (start != null) VisitConditionsLink(start) { if (!isSaving) onVisit(start) }
+            JourneyOptions(
+                enabled = !isSaving,
+                suggestedStops = suggestedStops,
+                query = journeyQuery,
+                onQueryChange = { updated ->
+                    journeyQuery = updated
+                    searchedQuery = null
+                },
+                searchedQuery = searchedQuery,
+                onSearch = { searchedQuery = journeyQuery.trim() },
+                selectedStopIds = selectedStopIds,
+                onStopToggle = { id ->
+                    selectedStopIds = if (id in selectedStopIds) {
+                        ArrayList(selectedStopIds.filterNot { it == id })
+                    } else {
+                        ArrayList(selectedStopIds + id)
+                    }
+                },
+                sendEmail = sendEmail,
+                onSendEmailChange = { sendEmail = it },
+            )
+        },
+        primary = { start, end ->
+            val buildEmail = if (sendEmail && start != null && end != null) {
+                itineraryEmail(place.name, start, end)
+            } else null
+            TripPrimaryButton(
+                stringResource(
+                    when {
+                        isSaving -> Res.string.trip_saving
+                        templateName != null -> Res.string.trip_save_trip
+                        else -> Res.string.trip_next_step
+                    },
+                ),
+                enabled = !isSaving && start != null && end != null,
+                onClick = {
+                    if (start != null && end != null) onNext(start, end, selectedStopIds.toList(), buildEmail)
+                },
+                modifier = Modifier.padding(top = 8.dp, bottom = 14.dp),
+                planningStep = true,
+            )
+        },
+    )
+}
+
+@Composable
+internal fun TripDatesLayout(
+    place: Place,
+    title: String,
+    bannerSubtitle: String,
+    isSaving: Boolean,
+    onBack: () -> Unit,
+    initialDates: TripSummary? = null,
+    details: @Composable (Long?) -> Unit,
+    primary: @Composable (Long?, Long?) -> Unit,
+) {
+    var shownMonthEpochDay by rememberSaveable(place.id, initialDates?.id) {
+        val date = initialDates?.let { LocalDate.fromEpochDays(it.startEpochDay) }
+            ?: Clock.System.now().toLocalDateTime(place.timeZone).date
+        mutableLongStateOf(LocalDate(date.year, date.month, 1).toEpochDays())
+    }
+    var selectedStart by rememberSaveable(place.id, initialDates?.id) { mutableStateOf(initialDates?.startEpochDay) }
+    var selectedEnd by rememberSaveable(place.id, initialDates?.id) { mutableStateOf(initialDates?.endEpochDay) }
     val monthStart = LocalDate.fromEpochDays(shownMonthEpochDay)
 
     fun selectDate(epochDay: Long) {
@@ -133,19 +201,6 @@ internal fun NewTripScreen(
     val calendarScroll = rememberScrollState()
     val start = selectedStart
     val end = selectedEnd
-    val buildEmail = if (sendEmail && start != null && end != null) {
-        itineraryEmail(place.name, start, end)
-    } else null
-    val bannerSubtitle = templateName?.let { stringResource(Res.string.trip_selected_template, it) } ?: place.location
-    val summary = when {
-        start == null -> stringResource(Res.string.trip_choose_start)
-        end == null -> stringResource(
-            Res.string.trip_date_range,
-            tripDateLabel(LocalDate.fromEpochDays(start)),
-            stringResource(Res.string.trip_choose_end),
-        )
-        else -> tripDateRange(start, end)
-    }
     val calendar: @Composable () -> Unit = {
         TripCalendar(
             monthStart = monthStart,
@@ -158,46 +213,35 @@ internal fun NewTripScreen(
         )
     }
     val nextStep: @Composable () -> Unit = {
-        TripPrimaryButton(
-            stringResource(
-                when {
-                    isSaving -> Res.string.trip_saving
-                    templateName != null -> Res.string.trip_save_trip
-                    else -> Res.string.trip_next_step
-                },
-            ),
-            enabled = !isSaving && start != null && end != null,
-            onClick = {
-                if (start != null && end != null) onNext(start, end, selectedStopIds.toList(), buildEmail)
-            },
-            modifier = Modifier.padding(top = 8.dp, bottom = 14.dp),
-            planningStep = true,
-        )
+        if (start != null && end == null) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp).heightIn(min = 54.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    stringResource(Res.string.trip_choose_end),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                OutlinedButton(
+                    onClick = { selectedEnd = start },
+                    enabled = !isSaving,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(10.dp),
+                ) {
+                    Text(stringResource(Res.string.manage_one_day), style = compactTripActionTextStyle())
+                }
+            }
+        } else {
+            primary(start, end)
+        }
     }
     val dateContext: @Composable () -> Unit = {
-        TripDateSummary(summary)
-        if (start != null) VisitConditionsLink(start) { if (!isSaving) onVisit(start) }
-        JourneyOptions(
-            enabled = !isSaving,
-            suggestedStops = suggestedStops,
-            query = journeyQuery,
-            onQueryChange = { updated ->
-                journeyQuery = updated
-                searchedQuery = null
-            },
-            searchedQuery = searchedQuery,
-            onSearch = { searchedQuery = journeyQuery.trim() },
-            selectedStopIds = selectedStopIds,
-            onStopToggle = { id ->
-                selectedStopIds = if (id in selectedStopIds) {
-                    ArrayList(selectedStopIds.filterNot { it == id })
-                } else {
-                    ArrayList(selectedStopIds + id)
-                }
-            },
-            sendEmail = sendEmail,
-            onSendEmailChange = { sendEmail = it },
+        TripDateSummary(
+            if (start == null) stringResource(Res.string.trip_choose_start) else tripDateRange(start, end ?: start),
         )
+        details(start)
     }
 
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -206,11 +250,7 @@ internal fun NewTripScreen(
             Modifier.widthIn(max = if (showContextPane) 1120.dp else 520.dp).fillMaxSize()
                 .imePadding().padding(horizontal = if (showContextPane) 32.dp else 17.dp),
         ) {
-            TripTopBar(
-                stringResource(if (templateName == null) Res.string.trip_new_plan else Res.string.trip_travel_dates),
-                onBack,
-                backEnabled = !isSaving,
-            )
+            TripTopBar(title, onBack, backEnabled = !isSaving)
             if (showContextPane) {
                 Row(
                     Modifier.weight(1f).fillMaxWidth().padding(top = 16.dp),

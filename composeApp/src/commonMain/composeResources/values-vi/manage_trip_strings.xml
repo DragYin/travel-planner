@@ -1,0 +1,10 @@
+<resources>
+    <string name="manage_change_dates">Đổi ngày</string>
+    <string name="manage_one_day">Đi trong ngày</string>
+    <string name="manage_shift_hint">Các hoạt động sẽ dời theo ngày đi mới và giữ nguyên giờ.</string>
+    <string name="manage_dates_too_short">Chọn ít nhất %1$s ngày để giữ đủ các hoạt động.</string>
+    <string name="manage_delete_trip">Xóa chuyến đi</string>
+    <string name="manage_delete_title">Xóa chuyến đi đến %1$s?</string>
+    <string name="manage_delete_message">%1$s\n\nChuyến đi và toàn bộ hoạt động sẽ bị xóa vĩnh viễn.</string>
+    <string name="manage_delete">Xóa</string>
+</resources>

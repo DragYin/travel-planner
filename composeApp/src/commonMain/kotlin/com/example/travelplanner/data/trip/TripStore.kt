@@ -101,6 +101,11 @@ class TripStore internal constructor(private val dao: TripDao) {
 
     fun observeTrip(id: Long): Flow<TripPlan?> = dao.observeTrip(id).map { it?.toPlan() }
 
+    suspend fun deleteTrip(id: Long) {
+        require(id > 0)
+        check(dao.deleteTrip(id) == 1) { "The trip is no longer available." }
+    }
+
     suspend fun saveTrip(
         id: Long?,
         placeId: String,
