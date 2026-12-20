@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="profile_title">Profile</string>
-    <string name="profile_settings_description">Appearance and travel preferences</string>
+    <string name="profile_settings_description">Language, appearance and travel preferences</string>
     <string name="profile_guest">Guest</string>
     <string name="profile_local">On this phone</string>
     <string name="profile_signed_in">Signed in</string>

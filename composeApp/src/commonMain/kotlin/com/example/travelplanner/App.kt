@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,6 +82,8 @@ import com.example.travelplanner.resources.montserrat_bold
 import com.example.travelplanner.resources.orbit_globe
 import com.example.travelplanner.resources.sync_conflict
 import com.example.travelplanner.resources.sync_expired
+import com.example.travelplanner.resources.trip_saved
+import com.example.travelplanner.resources.trip_saved_view
 import com.example.travelplanner.ui.layout.OrbitWindowHinge
 import com.example.travelplanner.ui.layout.OrbitWindowPane
 import com.example.travelplanner.ui.screens.CustomDestinationScreen
@@ -233,6 +237,8 @@ private val navigationConfiguration = SavedStateConfiguration {
 private fun JourneyStop.toTripActivity(startEpochDay: Long, title: String) =
     TripActivity("suggestion-$id", startEpochDay + dayIndex, minuteOfDay, title)
 
+private data class SavedTripNotice(val tripId: Long, val message: String)
+
 @Composable
 fun App(
     tripStore: TripStore,
@@ -253,7 +259,8 @@ fun App(
     onComposeItineraryEmail: (String, String) -> Boolean = { _, _ -> false },
 ) {
     val backStack = rememberNavBackStack(navigationConfiguration, Splash)
-    val snackbar = remember { SnackbarHostState() }
+    val snackbar = remember(tripStore) { SnackbarHostState() }
+    var savedTripNotice by remember(tripStore) { mutableStateOf<SavedTripNotice?>(null) }
     val scope = rememberCoroutineScope()
     val themeMode by tripStore.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
     val travelerProfile by tripStore.travelerProfile.collectAsState(initial = null)
@@ -267,6 +274,8 @@ fun App(
     var requestEditorBack by remember { mutableStateOf(false) }
     val deleteTripError = stringResource(Res.string.core_trip_delete_failed)
     val saveTripError = stringResource(Res.string.core_trip_save_failed)
+    val tripSaved = stringResource(Res.string.trip_saved)
+    val viewTrip = stringResource(Res.string.trip_saved_view)
     val saveThemeError = stringResource(Res.string.core_theme_save_failed)
     val savePreferenceError = stringResource(Res.string.core_preference_save_failed)
     val emailUnavailable = stringResource(Res.string.journey_email_app_unavailable)
@@ -334,6 +343,23 @@ fun App(
         openScreen(route)
     }
 
+    val onHome = backStack.lastOrNull() == Home
+    LaunchedEffect(savedTripNotice, onHome, tripStore) {
+        val notice = savedTripNotice ?: return@LaunchedEffect
+        if (onHome) {
+            val result = snackbar.showSnackbar(
+                message = notice.message,
+                actionLabel = viewTrip,
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed && backStack.lastOrNull() == Home) {
+                openScreen(Trips)
+                openScreen(SavedJourney(notice.tripId))
+            }
+        }
+        savedTripNotice = null
+    }
+
     val journeyNavigation: @Composable () -> Unit = {
         JourneyNavigationBar(
             onHome = { openTopLevel(Home) },
@@ -391,11 +417,9 @@ fun App(
         }
     }
 
-    fun composeEmail(draft: ItineraryEmailDraft, afterSave: Boolean = false) {
+    fun composeEmail(draft: ItineraryEmailDraft) {
         if (!onComposeItineraryEmail(draft.subject, draft.body)) {
-            scope.launch {
-                snackbar.showSnackbar(if (afterSave) savedEmailUnavailable else emailUnavailable, withDismissAction = true)
-            }
+            scope.launch { snackbar.showSnackbar(emailUnavailable, withDismissAction = true) }
         }
     }
 
@@ -428,27 +452,28 @@ fun App(
         if (savingItinerary || backStack.lastOrNull() != origin) return
         savingItinerary = true
         scope.launch {
-            var openEmailAfterSave = false
-            try {
-                val savedId = tripStore.saveTrip(id, placeId, start, end, activities)
-                if (backStack.lastOrNull() == origin) {
-                    if (id == null) {
-                        while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
-                        backStack.add(Trips)
-                        backStack.add(SavedJourney(savedId))
-                        openEmailAfterSave = email != null
-                    } else {
-                        backStack.removeAt(backStack.lastIndex)
-                    }
-                }
+            val savedId = try {
+                tripStore.saveTrip(id, placeId, start, end, activities)
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
                 scope.launch { snackbar.showSnackbar(saveTripError, withDismissAction = true) }
+                return@launch
             } finally {
                 savingItinerary = false
             }
-            if (openEmailAfterSave && email != null) composeEmail(email, afterSave = true)
+            if (backStack.lastOrNull() != origin) return@launch
+            if (id != null) {
+                popScreen()
+                return@launch
+            }
+            openTopLevel(Home)
+            val message = if (email != null && !onComposeItineraryEmail(email.subject, email.body)) {
+                savedEmailUnavailable
+            } else {
+                tripSaved
+            }
+            savedTripNotice = SavedTripNotice(savedId, message)
         }
     }
 
@@ -842,7 +867,10 @@ fun App(
                         }
                     },
                 )
-                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+                SnackbarHost(
+                    snackbar,
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = if (onHome) 66.dp else 0.dp),
+                )
             }
         }
     }
