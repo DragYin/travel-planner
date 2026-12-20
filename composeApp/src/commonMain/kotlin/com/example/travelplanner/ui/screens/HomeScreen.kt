@@ -52,7 +52,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
@@ -88,7 +87,6 @@ import com.example.travelplanner.resources.icon_home
 import com.example.travelplanner.resources.icon_location
 import com.example.travelplanner.resources.icon_schedule
 import com.example.travelplanner.resources.icon_small_star
-import com.example.travelplanner.resources.inter_semibold
 import com.example.travelplanner.resources.montserrat_bold
 import com.example.travelplanner.resources.montserrat_semibold
 import com.example.travelplanner.resources.places_carousel
@@ -112,6 +110,7 @@ import com.example.travelplanner.resources.places_search_hint
 import com.example.travelplanner.resources.places_top_rated
 import com.example.travelplanner.resources.places_view_all
 import com.example.travelplanner.resources.recommend_for_you
+import com.example.travelplanner.ui.theme.OrbitControls
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.StringResource
@@ -120,7 +119,6 @@ import org.jetbrains.compose.resources.stringResource
 
 private val Ink = Color(0xFF2C2C2C)
 private val Muted = Color(0xFF606060)
-private val Accent = Color(0xFFFC4B08)
 private val Peach = Color(0xFFFFA360)
 private val HomeContentWidth = 960.dp
 
@@ -269,8 +267,9 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     DiscoveryOrder.entries.forEach { option ->
-                        OrderChip(
-                            text = stringResource(option.label),
+                        OrbitChoice(
+                            label = stringResource(option.label),
+                            role = Role.Tab,
                             selected = order == option,
                             onSelect = { order = option },
                             modifier = Modifier.fillMaxHeight().weight(
@@ -412,7 +411,7 @@ private fun SearchPlaces(
             onValueChange = onQueryChange,
             singleLine = true,
             textStyle = searchStyle.copy(color = ink, fontWeight = FontWeight.Medium),
-            cursorBrush = SolidColor(if (dark) colors.primary else Accent),
+            cursorBrush = SolidColor(colors.primary),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
             modifier = Modifier.weight(1f).padding(vertical = 16.dp).semantics { contentDescription = searchDescription },
@@ -427,7 +426,7 @@ private fun SearchPlaces(
         )
         Box(Modifier.width(1.dp).height(32.dp).background(border))
         Box(
-            Modifier.size(59.dp, 48.dp).clip(RoundedCornerShape(12.dp))
+            Modifier.size(59.dp, OrbitControls.touchSize).clip(OrbitControls.compactShape)
                 .clickable(role = Role.Button) {
                     focusManager.clearFocus()
                     onSort()
@@ -479,60 +478,14 @@ private fun EmptyDiscoveryResults(isSearching: Boolean, onClearSearch: () -> Uni
         )
         if (isSearching) {
             val focusManager = LocalFocusManager.current
-            val shape = RoundedCornerShape(14.dp)
-            Box(
-                Modifier.heightIn(min = 48.dp).clip(shape)
-                    .background(colors.surfaceContainerLow)
-                    .border(1.dp, colors.outlineVariant, shape)
-                    .clickable(role = Role.Button) {
-                        focusManager.clearFocus()
-                        onClearSearch()
-                    }
-                    .padding(horizontal = 18.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    stringResource(Res.string.places_clear_search),
-                    color = colors.primary,
-                    fontFamily = FontFamily(Font(Res.font.inter_semibold, FontWeight.SemiBold)),
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                )
-            }
+            OrbitOutlinedButton(
+                label = stringResource(Res.string.places_clear_search),
+                onClick = {
+                    focusManager.clearFocus()
+                    onClearSearch()
+                },
+            )
         }
-    }
-}
-
-@Composable
-private fun OrderChip(text: String, selected: Boolean, onSelect: () -> Unit, modifier: Modifier) {
-    val shape = RoundedCornerShape(17.dp)
-    val colors = MaterialTheme.colorScheme
-    val dark = colors.surface.luminance() < 0.5f
-    val gradient = when {
-        dark && selected -> listOf(Color(0xFFFF7741), Color(0xFFFFAA71))
-        dark -> listOf(colors.surfaceContainerHigh, colors.surfaceContainer)
-        selected -> listOf(Accent, Peach)
-        else -> listOf(Color(0xFFF3EAE6), Color(0xFFFFF2ED))
-    }
-    val textColor = when {
-        selected -> Color(0xFF351407)
-        dark -> colors.onSurfaceVariant
-        else -> Muted
-    }
-    Box(
-        modifier.heightIn(min = 48.dp).shadow(if (selected) 4.dp else 0.dp, shape)
-            .clip(shape).background(Brush.verticalGradient(gradient)).selectable(selected, role = Role.Tab, onClick = onSelect)
-            .padding(horizontal = 4.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            color = textColor,
-            fontSize = 14.sp,
-            lineHeight = 19.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 

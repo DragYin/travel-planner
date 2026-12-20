@@ -35,8 +35,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -65,6 +63,7 @@ import com.example.travelplanner.resources.trip_explore_places
 import com.example.travelplanner.resources.trip_list_title
 import com.example.travelplanner.resources.trip_unknown_place
 import com.example.travelplanner.ui.theme.LocalDarkTheme
+import com.example.travelplanner.ui.theme.OrbitControls
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -147,11 +146,11 @@ fun TripsScreen(
 
 @Composable
 private fun NewTripAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val ink = Color(0xFF2A1005)
+    val ink = OrbitControls.onGradient
     Row(
-        modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 5.dp)
-            .background(Brush.horizontalGradient(listOf(Color(0xFFFC4B08), Color(0xFFFFA360))), CircleShape)
+        modifier.heightIn(min = OrbitControls.touchSize).clip(OrbitControls.compactShape)
+            .background(OrbitControls.gradient)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = CompactTripActionHorizontalPadding, vertical = 7.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
@@ -209,20 +208,7 @@ private fun EmptyTrips(headings: FontFamily, onExplore: () -> Unit) {
             )
         }
         Spacer(Modifier.height(14.dp))
-        Box(
-            Modifier.heightIn(min = 48.dp).clip(CircleShape)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                .clickable(role = Role.Button, onClick = onExplore)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                stringResource(Res.string.trip_explore_places),
-                style = compactTripActionTextStyle(),
-                color = tripAccent(),
-                textAlign = TextAlign.Center,
-            )
-        }
+        OrbitOutlinedButton(stringResource(Res.string.trip_explore_places), onClick = onExplore)
     }
 }
 

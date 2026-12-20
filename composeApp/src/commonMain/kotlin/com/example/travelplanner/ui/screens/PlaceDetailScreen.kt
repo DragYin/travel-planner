@@ -50,13 +50,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.travelplanner.data.Place
 import com.example.travelplanner.data.planning.PlaceFeedback
 import com.example.travelplanner.resources.Res
+import com.example.travelplanner.ui.theme.OrbitControls
 import com.example.travelplanner.resources.detail_back_background
 import com.example.travelplanner.resources.detail_bookmark_background
 import com.example.travelplanner.resources.detail_location
@@ -244,11 +244,12 @@ private fun DestinationActions(compact: Boolean, onEnterPlan: () -> Unit, onView
         horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DetailAction(
-            stringResource(Res.string.places_plan), primary = true, onClick = onEnterPlan, modifier = Modifier.weight(1f),
+        TripPrimaryButton(
+            stringResource(Res.string.places_plan), enabled = true, onClick = onEnterPlan,
+            modifier = Modifier.weight(1f), compact = true,
         )
-        DetailAction(
-            stringResource(Res.string.places_view_other), primary = false, onClick = onViewOther, modifier = Modifier.weight(1f),
+        OrbitOutlinedButton(
+            stringResource(Res.string.places_view_other), onClick = onViewOther, modifier = Modifier.weight(1f),
         )
     }
 }
@@ -261,9 +262,9 @@ private fun DetailResourceLink(
     modifier: Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(16.dp)
+    val shape = OrbitControls.shape
     Row(
-        modifier.heightIn(min = 48.dp).clip(shape).background(colors.surfaceContainerLow)
+        modifier.heightIn(min = OrbitControls.touchSize).clip(shape).background(colors.surfaceContainerLow)
             .border(1.dp, colors.outlineVariant, shape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 9.dp),
@@ -449,45 +450,6 @@ private fun DestinationFact(icon: DrawableResource, label: String, value: String
             color = if (onClick != null) colors.primary else if (dark) colors.onSurfaceVariant else DetailMuted,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (onClick != null) FontWeight.SemiBold else FontWeight.Medium,
-        )
-    }
-}
-
-@Composable
-private fun DetailAction(label: String, primary: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val shape = if (primary) RoundedCornerShape(20.dp) else CircleShape
-    val colors = MaterialTheme.colorScheme
-    val dark = colors.surface.luminance() < 0.5f
-    val fill = when {
-        dark && primary -> colors.primary
-        dark -> colors.surfaceContainer
-        primary -> DetailInk
-        else -> Color.White
-    }
-    val ink = when {
-        dark && primary -> colors.onPrimary
-        dark -> colors.onSurface
-        primary -> Color.White
-        else -> DetailInk
-    }
-    val outline = when {
-        dark && primary -> colors.primary
-        dark -> colors.outline
-        else -> DetailInk
-    }
-    Box(
-        modifier.heightIn(min = 54.dp).shadow(if (primary) 7.dp else 0.dp, shape).clip(shape)
-            .background(fill)
-            .border(1.dp, outline, shape).clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            color = ink,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
         )
     }
 }

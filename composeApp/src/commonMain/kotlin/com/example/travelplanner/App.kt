@@ -96,6 +96,7 @@ import com.example.travelplanner.ui.screens.ProfileScreen
 import com.example.travelplanner.ui.screens.DestinationGuideScreen
 import com.example.travelplanner.ui.screens.DestinationWeatherScreen
 import com.example.travelplanner.ui.screens.HomeScreen
+import com.example.travelplanner.ui.screens.OrbitSnackbar
 import com.example.travelplanner.ui.screens.ItineraryEmailDraft
 import com.example.travelplanner.ui.screens.ItineraryScreen
 import com.example.travelplanner.ui.screens.JourneyNavigationBar
@@ -870,6 +871,7 @@ fun App(
                 SnackbarHost(
                     snackbar,
                     Modifier.align(Alignment.BottomCenter).padding(bottom = if (onHome) 66.dp else 0.dp),
+                    snackbar = { OrbitSnackbar(it) },
                 )
             }
         }

@@ -2,6 +2,7 @@
 <resources>
     <string name="core_app_brand">Orbit</string>
     <string name="core_splash_tagline">Adventure Awaits, Let’s Orbit</string>
+    <string name="notice_dismiss">Dismiss notification</string>
     <string name="core_back">Back</string>
     <string name="core_loading">Loading</string>
     <string name="core_retry">Retry</string>

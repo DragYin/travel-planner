@@ -26,16 +26,13 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -46,7 +43,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.example.travelplanner.resources.Res
+import com.example.travelplanner.ui.theme.OrbitControls
 import com.example.travelplanner.resources.places_close_sort
 import com.example.travelplanner.resources.places_sort
 import com.example.travelplanner.ui.layout.LocalOrbitWindowHinge
@@ -168,25 +165,7 @@ private fun SortOptionsContent(
                 color = colors.onSurface,
                 style = MaterialTheme.typography.titleLarge,
             )
-            Box(
-                Modifier.size(48.dp).clip(CircleShape)
-                    .clickable(enabled = enabled, role = Role.Button, onClick = onDismiss)
-                    .semantics { contentDescription = closeLabel },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    Modifier.size(38.dp).background(colors.surface, CircleShape)
-                        .border(1.dp, colors.outlineVariant, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Canvas(Modifier.size(14.dp)) {
-                        val from = size.width * 0.21f
-                        val to = size.width * 0.79f
-                        drawLine(colors.onSurface, Offset(from, from), Offset(to, to), 1.8.dp.toPx(), StrokeCap.Round)
-                        drawLine(colors.onSurface, Offset(from, to), Offset(to, from), 1.8.dp.toPx(), StrokeCap.Round)
-                    }
-                }
-            }
+            OrbitCloseButton(closeLabel, enabled, onDismiss)
         }
         Column(Modifier.selectableGroup()) {
             DiscoveryOrder.entries.forEachIndexed { index, option ->
@@ -213,7 +192,7 @@ private fun SortOptionsContent(
 private fun SortChoice(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
-    val shape = RoundedCornerShape(14.dp)
+    val shape = OrbitControls.shape
     val raised = if (selected) {
         val top = if (dark) lerp(colors.surfaceContainerHigh, colors.onSurface, 0.08f)
             else lerp(colors.surface, colors.primaryContainer, 0.10f)
@@ -243,7 +222,7 @@ private fun SortChoice(label: String, selected: Boolean, enabled: Boolean, onCli
         )
         Canvas(Modifier.size(20.dp)) {
             if (selected) {
-                drawCircle(colors.primary)
+                drawCircle(OrbitControls.gradient)
                 val check = Path().apply {
                     moveTo(size.width * 0.26f, size.height * 0.51f)
                     lineTo(size.width * 0.43f, size.height * 0.67f)
@@ -251,7 +230,7 @@ private fun SortChoice(label: String, selected: Boolean, enabled: Boolean, onCli
                 }
                 drawPath(
                     check,
-                    colors.onPrimary,
+                    OrbitControls.onGradient,
                     style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
                 )
             } else {

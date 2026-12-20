@@ -1,5 +1,6 @@
 package com.example.travelplanner.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -7,19 +8,26 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -28,7 +36,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -50,24 +57,14 @@ import com.example.travelplanner.resources.trip_date_range
 import com.example.travelplanner.resources.trip_date_short
 import com.example.travelplanner.resources.trip_month_names
 import com.example.travelplanner.resources.trip_short_month_names
+import com.example.travelplanner.ui.theme.OrbitControls
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun tripAccent(): Color = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
-    Color(0xFFFFAE7F)
-} else {
-    Color(0xFFBC4015)
-}
-
-@Composable
-internal fun tripOnAccent(): Color = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
-    Color(0xFF381606)
-} else {
-    Color.White
-}
+internal fun tripAccent(): Color = MaterialTheme.colorScheme.primary
 
 @Composable
 internal fun TripTopBar(title: String, onBack: () -> Unit, backEnabled: Boolean = true) {
@@ -91,7 +88,7 @@ internal fun OrbitBackButton(onBack: () -> Unit, modifier: Modifier = Modifier, 
     val colors = MaterialTheme.colorScheme
     val backLabel = stringResource(Res.string.trip_back)
     Box(
-        modifier.size(48.dp).clip(CircleShape)
+        modifier.size(OrbitControls.touchSize).clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onBack)
             .semantics { contentDescription = backLabel },
         contentAlignment = Alignment.Center,
@@ -272,35 +269,90 @@ internal fun TripPrimaryButton(
     compact: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
-    val gradient = if (enabled) listOf(Color(0xFFFC4B08), Color(0xFFFFA360))
-        else listOf(colors.surfaceVariant, colors.surfaceVariant)
-    val ink = if (enabled) Color(0xFF2A1005) else colors.onSurfaceVariant
-    val shape = RoundedCornerShape(if (compact || planningStep) 10.dp else 16.dp)
-    val minimumHeight = when {
-        compact -> 48.dp
-        planningStep -> 54.dp
-        else -> 52.dp
-    }
-    val brush = Brush.horizontalGradient(gradient)
-    val control = modifier.fillMaxWidth().heightIn(min = minimumHeight).clip(shape)
-    val surface = if (compact) {
-        control.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(vertical = 3.dp).clip(shape).background(brush)
-    } else {
-        control.background(brush).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-    }
+    val shape = if (compact || planningStep) OrbitControls.compactShape else OrbitControls.shape
     Box(
-        surface.padding(
-            horizontal = if (compact) CompactTripActionHorizontalPadding else 14.dp,
-            vertical = if (compact) 7.dp else 12.dp,
-        ),
+        modifier.fillMaxWidth().heightIn(min = if (planningStep) 54.dp else OrbitControls.touchSize)
+            .clip(shape)
+            .then(if (enabled) Modifier.background(OrbitControls.gradient) else Modifier.background(colors.surfaceContainerHigh))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(
+                horizontal = if (compact) CompactTripActionHorizontalPadding else 14.dp,
+                vertical = if (compact) 7.dp else 12.dp,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             label,
             style = if (compact) compactTripActionTextStyle() else MaterialTheme.typography.titleSmall,
-            fontWeight = if (compact) FontWeight.SemiBold else FontWeight.Bold,
-            color = ink,
+            fontWeight = FontWeight.SemiBold,
+            color = if (enabled) OrbitControls.onGradient else colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+internal fun OrbitOutlinedButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = OrbitControls.touchSize),
+        shape = OrbitControls.compactShape,
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = colors.surfaceContainerLow,
+            contentColor = colors.onSurface,
+        ),
+        border = BorderStroke(1.dp, if (enabled) colors.outline else colors.outlineVariant),
+        contentPadding = PaddingValues(horizontal = CompactTripActionHorizontalPadding, vertical = 7.dp),
+    ) {
+        if (leading != null) {
+            leading()
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(
+            label,
+            modifier = if (trailing != null) Modifier.weight(1f) else Modifier,
+            style = compactTripActionTextStyle(),
+            textAlign = if (trailing != null) TextAlign.Start else TextAlign.Center,
+        )
+        if (trailing != null) {
+            Spacer(Modifier.width(8.dp))
+            trailing()
+        }
+    }
+}
+
+@Composable
+internal fun OrbitChoice(
+    label: String,
+    selected: Boolean,
+    role: Role,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier.heightIn(min = OrbitControls.touchSize)
+            .shadow(if (selected) 3.dp else 0.dp, OrbitControls.shape)
+            .clip(OrbitControls.shape)
+            .then(if (selected) Modifier.background(OrbitControls.gradient) else Modifier.background(colors.surfaceContainerHigh))
+            .selectable(selected, role = role, onClick = onSelect)
+            .padding(horizontal = 6.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            color = if (selected) OrbitControls.onGradient else colors.onSurface,
+            style = compactTripActionTextStyle(),
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             textAlign = TextAlign.Center,
         )
     }
