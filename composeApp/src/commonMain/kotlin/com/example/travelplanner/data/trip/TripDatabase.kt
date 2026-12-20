@@ -21,8 +21,11 @@ import com.example.travelplanner.data.planning.TravelPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.json.Json
 
 internal const val TripDatabaseName = "travel-planner.db"
+private const val SyncTripIdsKey = "sync.tripIds"
+private const val SyncPartLength = 256 * 1024
 
 @Entity(tableName = "trips")
 internal data class TripEntity(
@@ -90,6 +93,10 @@ internal abstract class TripDao {
     }
 
     @Transaction
+    @Query("SELECT * FROM trips ORDER BY id")
+    protected abstract suspend fun loadTrips(): List<TripWithActivities>
+
+    @Transaction
     @Query("SELECT * FROM trips WHERE id = :id")
     abstract suspend fun loadTrip(id: Long): TripWithActivities?
 
@@ -128,6 +135,68 @@ internal abstract class TripDao {
             })
         }
         return tripId
+    }
+
+    @Query("SELECT value FROM app_preferences WHERE `key` LIKE 'sync.state.%' ORDER BY `key`")
+    protected abstract suspend fun loadSyncParts(): List<String>
+
+    @Query("DELETE FROM app_preferences WHERE `key` LIKE 'sync.state.%'")
+    protected abstract suspend fun deleteSyncParts()
+
+    @Transaction
+    open suspend fun readSyncState(): String? =
+        loadSyncParts().takeIf { it.isNotEmpty() }?.joinToString("")
+
+    @Transaction
+    open suspend fun writeSyncState(state: String) {
+        // A pending upload and the last confirmed snapshot can span several MiB.
+        deleteSyncParts()
+        var offset = 0
+        do {
+            var end = minOf(offset + SyncPartLength, state.length)
+            if (end < state.length && state[end].isLowSurrogate()) end--
+            val key = "sync.state." + offset.toString().padStart(10, '0')
+            savePreference(AppPreference(key, state.substring(offset, end)))
+            offset = end
+        } while (offset < state.length)
+    }
+
+    @Transaction
+    open suspend fun reconcileSync(transform: (SyncData, String?) -> Pair<SyncData, String>) {
+        // IDs used for navigation stay local. Assign a sync ID lazily to each pre-sync trip.
+        val ids = loadPreference(SyncTripIdsKey)?.let { Json.decodeFromString<Map<Long, String>>(it) }.orEmpty()
+        val localIds = mutableMapOf<String, Long>()
+        val trips = loadTrips().associate { row ->
+            val trip = row.trip
+            val id = ids[trip.id] ?: newSyncId()
+            check(localIds.put(id, trip.id) == null)
+            id to SyncTrip(id, trip.placeId, trip.startEpochDay, trip.endEpochDay, row.orderedActivities())
+        }
+        val saved = decodePreferenceIds(loadPreference(SavedPlaceIdsKey))
+        val state = readSyncState()
+        val (next, nextState) = transform(SyncData(trips, saved), state)
+
+        for (id in trips.keys - next.trips.keys) {
+            check(deleteTrip(localIds.getValue(id)) == 1)
+        }
+        val nextIds = mutableMapOf<Long, String>()
+        for ((id, trip) in next.trips) {
+            require(id == trip.id)
+            val localId = if (trip == trips[id]) {
+                localIds.getValue(id)
+            } else {
+                saveTrip(
+                    TripEntity(localIds[id] ?: 0L, trip.placeId, trip.startEpochDay, trip.endEpochDay),
+                    trip.activities,
+                )
+            }
+            nextIds[localId] = id
+        }
+        if (nextIds != ids) savePreference(AppPreference(SyncTripIdsKey, Json.encodeToString(nextIds)))
+        if (next.savedPlaces != saved) {
+            savePreference(AppPreference(SavedPlaceIdsKey, next.savedPlaces.sorted().joinToString(",")))
+        }
+        if (state != nextState) writeSyncState(nextState)
     }
 }
 

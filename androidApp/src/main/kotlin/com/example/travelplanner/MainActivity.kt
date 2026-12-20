@@ -21,11 +21,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.IntRect
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
+import com.example.travelplanner.data.account.OrbitAccountClient
+import com.example.travelplanner.data.account.SyncHttpException
+import com.example.travelplanner.data.trip.SyncReply
 import com.example.travelplanner.data.trip.openTripStore
 import com.example.travelplanner.data.weather.OpenMeteoForecastSource
 import com.example.travelplanner.ui.layout.OrbitWindowHinge
+import java.io.IOException
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,6 +56,9 @@ class MainActivity : ComponentActivity() {
                     onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
                 }
             }
+            if (session.restoring) return@setContent
+            val foreground by lifecycle.currentStateFlow.collectAsState()
+            val token = session.token
             val account = session.identity
             key(account?.accountId) {
                 val tripStore = remember { openTripStore(applicationContext, account) }
@@ -60,6 +68,18 @@ class MainActivity : ComponentActivity() {
                 App(
                     tripStore,
                     account = account,
+                    syncActive = token != null && foreground.isAtLeast(Lifecycle.State.STARTED),
+                    syncRequest = { body ->
+                        try {
+                            SyncReply(200, OrbitAccountClient.sync(checkNotNull(token), body))
+                        } catch (failure: SyncHttpException) {
+                            SyncReply(failure.status)
+                        } catch (_: IOException) {
+                            SyncReply(0)
+                        }
+                    },
+                    onSessionExpired = { if (token != null) session.invalidate(token) },
+                    sessionExpired = session.expired,
                     authenticate = session::authenticate,
                     onAccountChanged = session::switchTo,
                     onCopyRecoveryCode = ::copyRecoveryCode,

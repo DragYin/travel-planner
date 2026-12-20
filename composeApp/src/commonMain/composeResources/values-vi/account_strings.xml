@@ -4,7 +4,7 @@
     <string name="account_register">Tạo tài khoản</string>
     <string name="account_recover">Đặt lại mật khẩu</string>
     <string name="account_login_intro">Chào mừng bạn trở lại Orbit</string>
-    <string name="account_register_intro">Chuyến đi được lưu trên thiết bị này.</string>
+    <string name="account_register_intro">Đồng bộ chuyến đi và địa điểm đã lưu trên các máy.</string>
     <string name="account_recover_intro">Nhập mã khôi phục đã lưu để đặt mật khẩu mới.</string>
     <string name="account_username">Tên đăng nhập</string>
     <string name="account_username_hint">Dùng 3–30 ký tự gồm chữ a–z, số hoặc dấu gạch dưới.</string>

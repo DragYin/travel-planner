@@ -35,6 +35,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.travelplanner.data.trip.LocalTravelerProfile
+import com.example.travelplanner.data.trip.SyncStatus
+import com.example.travelplanner.resources.sync_now
+import com.example.travelplanner.resources.sync_working
+import com.example.travelplanner.resources.sync_current
+import com.example.travelplanner.resources.sync_offline
+import com.example.travelplanner.resources.sync_error
+import com.example.travelplanner.resources.sync_size
+import com.example.travelplanner.resources.sync_conflict
+import com.example.travelplanner.resources.sync_expired
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.account_reissue
 import com.example.travelplanner.resources.account_reissue_description
@@ -56,6 +65,8 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ProfileScreen(
     username: String?,
     profile: LocalTravelerProfile?,
+    syncStatus: SyncStatus,
+    onSync: () -> Unit,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onReissue: () -> Unit,
@@ -87,6 +98,24 @@ internal fun ProfileScreen(
             val separator = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
             Column(Modifier.fillMaxWidth()) {
                 HorizontalDivider(thickness = Dp.Hairline, color = separator)
+                if (username != null) {
+                    val message = when (syncStatus) {
+                        SyncStatus.Working -> Res.string.sync_working
+                        SyncStatus.Current -> Res.string.sync_current
+                        SyncStatus.Offline -> Res.string.sync_offline
+                        SyncStatus.Expired -> Res.string.sync_expired
+                        SyncStatus.Conflict -> Res.string.sync_conflict
+                        SyncStatus.TooLarge -> Res.string.sync_size
+                        SyncStatus.Retry -> Res.string.sync_error
+                    }
+                    ProfileLink(
+                        stringResource(Res.string.sync_now),
+                        stringResource(message),
+                        onSync,
+                        enabled = syncStatus != SyncStatus.Working,
+                    ) { SyncGlyph(MaterialTheme.colorScheme.primary) }
+                    HorizontalDivider(thickness = Dp.Hairline, color = separator)
+                }
                 ProfileLink(
                     stringResource(Res.string.profile_companions),
                     stringResource(Res.string.profile_companions_description),
@@ -121,10 +150,17 @@ internal fun ProfileScreen(
 }
 
 @Composable
-private fun ProfileLink(title: String, description: String, onClick: () -> Unit, icon: @Composable (Color) -> Unit) {
+private fun ProfileLink(
+    title: String,
+    description: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    icon: @Composable (Color) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
+        enabled = enabled,
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
         shape = RoundedCornerShape(14.dp),
         color = Color.Transparent,
@@ -159,6 +195,27 @@ private fun ProfileLink(title: String, description: String, onClick: () -> Unit,
                 modifier = Modifier.size(14.dp).rotate(180f),
             )
         }
+    }
+}
+
+@Composable
+private fun SyncGlyph(tint: Color) {
+    Canvas(Modifier.size(21.dp)) {
+        val u = size.width / 24f
+        val stroke = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val path = Path().apply {
+            moveTo(3 * u, 10 * u)
+            cubicTo(5 * u, 2 * u, 16 * u, u, 21 * u, 9 * u)
+            moveTo(21 * u, 4 * u)
+            lineTo(21 * u, 9 * u)
+            lineTo(16 * u, 9 * u)
+            moveTo(21 * u, 14 * u)
+            cubicTo(19 * u, 22 * u, 8 * u, 23 * u, 3 * u, 15 * u)
+            moveTo(3 * u, 20 * u)
+            lineTo(3 * u, 15 * u)
+            lineTo(8 * u, 15 * u)
+        }
+        drawPath(path, tint, style = stroke)
     }
 }
 

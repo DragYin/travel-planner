@@ -4,7 +4,7 @@
     <string name="account_register">Create account</string>
     <string name="account_recover">Reset password</string>
     <string name="account_login_intro">Welcome back to Orbit</string>
-    <string name="account_register_intro">Your trips stay on this device.</string>
+    <string name="account_register_intro">Sync trips and saved places across your phones.</string>
     <string name="account_recover_intro">Use the code you saved to choose a new password.</string>
     <string name="account_username">Username</string>
     <string name="account_username_hint">Use 3–30 letters (a–z), numbers or underscores.</string>

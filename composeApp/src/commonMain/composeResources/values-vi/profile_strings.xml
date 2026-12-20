@@ -6,7 +6,7 @@
     <string name="profile_local">Hồ sơ trên máy</string>
     <string name="profile_signed_in">Đã đăng nhập</string>
     <string name="profile_guest_description">Chuyến đi của khách được lưu riêng trên máy này.</string>
-    <string name="profile_account_description">Chuyến đi của @%1$s được lưu riêng trên máy này.</string>
+    <string name="profile_account_description">Chuyến đi và địa điểm đã lưu của @%1$s dùng được cả khi ngoại tuyến.</string>
     <string name="profile_sign_in">Đăng nhập</string>
     <string name="profile_sign_out">Đăng xuất</string>
     <string name="profile_companions">Bạn đồng hành</string>
@@ -18,4 +18,12 @@
     <string name="profile_name_required">Nhập tên hiển thị của bạn.</string>
     <string name="profile_role_required">Nhập vai trò du lịch của bạn.</string>
     <string name="profile_save">Lưu hồ sơ</string>
+    <string name="sync_now">Đồng bộ ngay</string>
+    <string name="sync_working">Đang đồng bộ…</string>
+    <string name="sync_current">Đã đồng bộ</string>
+    <string name="sync_offline">Đã lưu trên máy. Kết nối lại Tailscale để đồng bộ.</string>
+    <string name="sync_error">Chưa đồng bộ được. Thay đổi vẫn còn trên máy. Nhấn để thử lại.</string>
+    <string name="sync_size">Dữ liệu vượt 2 MiB. Thay đổi mới chỉ được lưu trên máy này.</string>
+    <string name="sync_conflict">Hai máy cùng sửa chuyến đi. Hãy kiểm tra các bản trong mục Chuyến đi.</string>
+    <string name="sync_expired">Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để đồng bộ.</string>
 </resources>
