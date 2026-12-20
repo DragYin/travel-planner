@@ -23,8 +23,8 @@ android {
         applicationId = "com.example.travelplanner"
         minSdk = 26
         targetSdk = 37
-        versionCode = 8
-        versionName = "1.2.0"
+        versionCode = 9
+        versionName = "1.2.1"
     }
 
     val betaReleaseSigning = if (hasBetaSigning) {
@@ -44,11 +44,22 @@ android {
         signingConfig = betaReleaseSigning
     }
 
+    androidResources {
+        generateLocaleConfig = true
+        localeFilters += listOf("en", "vi")
+    }
+
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     buildFeatures.compose = true
 }
 
 dependencies {
     implementation(project(":composeApp"))
-    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.window:window:1.5.1")
 }
