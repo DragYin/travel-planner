@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_login">Sign in</string>
+    <string name="account_register">Create account</string>
+    <string name="account_recover">Reset password</string>
+    <string name="account_login_intro">Welcome back to Orbit</string>
+    <string name="account_register_intro">Your trips stay on this device.</string>
+    <string name="account_recover_intro">Use the code you saved to choose a new password.</string>
+    <string name="account_username">Username</string>
+    <string name="account_username_hint">Use 3–30 letters (a–z), numbers or underscores.</string>
+    <string name="account_password">Password</string>
+    <string name="account_password_hint">Use 10–128 characters.</string>
+    <string name="account_new_password">New password</string>
+    <string name="account_confirm">Confirm password</string>
+    <string name="account_show">Show password</string>
+    <string name="account_hide">Hide password</string>
+    <string name="account_forgot">Forgot password?</string>
+    <string name="account_back_login">Back to sign in</string>
+    <string name="account_code">Recovery code</string>
+    <string name="account_code_hint">Enter all 32 characters of your recovery code.</string>
+    <string name="account_mismatch">The passwords do not match.</string>
+    <string name="account_invalid">Check your details and try again.</string>
+    <string name="account_unauthorized">Incorrect username or password.</string>
+    <string name="account_incorrect_code">Check your username and the latest recovery code.</string>
+    <string name="account_taken">That username is taken. Try another one.</string>
+    <string name="account_throttled">Too many attempts. Please try again later.</string>
+    <string name="account_offline">Cannot reach Orbit. Check your Tailscale connection and try again.</string>
+    <string name="account_unavailable">The account service is unavailable. Try again later.</string>
+    <string name="account_network">Connect to the private Orbit network with Tailscale to use your account.</string>
+    <string name="account_working">Please wait…</string>
+    <string name="account_save_code">Save your recovery code</string>
+    <string name="account_save_code_hint">Keep this code somewhere safe. You will need it to reset your password. Only this new code works.</string>
+    <string name="account_copy">Copy code</string>
+    <string name="account_copied">Code copied</string>
+    <string name="account_acknowledge">I saved my code</string>
+    <string name="account_show_code">Show recovery code</string>
+    <string name="account_hide_code">Hide recovery code</string>
+</resources>

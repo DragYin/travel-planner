@@ -23,9 +23,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -53,6 +53,7 @@ import com.example.travelplanner.data.weather.forecastDayCount
 import com.example.travelplanner.data.weather.forecastTimeZone
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.icon_weather
+import com.example.travelplanner.resources.journey_guide_open_failed
 import com.example.travelplanner.resources.weather_as_of
 import com.example.travelplanner.resources.weather_attribution
 import com.example.travelplanner.resources.weather_celsius
@@ -78,7 +79,6 @@ import com.example.travelplanner.resources.weather_south_portal
 import com.example.travelplanner.resources.weather_temp_range
 import com.example.travelplanner.resources.weather_thunderstorm
 import com.example.travelplanner.resources.weather_title
-import kotlin.time.Clock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
@@ -93,29 +93,32 @@ internal fun DestinationWeatherScreen(
     onBack: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val today = Clock.System.now().toLocalDateTime(forecastTimeZone).date
-    var selectedDay by rememberSaveable(place.id, initialEpochDay) {
-        mutableLongStateOf(initialEpochDay ?: today.toEpochDays())
-    }
+    val localTime = rememberJourneyLocalTime(forecastTimeZone)
+    val today by remember(localTime) { derivedStateOf { localTime.value.date } }
+    var chosenDay by rememberSaveable(place.id, initialEpochDay) { mutableStateOf(initialEpochDay) }
+    val selectedDay = chosenDay ?: today.toEpochDays()
     var refresh by remember(place.id) { mutableIntStateOf(0) }
-    var report by remember(place.id, forecastSource) { mutableStateOf<ForecastReport?>(null) }
-    var loading by remember(place.id, forecastSource) { mutableStateOf(true) }
-    LaunchedEffect(place.id, forecastSource, refresh) {
+    var report by remember(place.id, forecastSource, today) { mutableStateOf<ForecastReport?>(null) }
+    var loading by remember(place.id, forecastSource, today) { mutableStateOf(true) }
+    LaunchedEffect(place.id, forecastSource, today, refresh) {
         loading = true
         report = forecastSource.forecast(place.id, refresh = refresh > 0)
         loading = false
     }
 
     val selectedDate = LocalDate.fromEpochDays(selectedDay)
-    val day = report?.days?.firstOrNull { it.date == selectedDate }
-    val current = report?.current?.takeIf { it.modelTime.date == today && selectedDate == today }
     val inHorizon = selectedDay in today.toEpochDays() until today.toEpochDays() + forecastDayCount
-    val dates = remember(today, initialEpochDay) {
+    val latest = report?.takeIf { inHorizon }
+    val day = latest?.days?.firstOrNull { it.date == selectedDate }
+    val saved = latest?.savedAfterFailedRefresh == true
+    val current = latest?.current?.takeIf {
+        day != null && !saved && it.modelTime.date == today && selectedDate == today
+    }
+    val dates = remember(today, initialEpochDay, selectedDate) {
         val availableDates = List(forecastDayCount) { LocalDate.fromEpochDays(today.toEpochDays() + it) }
         val planned = initialEpochDay?.let(LocalDate::fromEpochDays)
-        if (planned != null && planned !in availableDates) (availableDates + planned).sorted() else availableDates
+        (availableDates + listOfNotNull(planned, selectedDate)).distinct().sorted()
     }
-    val uriHandler = LocalUriHandler.current
 
     OrbitFeatureScreen(title = stringResource(Res.string.weather_title), onBack = onBack, compactHeader = true) {
         val currentTemperature = current?.temperature
@@ -128,7 +131,7 @@ internal fun DestinationWeatherScreen(
             },
             condition = current?.conditionCode ?: day?.conditionCode,
             date = selectedDate,
-            now = currentTemperature != null && report?.savedAfterFailedRefresh != true,
+            now = currentTemperature != null,
         )
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
@@ -148,14 +151,13 @@ internal fun DestinationWeatherScreen(
                         OrbitDateTab(
                             label = tripDateLabel(date, short = true),
                             selected = date == selectedDate,
-                            onSelect = { selectedDay = date.toEpochDays() },
+                            onSelect = { chosenDay = date.toEpochDays() },
                             modifier = Modifier.widthIn(min = 64.dp),
                         )
                     }
                 }
             }
         }
-        val latest = report
         when {
             !inHorizon -> ForecastMessage(stringResource(Res.string.weather_date_unavailable))
             loading && day == null -> {
@@ -167,10 +169,10 @@ internal fun DestinationWeatherScreen(
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             day == null -> ForecastMessage(stringResource(Res.string.weather_no_forecast))
-            else -> ForecastDetails(day, latest?.savedAfterFailedRefresh == true)
+            else -> ForecastDetails(day, saved)
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (latest != null) {
+            if (latest != null && day != null) {
                 val localUpdate = latest.fetchedAt.toLocalDateTime(forecastTimeZone)
                 val time = localUpdate.time.toString().take(5)
                 Text(
@@ -179,39 +181,56 @@ internal fun DestinationWeatherScreen(
                     color = colors.onSurfaceVariant,
                 )
             }
-            DetailUtilityAction(
-                label = stringResource(if (latest == null) Res.string.weather_retry else Res.string.weather_refresh),
-                glyph = DetailUtilityGlyph.Refresh,
-                onClick = { refresh++ },
-                enabled = !loading,
-                loading = loading && day != null,
-            )
-            HorizontalDivider(color = colors.outlineVariant)
-            ForecastAttribution {
-                uriHandler.openUri("https://open-meteo.com/en/docs")
+            if (inHorizon) {
+                DetailUtilityAction(
+                    label = stringResource(if (day == null) Res.string.weather_retry else Res.string.weather_refresh),
+                    glyph = DetailUtilityGlyph.Refresh,
+                    onClick = { refresh++ },
+                    enabled = !loading,
+                    loading = loading && day != null,
+                )
             }
+            HorizontalDivider(color = colors.outlineVariant)
+            SourceAttribution(stringResource(Res.string.weather_attribution), "https://open-meteo.com/en/docs")
         }
     }
 }
 
 @Composable
-private fun ForecastAttribution(onOpen: () -> Unit) {
+internal fun SourceAttribution(label: String, url: String) {
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    val uriHandler = LocalUriHandler.current
+    var openFailed by remember(url) { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
-            .clickable(role = Role.Button, onClick = onOpen)
+            .clickable(role = Role.Button) {
+                openFailed = try {
+                    uriHandler.openUri(url)
+                    false
+                } catch (_: RuntimeException) {
+                    // Android may have no browser or block an external activity by policy.
+                    true
+                }
+            }
             .padding(vertical = 7.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            stringResource(Res.string.weather_attribution),
+            label,
             modifier = Modifier.weight(1f, fill = false),
             style = MaterialTheme.typography.bodySmall,
             color = ink,
             textDecoration = TextDecoration.Underline,
         )
         DetailUtilityIcon(DetailUtilityGlyph.ExternalLink, ink)
+    }
+    if (openFailed) {
+        Text(
+            stringResource(Res.string.journey_guide_open_failed),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
     }
 }
 

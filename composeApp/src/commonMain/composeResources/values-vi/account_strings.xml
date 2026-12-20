@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_login">Đăng nhập</string>
+    <string name="account_register">Tạo tài khoản</string>
+    <string name="account_recover">Đặt lại mật khẩu</string>
+    <string name="account_login_intro">Chào mừng bạn trở lại Orbit</string>
+    <string name="account_register_intro">Chuyến đi được lưu trên thiết bị này.</string>
+    <string name="account_recover_intro">Nhập mã khôi phục đã lưu để đặt mật khẩu mới.</string>
+    <string name="account_username">Tên đăng nhập</string>
+    <string name="account_username_hint">Dùng 3–30 ký tự gồm chữ a–z, số hoặc dấu gạch dưới.</string>
+    <string name="account_password">Mật khẩu</string>
+    <string name="account_password_hint">Dùng từ 10 đến 128 ký tự.</string>
+    <string name="account_new_password">Mật khẩu mới</string>
+    <string name="account_confirm">Nhập lại mật khẩu</string>
+    <string name="account_show">Hiện mật khẩu</string>
+    <string name="account_hide">Ẩn mật khẩu</string>
+    <string name="account_forgot">Quên mật khẩu?</string>
+    <string name="account_back_login">Quay lại đăng nhập</string>
+    <string name="account_code">Mã khôi phục</string>
+    <string name="account_code_hint">Nhập đủ 32 ký tự của mã khôi phục.</string>
+    <string name="account_mismatch">Hai mật khẩu chưa khớp.</string>
+    <string name="account_invalid">Kiểm tra lại thông tin rồi thử lại.</string>
+    <string name="account_unauthorized">Tên đăng nhập hoặc mật khẩu chưa đúng.</string>
+    <string name="account_incorrect_code">Kiểm tra lại tên đăng nhập và mã khôi phục mới nhất.</string>
+    <string name="account_taken">Tên đăng nhập đã có người dùng. Hãy chọn tên khác.</string>
+    <string name="account_throttled">Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.</string>
+    <string name="account_offline">Chưa kết nối được với Orbit. Kiểm tra Tailscale rồi thử lại.</string>
+    <string name="account_unavailable">Dịch vụ tài khoản đang gián đoạn. Vui lòng thử lại sau.</string>
+    <string name="account_network">Để dùng tài khoản, hãy kết nối mạng riêng của Orbit qua Tailscale.</string>
+    <string name="account_working">Vui lòng đợi…</string>
+    <string name="account_save_code">Lưu mã khôi phục</string>
+    <string name="account_save_code_hint">Hãy cất mã này ở nơi an toàn để đặt lại mật khẩu khi cần. Chỉ mã mới nhất còn hiệu lực.</string>
+    <string name="account_copy">Sao chép mã</string>
+    <string name="account_copied">Đã sao chép mã</string>
+    <string name="account_acknowledge">Tôi đã lưu mã</string>
+    <string name="account_show_code">Hiện mã khôi phục</string>
+    <string name="account_hide_code">Ẩn mã khôi phục</string>
+</resources>

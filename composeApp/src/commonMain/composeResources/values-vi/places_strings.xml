@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="places_greeting">Chào Jojo 👋</string>
+    <string name="places_greeting">Chào %1$s 👋</string>
+    <string name="places_greeting_guest">Xin chào 👋</string>
     <string name="places_explore">Khám phá thế giới</string>
     <string name="places_popular">Điểm đến phổ biến</string>
     <string name="places_view_all">Xem tất cả</string>
     <string name="places_carousel">Xem dạng thẻ</string>
-    <string name="places_most_viewed">Xem nhiều</string>
-    <string name="places_nearby">Lân cận</string>
-    <string name="places_latest">Mới nhất</string>
-    <string name="places_near_kochi">Gần Kochi · Vị trí minh họa</string>
+    <string name="places_top_rated">Điểm cao</string>
+    <string name="places_name_order">A–Z</string>
+    <string name="places_saved_first">Ưu tiên đã lưu</string>
     <string name="places_no_results">Không tìm thấy địa điểm phù hợp.</string>
     <string name="places_empty_catalog">Chưa có điểm đến nào.</string>
     <string name="places_clear_search">Xóa tìm kiếm</string>

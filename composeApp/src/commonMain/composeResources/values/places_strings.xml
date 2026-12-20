@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="places_greeting">Hi, Jojo 👋</string>
+    <string name="places_greeting">Hi, %1$s 👋</string>
+    <string name="places_greeting_guest">Hello 👋</string>
     <string name="places_explore">Explore the world</string>
     <string name="places_popular">Popular Places</string>
     <string name="places_view_all">View all</string>
     <string name="places_carousel">Carousel</string>
-    <string name="places_most_viewed">Most Viewed</string>
-    <string name="places_nearby">Nearby</string>
-    <string name="places_latest">Latest</string>
-    <string name="places_near_kochi">Near Kochi · Sample location</string>
+    <string name="places_top_rated">Top rated</string>
+    <string name="places_name_order">A–Z</string>
+    <string name="places_saved_first">Saved first</string>
     <string name="places_no_results">No places match your search.</string>
     <string name="places_empty_catalog">No destinations available.</string>
     <string name="places_clear_search">Clear search</string>

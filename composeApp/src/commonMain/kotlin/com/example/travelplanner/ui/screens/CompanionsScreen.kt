@@ -54,7 +54,6 @@ import com.example.travelplanner.resources.companion_dhruv
 import com.example.travelplanner.resources.companion_parth
 import com.example.travelplanner.resources.companion_rohan
 import com.example.travelplanner.resources.companion_rudra
-import com.example.travelplanner.resources.companions_blogger
 import com.example.travelplanner.resources.companions_add
 import com.example.travelplanner.resources.companions_archit_description
 import com.example.travelplanner.resources.companions_creator
@@ -68,13 +67,15 @@ import com.example.travelplanner.resources.companions_profile_title
 import com.example.travelplanner.resources.companions_remove
 import com.example.travelplanner.resources.companions_rudra_description
 import com.example.travelplanner.resources.companions_selected
-import com.example.travelplanner.resources.companions_sign_out
 import com.example.travelplanner.resources.companions_title
 import com.example.travelplanner.resources.inter_regular
 import com.example.travelplanner.resources.inter_semibold
 import com.example.travelplanner.resources.montserrat_bold
 import com.example.travelplanner.resources.places_nav_home
 import com.example.travelplanner.resources.profile_edit
+import com.example.travelplanner.resources.profile_guest
+import com.example.travelplanner.resources.profile_local
+import com.example.travelplanner.resources.profile_signed_in
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.StringResource
@@ -89,7 +90,6 @@ private data class CompanionProfile(
     val description: StringResource,
 )
 
-internal const val DefaultTravelerName = "Rohan"
 private val companions = listOf(
     CompanionProfile(
         id = "archit", name = "Archit", role = Res.string.companions_experiencer,
@@ -113,18 +113,14 @@ private val companions = listOf(
 internal fun CompanionsScreen(
     selectedIds: Set<String>,
     saving: Boolean,
-    isDemoActive: Boolean,
+    username: String?,
     profile: LocalTravelerProfile?,
     onOpenCompanion: (String) -> Unit,
     onEditProfile: () -> Unit,
     onHome: () -> Unit,
-    onSignOut: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val companionFont = FontFamily(
-        Font(Res.font.inter_regular),
-        Font(Res.font.inter_semibold, FontWeight.SemiBold),
-    )
+    val companionFont = travelerFont()
     val separator = colors.outlineVariant.copy(alpha = 0.55f)
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.background), contentAlignment = Alignment.TopCenter) {
         val rowHeight = if (maxWidth < 360.dp || LocalDensity.current.fontScale > 1.3f) 92.dp else 109.dp
@@ -142,7 +138,7 @@ internal fun CompanionsScreen(
                 fontSize = 26.sp,
                 lineHeight = 32.sp,
             )
-            TravelerProfileRow(profile, companionFont, rowHeight, enabled = !saving, onEditProfile = onEditProfile)
+            TravelerProfileRow(profile, username, companionFont, rowHeight, enabled = !saving, onEditProfile = onEditProfile)
             HorizontalDivider(thickness = Dp.Hairline, color = separator)
             companions.forEach { companion ->
                 CompanionRow(
@@ -155,31 +151,35 @@ internal fun CompanionsScreen(
                 )
                 HorizontalDivider(thickness = Dp.Hairline, color = separator)
             }
-            if (isDemoActive) {
-                SignOutAction(companionFont, enabled = !saving, onClick = onSignOut)
-            } else {
-                Text(
-                    stringResource(Res.string.companions_description),
-                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 16.dp),
-                    color = colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontFamily = companionFont,
-                )
-            }
+            Text(
+                stringResource(Res.string.companions_description),
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 16.dp),
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+                fontFamily = companionFont,
+            )
         }
     }
 }
 
 @Composable
-private fun TravelerProfileRow(
+internal fun travelerFont() = FontFamily(
+    Font(Res.font.inter_regular),
+    Font(Res.font.inter_semibold, FontWeight.SemiBold),
+)
+
+@Composable
+internal fun TravelerProfileRow(
     profile: LocalTravelerProfile?,
+    username: String?,
     font: FontFamily,
     rowHeight: Dp,
     enabled: Boolean,
     onEditProfile: () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val stackAction = maxWidth < 315.dp || LocalDensity.current.fontScale > 1.3f
+        val stackAction = maxWidth < 315.dp || LocalDensity.current.fontScale > 1.3f ||
+            (profile?.name ?: username).orEmpty().length > 16
         Row(
             Modifier.fillMaxWidth().heightIn(min = rowHeight).padding(vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
@@ -188,8 +188,10 @@ private fun TravelerProfileRow(
             Portrait(Res.drawable.companion_rohan)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 ProfileDetails(
-                    name = profile?.name ?: DefaultTravelerName,
-                    role = profile?.role ?: stringResource(Res.string.companions_blogger),
+                    name = profile?.name ?: username ?: stringResource(Res.string.profile_guest),
+                    role = profile?.role ?: stringResource(
+                        if (username == null) Res.string.profile_local else Res.string.profile_signed_in,
+                    ),
                     font = font,
                 )
                 if (stackAction) {
@@ -394,43 +396,5 @@ internal fun CompanionAvatarStack(selectedIds: Set<String>, modifier: Modifier =
                 contentScale = ContentScale.Crop,
             )
         }
-    }
-}
-
-@Composable
-private fun SignOutAction(font: FontFamily, enabled: Boolean, onClick: () -> Unit) {
-    val tint = MaterialTheme.colorScheme.primary
-    Row(
-        Modifier.padding(top = 16.dp).heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Canvas(Modifier.size(22.dp)) {
-            val w = size.width
-            val h = size.height
-            val path = Path().apply {
-                moveTo(w * 0.55f, h * 0.27f)
-                lineTo(w * 0.55f, h * 0.17f)
-                lineTo(w * 0.13f, h * 0.17f)
-                lineTo(w * 0.13f, h * 0.83f)
-                lineTo(w * 0.55f, h * 0.83f)
-                lineTo(w * 0.55f, h * 0.73f)
-                moveTo(w * 0.39f, h * 0.50f)
-                lineTo(w * 0.88f, h * 0.50f)
-                moveTo(w * 0.69f, h * 0.32f)
-                lineTo(w * 0.88f, h * 0.50f)
-                lineTo(w * 0.69f, h * 0.68f)
-            }
-            drawPath(path, tint, style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
-        Text(
-            stringResource(Res.string.companions_sign_out),
-            color = tint,
-            fontFamily = font,
-            fontWeight = FontWeight.SemiBold,
-            style = MaterialTheme.typography.bodyMedium,
-        )
     }
 }

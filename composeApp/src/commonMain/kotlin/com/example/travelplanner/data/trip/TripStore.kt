@@ -32,13 +32,16 @@ data class LocalTravelerProfile(val name: String, val role: String) {
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-class TripStore internal constructor(private val dao: TripDao) {
+class TripStore internal constructor(private val database: TripDatabase) {
+    private val dao = database.tripDao()
+
+    fun close() = database.close()
+
     val trips: Flow<List<TripSummary>> = dao.observeTrips().map { rows -> rows.map { it.toSummary() } }
 
     val themeMode: Flow<ThemeMode> = dao.observePreference(ThemeModeKey).map { name ->
         ThemeMode.entries.firstOrNull { it.name == name } ?: ThemeMode.SYSTEM
     }
-    val demoProfileActive: Flow<Boolean> = dao.observePreference(DemoProfileKey).map { it == "true" }
     val travelerProfile: Flow<LocalTravelerProfile?> = dao.observePreference(TravelerProfileKey).map { value ->
         val fields = value?.split('\n')
         if (fields?.size == 2 && fields.all { it.isNotBlank() }) {
@@ -54,10 +57,6 @@ class TripStore internal constructor(private val dao: TripDao) {
 
     suspend fun setThemeMode(mode: ThemeMode) {
         dao.savePreference(AppPreference(ThemeModeKey, mode.name))
-    }
-
-    suspend fun setDemoProfileActive(active: Boolean) {
-        dao.savePreference(AppPreference(DemoProfileKey, active.toString()))
     }
 
     suspend fun saveTravelerProfile(profile: LocalTravelerProfile) {
@@ -137,7 +136,6 @@ class TripStore internal constructor(private val dao: TripDao) {
 }
 
 private const val ThemeModeKey = "theme_mode"
-private const val DemoProfileKey = "demo_profile_active"
 private const val TravelerProfileKey = "traveler_profile"
 private const val SelectedCompanionsKey = "selected_companions"
 private const val SavedPlaceIdsKey = "saved_place_ids"

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -77,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.travelplanner.data.Place
 import com.example.travelplanner.resources.Res
+import com.example.travelplanner.resources.companion_rohan
 import com.example.travelplanner.resources.home_avatar
 import com.example.travelplanner.resources.home_decor_inner
 import com.example.travelplanner.resources.home_decor_outer
@@ -95,19 +97,19 @@ import com.example.travelplanner.resources.places_empty_catalog
 import com.example.travelplanner.resources.places_explore
 import com.example.travelplanner.resources.places_filter
 import com.example.travelplanner.resources.places_greeting
-import com.example.travelplanner.resources.places_latest
-import com.example.travelplanner.resources.places_most_viewed
+import com.example.travelplanner.resources.places_greeting_guest
+import com.example.travelplanner.resources.places_name_order
 import com.example.travelplanner.resources.places_nav_home
 import com.example.travelplanner.resources.places_nav_saved
 import com.example.travelplanner.resources.icon_profile
 import com.example.travelplanner.resources.places_nav_trips
 import com.example.travelplanner.resources.profile_title
-import com.example.travelplanner.resources.places_near_kochi
-import com.example.travelplanner.resources.places_nearby
 import com.example.travelplanner.resources.places_no_results
 import com.example.travelplanner.resources.places_popular
+import com.example.travelplanner.resources.places_saved_first
 import com.example.travelplanner.resources.places_search_description
 import com.example.travelplanner.resources.places_search_hint
+import com.example.travelplanner.resources.places_top_rated
 import com.example.travelplanner.resources.places_view_all
 import com.example.travelplanner.resources.recommend_for_you
 import org.jetbrains.compose.resources.DrawableResource
@@ -123,14 +125,16 @@ private val Peach = Color(0xFFFFA360)
 private val HomeContentWidth = 960.dp
 
 internal enum class DiscoveryOrder(val label: StringResource) {
-    MostViewed(Res.string.places_most_viewed),
-    Nearby(Res.string.places_nearby),
-    Latest(Res.string.places_latest),
+    TopRated(Res.string.places_top_rated),
+    Name(Res.string.places_name_order),
+    SavedFirst(Res.string.places_saved_first),
 }
 
 @Composable
 fun HomeScreen(
     places: List<Place>,
+    travelerName: String?,
+    savedIds: Set<String>,
     onPlaceSelected: (String) -> Unit,
     onRecommendations: () -> Unit,
     onSavedPlaces: () -> Unit,
@@ -138,7 +142,7 @@ fun HomeScreen(
     onProfile: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    var order by rememberSaveable { mutableStateOf(DiscoveryOrder.MostViewed) }
+    var order by rememberSaveable { mutableStateOf(DiscoveryOrder.TopRated) }
     var showAll by rememberSaveable { mutableStateOf(false) }
     var showSort by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -150,11 +154,10 @@ fun HomeScreen(
         Font(Res.font.montserrat_bold, FontWeight.Bold),
         Font(Res.font.montserrat_semibold, FontWeight.SemiBold),
     )
-    // The offline catalog is ordered by popularity, with Munnar near the sample origin of Kochi.
     val orderedPlaces = when (order) {
-        DiscoveryOrder.MostViewed -> places
-        DiscoveryOrder.Nearby -> places.sortedByDescending { it.location.contains("Kerala", ignoreCase = true) }
-        DiscoveryOrder.Latest -> places.asReversed()
+        DiscoveryOrder.TopRated -> places.sortedByDescending { it.rating.toDoubleOrNull() }
+        DiscoveryOrder.Name -> places.sortedBy { it.name.lowercase() }
+        DiscoveryOrder.SavedFirst -> places.sortedByDescending { it.id in savedIds }
     }
     val visiblePlaces = orderedPlaces.filter { place ->
         place.name.contains(searchTerm, ignoreCase = true) ||
@@ -185,8 +188,14 @@ fun HomeScreen(
                 ) {
                     Column(Modifier.weight(1f).padding(top = 7.dp)) {
                         Text(
-                            stringResource(Res.string.places_greeting), color = ink, fontSize = 28.sp, lineHeight = 34.sp,
+                            text = if (travelerName.isNullOrBlank()) {
+                                stringResource(Res.string.places_greeting_guest)
+                            } else {
+                                stringResource(Res.string.places_greeting, travelerName)
+                            },
+                            color = ink, fontSize = 26.sp, lineHeight = 32.sp,
                             fontFamily = headings, fontWeight = FontWeight.Bold,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             stringResource(Res.string.places_explore),
@@ -196,7 +205,9 @@ fun HomeScreen(
                         )
                     }
                     Image(
-                        painter = painterResource(Res.drawable.home_avatar),
+                        painter = painterResource(
+                            if (travelerName.isNullOrBlank()) Res.drawable.home_avatar else Res.drawable.companion_rohan,
+                        ),
                         contentDescription = stringResource(Res.string.profile_title),
                         modifier = Modifier.size(50.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onProfile),
                         contentScale = ContentScale.Crop,
@@ -253,7 +264,8 @@ fun HomeScreen(
                     }
                 }
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = if (wide) 24.dp else 13.dp).selectableGroup(),
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min)
+                        .padding(horizontal = if (wide) 24.dp else 13.dp).selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     DiscoveryOrder.entries.forEach { option ->
@@ -261,19 +273,17 @@ fun HomeScreen(
                             text = stringResource(option.label),
                             selected = order == option,
                             onSelect = { order = option },
-                            modifier = Modifier.weight(if (option == DiscoveryOrder.MostViewed) 1.32f else 1f),
+                            modifier = Modifier.fillMaxHeight().weight(
+                                when (option) {
+                                    DiscoveryOrder.TopRated -> 1.2f
+                                    DiscoveryOrder.Name -> 0.7f
+                                    DiscoveryOrder.SavedFirst -> 1.4f
+                                },
+                            ),
                         )
                     }
                 }
-                if (order == DiscoveryOrder.Nearby) {
-                    Text(
-                        text = stringResource(Res.string.places_near_kochi),
-                        color = muted,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(start = 24.dp, top = 12.dp),
-                    )
-                }
-                Spacer(Modifier.height(if (order == DiscoveryOrder.Nearby) 17.dp else 37.dp))
+                Spacer(Modifier.height(32.dp))
 
                 when {
                     visiblePlaces.isEmpty() -> {
@@ -328,7 +338,7 @@ fun HomeScreen(
             HomeNavigation(
                 onHome = {
                     query = ""
-                    order = DiscoveryOrder.MostViewed
+                    order = DiscoveryOrder.TopRated
                     showAll = false
                 },
                 onTrips = onTrips,
@@ -518,10 +528,10 @@ private fun OrderChip(text: String, selected: Boolean, onSelect: () -> Unit, mod
         Text(
             text = text,
             color = textColor,
-            fontSize = 15.sp,
+            fontSize = 14.sp,
+            lineHeight = 19.sp,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
         )
     }
 }

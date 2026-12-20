@@ -151,5 +151,5 @@ internal fun openTripStore(builder: RoomDatabase.Builder<TripDatabase>): TripSto
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
-    return TripStore(database.tripDao())
+    return TripStore(database)
 }

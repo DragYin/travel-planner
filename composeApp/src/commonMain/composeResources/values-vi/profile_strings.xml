@@ -2,13 +2,13 @@
 <resources>
     <string name="profile_title">Hồ sơ</string>
     <string name="profile_settings_description">Giao diện và tùy chọn du lịch</string>
-    <string name="profile_guest">Hồ sơ khách</string>
-    <string name="profile_guest_description">Khám phá Orbit với hồ sơ mẫu lưu trên thiết bị này.</string>
-    <string name="profile_demo_active">Hồ sơ Orbit demo</string>
-    <string name="profile_demo_active_description">Phiên demo đang hoạt động trên thiết bị này.</string>
-    <string name="profile_demo_sign_in">Đăng nhập demo</string>
-    <string name="profile_demo_sign_out">Đăng xuất demo</string>
-    <string name="profile_continue_guest">Tiếp tục với tư cách khách</string>
+    <string name="profile_guest">Khách</string>
+    <string name="profile_local">Hồ sơ trên máy</string>
+    <string name="profile_signed_in">Đã đăng nhập</string>
+    <string name="profile_guest_description">Chuyến đi của khách được lưu riêng trên máy này.</string>
+    <string name="profile_account_description">Chuyến đi của @%1$s được lưu riêng trên máy này.</string>
+    <string name="profile_sign_in">Đăng nhập</string>
+    <string name="profile_sign_out">Đăng xuất</string>
     <string name="profile_companions">Bạn đồng hành</string>
     <string name="profile_companions_description">Xem và chọn bạn đồng hành mẫu.</string>
     <string name="profile_edit">Sửa hồ sơ</string>

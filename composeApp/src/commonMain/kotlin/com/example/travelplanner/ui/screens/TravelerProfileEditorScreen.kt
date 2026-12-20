@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import com.example.travelplanner.data.trip.LocalTravelerProfile
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.companion_rohan
-import com.example.travelplanner.resources.companions_blogger
 import com.example.travelplanner.resources.profile_edit
 import com.example.travelplanner.resources.profile_edit_description
 import com.example.travelplanner.resources.profile_name
@@ -43,12 +42,13 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun TravelerProfileEditorScreen(
     profile: LocalTravelerProfile?,
+    username: String?,
     saving: Boolean,
     onSave: (LocalTravelerProfile) -> Unit,
     onBack: () -> Unit,
 ) {
-    val initialName = profile?.name ?: DefaultTravelerName
-    val initialRole = profile?.role ?: stringResource(Res.string.companions_blogger)
+    val initialName = profile?.name ?: username.orEmpty()
+    val initialRole = profile?.role.orEmpty()
     var name by rememberSaveable(initialName) { mutableStateOf(initialName) }
     var role by rememberSaveable(initialRole) { mutableStateOf(initialRole) }
     var submitted by rememberSaveable { mutableStateOf(false) }

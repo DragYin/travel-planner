@@ -44,6 +44,9 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.example.travelplanner.data.Place
+import com.example.travelplanner.data.account.AccountAction
+import com.example.travelplanner.data.account.AccountIdentity
+import com.example.travelplanner.data.account.AccountResult
 import com.example.travelplanner.data.PlaceCatalog
 import com.example.travelplanner.data.planning.JourneyStop
 import com.example.travelplanner.data.planning.TravelPreferences
@@ -78,7 +81,8 @@ import com.example.travelplanner.ui.screens.ChangeDatesScreen
 import com.example.travelplanner.ui.screens.CompanionAvatarStack
 import com.example.travelplanner.ui.screens.CompanionDetailsScreen
 import com.example.travelplanner.ui.screens.CompanionsScreen
-import com.example.travelplanner.ui.screens.DemoProfileScreen
+import com.example.travelplanner.ui.screens.AccountScreen
+import com.example.travelplanner.ui.screens.ProfileScreen
 import com.example.travelplanner.ui.screens.DestinationGuideScreen
 import com.example.travelplanner.ui.screens.DestinationWeatherScreen
 import com.example.travelplanner.ui.screens.HomeScreen
@@ -160,7 +164,10 @@ private data class ChangeDates(val tripId: Long) : NavKey
 private data object Settings : NavKey
 
 @Serializable
-private data object DemoProfile : NavKey
+private data object Profile : NavKey
+
+@Serializable
+private data object AccountAccess : NavKey
 
 @Serializable
 private data object TravelCompanions : NavKey
@@ -197,7 +204,8 @@ private val navigationConfiguration = SavedStateConfiguration {
             subclass(SavedItinerary::class, SavedItinerary.serializer())
             subclass(ChangeDates::class, ChangeDates.serializer())
             subclass(Settings::class, Settings.serializer())
-            subclass(DemoProfile::class, DemoProfile.serializer())
+            subclass(Profile::class, Profile.serializer())
+            subclass(AccountAccess::class, AccountAccess.serializer())
             subclass(TravelCompanions::class, TravelCompanions.serializer())
             subclass(TravelerProfileEditor::class, TravelerProfileEditor.serializer())
             subclass(CompanionDetails::class, CompanionDetails.serializer())
@@ -215,6 +223,13 @@ private fun JourneyStop.toTripActivity(startEpochDay: Long, title: String) =
 fun App(
     tripStore: TripStore,
     forecastSource: ForecastSource,
+    account: AccountIdentity?,
+    accountBusy: Boolean,
+    authenticate: suspend (AccountAction, String, String, String?) -> AccountResult,
+    onAccountChanged: (AccountIdentity?) -> Unit,
+    onCopyRecoveryCode: (String) -> Unit,
+    recoveryToShow: AccountResult.Success?,
+    onRecoveryPending: (AccountResult.Success?) -> Unit,
     windowHinge: OrbitWindowHinge? = null,
     onThemeChanged: (ThemeMode, Boolean) -> Unit = { _, _ -> },
     onComposeItineraryEmail: (String, String) -> Boolean = { _, _ -> false },
@@ -223,7 +238,6 @@ fun App(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val themeMode by tripStore.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
-    val demoProfileActive by tripStore.demoProfileActive.collectAsState(initial = null)
     val travelerProfile by tripStore.travelerProfile.collectAsState(initial = null)
     val selectedCompanions by tripStore.selectedCompanions.collectAsState(initial = null)
     val savedIds by tripStore.savedPlaceIds.collectAsState(initial = null)
@@ -266,7 +280,7 @@ fun App(
             onHome = { openTopLevel(Home) },
             onTrips = { openTopLevel(Trips) },
             onSavedPlaces = { openTopLevel(SavedPlaces) },
-            onProfile = { openTopLevel(DemoProfile) },
+            onProfile = { openTopLevel(Profile) },
         )
     }
 
@@ -402,11 +416,13 @@ fun App(
                         }
                         entry<Home> {
                             HomeScreen(
+                                travelerName = travelerProfile?.name ?: account?.username,
+                                savedIds = savedIds.orEmpty(),
                                 places = PlaceCatalog.places,
                                 onPlaceSelected = { openScreen(PlaceDetail(it)) },
                                 onSavedPlaces = { openScreen(SavedPlaces) },
                                 onTrips = { openScreen(Trips) },
-                                onProfile = { openScreen(DemoProfile) },
+                                onProfile = { openScreen(Profile) },
                                 onRecommendations = { openScreen(Recommendations) },
                             )
                         }
@@ -683,49 +699,48 @@ fun App(
                                 },
                             )
                         }
-                        entry<DemoProfile> {
-                            val active = demoProfileActive
-                            if (active == null) {
-                                OrbitLoadingContent()
-                            } else {
-                                DemoProfileScreen(
-                                    isDemoActive = active,
-                                    profile = travelerProfile,
-                                    saving = savingDiscoveryPreference,
-                                    onToggleDemo = { enabled ->
-                                        saveDiscoveryPreference { tripStore.setDemoProfileActive(enabled) }
-                                    },
-                                    onOpenCompanions = { openScreen(TravelCompanions) },
-                                    onOpenSettings = { openScreen(Settings) },
-                                    onBack = ::popScreen,
-                                )
-                            }
+                        entry<Profile> {
+                            ProfileScreen(
+                                username = account?.username,
+                                profile = travelerProfile,
+                                onSignIn = { openScreen(AccountAccess) },
+                                onSignOut = { onAccountChanged(null) },
+                                onEdit = { openScreen(TravelerProfileEditor) },
+                                onOpenCompanions = { openScreen(TravelCompanions) },
+                                onOpenSettings = { openScreen(Settings) },
+                                onBack = ::popScreen,
+                            )
+                        }
+                        entry<AccountAccess> {
+                            AccountScreen(
+                                submitting = accountBusy,
+                                onBack = ::popScreen,
+                                authenticate = authenticate,
+                                onSignedIn = onAccountChanged,
+                                onCopyRecoveryCode = onCopyRecoveryCode,
+                                recoveryToShow = recoveryToShow,
+                                onRecoveryPending = onRecoveryPending,
+                            )
                         }
                         entry<TravelCompanions> {
                             val companions = selectedCompanions
-                            val active = demoProfileActive
-                            if (companions == null || active == null) {
+                            if (companions == null) {
                                 OrbitLoadingContent()
                             } else {
                                 CompanionsScreen(
                                     selectedIds = companions,
                                     saving = savingDiscoveryPreference,
-                                    isDemoActive = active,
+                                    username = account?.username,
                                     profile = travelerProfile,
                                     onOpenCompanion = { openScreen(CompanionDetails(it)) },
                                     onEditProfile = { openScreen(TravelerProfileEditor) },
                                     onHome = { openTopLevel(Home) },
-                                    onSignOut = {
-                                        saveDiscoveryPreference {
-                                            tripStore.setDemoProfileActive(false)
-                                            if (backStack.lastOrNull() == TravelCompanions) popScreen()
-                                        }
-                                    },
                                 )
                             }
                         }
                         entry<TravelerProfileEditor> {
                             TravelerProfileEditorScreen(
+                                username = account?.username,
                                 profile = travelerProfile,
                                 saving = savingDiscoveryPreference,
                                 onSave = { profile ->

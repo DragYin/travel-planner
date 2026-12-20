@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -234,14 +233,7 @@ private fun VisitNotices(insights: VisitInsights) {
 
 @Composable
 private fun VisitSourceLink(source: VisitSource) {
-    val uriHandler = LocalUriHandler.current
-    Text(
-        stringResource(source.label),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .clickable(role = Role.Button) { uriHandler.openUri(source.url) }.padding(vertical = 13.dp),
-        color = tripAccent(),
-        style = MaterialTheme.typography.labelLarge,
-    )
+    SourceAttribution(stringResource(source.label), source.url)
 }
 
 @Composable
