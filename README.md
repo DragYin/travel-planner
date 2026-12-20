@@ -1,6 +1,6 @@
 # Travel Planner · Orbit
 
-Orbit is a travel planner for Android phones. Create a trip to any destination, choose a time zone and build a day-by-day itinerary. Your plans stay on your phone.
+Orbit is a travel planner for Android phones. Create a trip to any destination, choose a time zone and build a day-by-day itinerary. Plan offline as a guest or sign in to keep trips and saved places in sync across Android phones.
 
 [Download the signed Android APK](https://github.com/DragYin/travel-planner/releases/latest) · [Release notes](https://github.com/DragYin/travel-planner/releases) · [Account service](server/README.md)
 
@@ -53,7 +53,19 @@ If you still know your password, you can replace a lost code from **Profile**. *
   <img src="docs/screenshots/android-sign-in-vi.png" width="177" alt="Vietnamese sign-in screen in dark mode with larger text on a 320 dp phone">
 </p>
 
-Guest data stays in the original database. Each account has its own trips, bookmarks and preferences on this phone. Signing out returns to the guest profile. The session lives in memory, so a fresh app process requires signing in again. The server verifies credentials only. It does not upload or restore trips. Removing app data removes local itineraries.
+### Move your trips to another phone
+
+1. Update the original phone without uninstalling the previous release. Connect to Tailscale and sign in to the same account you used to create your plans.
+2. Open **Profile → Sync now** and wait for **Synced**. Check this before removing the app or clearing its storage. Only changes that have reached the server can be restored.
+3. On the new phone, sign in to that account and open **Trips** or **Saved places**. The app fetches your plans, including custom destinations, time zones, dates, activities and bookmarks. You can tap **Sync now** to refresh immediately.
+
+**Offline use.** After signing in, the app keeps a local copy and a session protected by Android Keystore. You can restart the app, browse, edit or delete trips and change bookmarks offline. The app checks for updates when opened, after local changes, and periodically while in the foreground. Open it with Tailscale connected to send pending edits. While editing a saved trip or moving its dates, finish or close the editor to resume sync.
+
+**Changes from two phones.** Independent trips and bookmarks merge. If both phones change the same itinerary differently, both versions are preserved for review in **Trips**. An edit takes precedence over a simultaneous deletion. Repeating a request after a lost connection does not create a second trip.
+
+**Privacy and limits.** Guest trips, profile details, companions, appearance and discovery preferences stay on the phone. Signing out returns to the guest profile and leaves the account database on the phone for the next sign-in. Offline sign-out clears local access without contacting the server. Sessions expire on the server after 30 days. Password reset revokes earlier sessions. A phone learns of revocation when it next connects. Sign in again to send local changes.
+
+The private server stores the current trips and bookmarks in a restricted SQLite file. The sync request limit is 2 MiB per account snapshot. If the limit is exceeded, changes stay local until the snapshot fits. Deletions propagate to other devices. Sync does not provide version history.
 
 ## Android releases
 
@@ -104,9 +116,9 @@ Gradle 9.6.1 is a patch release in the 9.6 series. AGP 9.3.1 and Gradle Wrapper 
 | --- | --- |
 | `composeApp/src/commonMain` | Compose screens, navigation, the sample catalog, Room trip storage, translations, and bundled assets. |
 | `composeApp/schemas` | Exported Room schemas for migration and review. |
-| `composeApp/src/androidMain` | Opens the on-device Room database for the Android app. |
+| `composeApp/src/androidMain` | Per-profile Room databases, HTTPS account requests and forecast access. |
 | `androidApp` | Android entry point, account session, platform resources and APK configuration. |
-| `server` | Private credential service and isolated tests. |
+| `server` | Private account and sync service with isolated tests. |
 
 ## Verification
 
@@ -117,7 +129,7 @@ Run the Android checks from a clean checkout with JDK 21 and Android SDK 37.
 python3 -B -m unittest discover -s server -v
 ```
 
-Before shipping, verify the APK signature, installation over the previous release, guest data after a restart, account separation and offline editing. Check small and large phone windows in English and Vietnamese. The earlier [adaptive layout review](docs/milestone-4.md) and [bookmark upgrade tests](docs/milestone-5.md) document prior device coverage.
+Before shipping, verify the APK signature, installation over the previous release, guest data after a restart, account separation and offline editing. Restore the same account on a second phone, then confirm that concurrent additions and offline bookmark removals converge after reconnection. Check small and large phone windows in English and Vietnamese. The earlier [adaptive layout review](docs/milestone-4.md) and [bookmark upgrade tests](docs/milestone-5.md) document prior device coverage.
 
 ## Design sources and licenses
 

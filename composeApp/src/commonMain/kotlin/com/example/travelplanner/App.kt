@@ -43,6 +43,9 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
+import com.example.travelplanner.data.trip.AccountSync
+import com.example.travelplanner.data.trip.SyncReply
+import com.example.travelplanner.data.trip.SyncStatus
 import com.example.travelplanner.data.trip.TripDestination
 import com.example.travelplanner.data.account.AccountAction
 import com.example.travelplanner.data.account.AccountIdentity
@@ -75,6 +78,8 @@ import com.example.travelplanner.resources.journey_email_app_unavailable
 import com.example.travelplanner.resources.journey_email_saved_no_app
 import com.example.travelplanner.resources.montserrat_bold
 import com.example.travelplanner.resources.orbit_globe
+import com.example.travelplanner.resources.sync_conflict
+import com.example.travelplanner.resources.sync_expired
 import com.example.travelplanner.ui.layout.OrbitWindowHinge
 import com.example.travelplanner.ui.layout.OrbitWindowPane
 import com.example.travelplanner.ui.screens.CustomDestinationScreen
@@ -106,8 +111,12 @@ import com.example.travelplanner.ui.screens.itineraryEmail
 import com.example.travelplanner.ui.theme.LocalDarkTheme
 import com.example.travelplanner.ui.theme.TravelPlannerTheme
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -230,6 +239,10 @@ fun App(
     forecastSource: ForecastSource,
     account: AccountIdentity?,
     accountBusy: Boolean,
+    syncActive: Boolean,
+    syncRequest: suspend (String) -> SyncReply,
+    onSessionExpired: () -> Unit,
+    sessionExpired: Boolean,
     authenticate: suspend (AccountAction, String, String, String?) -> AccountResult,
     onAccountChanged: (AccountIdentity?) -> Unit,
     onCopyRecoveryCode: (String) -> Unit,
@@ -258,6 +271,44 @@ fun App(
     val savePreferenceError = stringResource(Res.string.core_preference_save_failed)
     val emailUnavailable = stringResource(Res.string.journey_email_app_unavailable)
     val savedEmailUnavailable = stringResource(Res.string.journey_email_saved_no_app)
+
+    val syncRequests = remember(tripStore) { Channel<Unit>(Channel.CONFLATED) }
+    var syncStatus by remember(tripStore) { mutableStateOf(SyncStatus.Working) }
+    val conflictNotice = stringResource(Res.string.sync_conflict)
+    val expiredNotice = stringResource(Res.string.sync_expired)
+    LaunchedEffect(sessionExpired, account) {
+        if (sessionExpired && account == null) snackbar.showSnackbar(expiredNotice, withDismissAction = true)
+    }
+    // Never replace a trip while the editor is displaying an unsaved draft.
+    val editing = backStack.any { it is SavedItinerary || it is ChangeDates }
+    LaunchedEffect(tripStore, syncActive, editing) {
+        if (!syncActive || account == null || editing) return@LaunchedEffect
+        val sync = AccountSync(
+            tripStore::readSyncState, tripStore::writeSyncState, tripStore::reconcileSync, syncRequest,
+        )
+        launch { tripStore.syncChanges.collect { syncRequests.trySend(Unit) } }
+        while (true) {
+            val delayMs = if (syncStatus == SyncStatus.Offline) 12_000L else 45_000L
+            val requested = withTimeoutOrNull(delayMs) { syncRequests.receive() }
+            if (requested != null) syncStatus = SyncStatus.Working
+            syncStatus = try {
+                withContext(Dispatchers.Default) { sync.sync() }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                // Preserve the last checkpoint on malformed responses or interrupted storage.
+                SyncStatus.Retry
+            }
+            when (syncStatus) {
+                SyncStatus.Expired -> {
+                    onSessionExpired()
+                    return@LaunchedEffect
+                }
+                SyncStatus.Conflict -> scope.launch { snackbar.showSnackbar(conflictNotice, withDismissAction = true) }
+                else -> Unit
+            }
+        }
+    }
 
     val darkTheme = when (themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -719,6 +770,8 @@ fun App(
                         entry<Profile> {
                             ProfileScreen(
                                 username = account?.username,
+                                syncStatus = syncStatus,
+                                onSync = { syncRequests.trySend(Unit) },
                                 profile = travelerProfile,
                                 onSignIn = { openScreen(AccountAccess) },
                                 onReissue = { openScreen(AccountAccess) },

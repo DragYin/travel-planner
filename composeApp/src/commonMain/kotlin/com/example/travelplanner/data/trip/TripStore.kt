@@ -4,8 +4,11 @@ import com.example.travelplanner.data.planning.PlaceFeedback
 import com.example.travelplanner.data.planning.TravelPreferences
 import com.example.travelplanner.data.planning.TravelStyle
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.Serializable
 
 data class TripSummary(
     val id: Long,
@@ -14,6 +17,7 @@ data class TripSummary(
     val endEpochDay: Long,
 )
 
+@Serializable
 data class TripActivity(
     val id: String,
     val epochDay: Long,
@@ -34,6 +38,17 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 class TripStore internal constructor(private val database: TripDatabase) {
     private val dao = database.tripDao()
+    private val localEdits = MutableStateFlow(0L)
+
+    // The first emission also checks edits committed before the process was stopped.
+    internal val syncChanges: Flow<Long> = localEdits
+
+    internal suspend fun readSyncState(): String? = dao.readSyncState()
+
+    internal suspend fun writeSyncState(state: String) = dao.writeSyncState(state)
+
+    internal suspend fun reconcileSync(transform: (SyncData, String?) -> Pair<SyncData, String>) =
+        dao.reconcileSync(transform)
 
     fun close() = database.close()
 
@@ -75,6 +90,7 @@ class TripStore internal constructor(private val database: TripDatabase) {
     suspend fun toggleSavedPlace(id: String) {
         require(id.isNotBlank() && ',' !in id) { "Invalid place ID." }
         dao.togglePreferenceId(SavedPlaceIdsKey, id)
+        localEdits.update { it + 1 }
     }
 
     suspend fun setTravelStyle(style: TravelStyle) {
@@ -103,6 +119,7 @@ class TripStore internal constructor(private val database: TripDatabase) {
     suspend fun deleteTrip(id: Long) {
         require(id > 0)
         check(dao.deleteTrip(id) == 1) { "The trip is no longer available." }
+        localEdits.update { it + 1 }
     }
 
     suspend fun saveTrip(
@@ -128,17 +145,19 @@ class TripStore internal constructor(private val database: TripDatabase) {
             activity.copy(title = title)
         }
 
-        return dao.saveTrip(
+        val tripId = dao.saveTrip(
             trip = TripEntity(id ?: 0L, placeId, startEpochDay, endEpochDay),
             activities = normalizedActivities,
         )
+        localEdits.update { it + 1 }
+        return tripId
     }
 }
 
 private const val ThemeModeKey = "theme_mode"
 private const val TravelerProfileKey = "traveler_profile"
 private const val SelectedCompanionsKey = "selected_companions"
-private const val SavedPlaceIdsKey = "saved_place_ids"
+internal const val SavedPlaceIdsKey = "saved_place_ids"
 internal const val TravelPreferencesKey = "travel_preferences"
 
 internal fun decodePreferenceIds(value: String?): Set<String> =
@@ -171,6 +190,9 @@ private fun TripEntity.toSummary(): TripSummary = TripSummary(id, placeId, start
 
 private fun TripWithActivities.toPlan(): TripPlan = TripPlan(
     summary = trip.toSummary(),
-    activities = activities.sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }, { it.id }))
-        .map { TripActivity(it.id, it.epochDay, it.minuteOfDay, it.title) },
+    activities = orderedActivities(),
 )
+
+internal fun TripWithActivities.orderedActivities(): List<TripActivity> =
+    activities.sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }, { it.id }))
+        .map { TripActivity(it.id, it.epochDay, it.minuteOfDay, it.title) }

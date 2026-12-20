@@ -30,6 +30,7 @@ kotlin {
             implementation("androidx.room:room-runtime:$roomVersion")
             implementation("androidx.sqlite:sqlite-bundled:2.6.2")
             implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.8.0")
+            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
         }
         named("androidHostTest") {
             dependencies {
