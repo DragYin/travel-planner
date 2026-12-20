@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="destination_new_trip">New trip</string>
+    <string name="destination_name">Destination</string>
+    <string name="destination_hint">City or trip name</string>
+    <string name="destination_zone">Time zone</string>
+    <string name="destination_change">Change</string>
+    <string name="destination_time_hint">Choose the local time at your destination so your schedule follows the right clock.</string>
+    <string name="destination_search_zone">Search time zones</string>
+    <string name="destination_no_zone">No match. Try a nearby city.</string>
+</resources>

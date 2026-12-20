@@ -25,9 +25,12 @@ Send fixed-length JSON requests up to 4 KiB over HTTPS. Choose a username of 3â€
 | --- | --- | --- |
 | POST /register | username, password | accountId, username, recoveryCode |
 | POST /login | username, password | accountId, username |
+| POST /reissue | username, password (current) | accountId, username, recoveryCode (new) |
 | POST /recover | username, recoveryCode, password (new) | accountId, username, recoveryCode (new) |
 | GET /health | None | status = ok |
 
-Store the one-time recovery code privately when shown. Resetting a password immediately replaces the code. If a request loses its response after a write, try signing in before repeating it. The service cannot retrieve the original code or recover an account without the code.
+Store the recovery code privately when shown. Signing in leaves it unchanged. If you lose the code and still know your password, use `/reissue` to replace the code while keeping your password. Both reissuing the code and resetting a password immediately invalidate the old code.
+
+After a lost response, try signing in before requesting a replacement. The service cannot retrieve a lost code. Losing both the password and the recovery code prevents account recovery.
 
 Invalid requests return 400, incorrect credentials or codes 401, duplicate registrations 409 and throttling 429. Wait one minute after throttling. Check service health after a 503. Rate limits are per process and reset on restart.

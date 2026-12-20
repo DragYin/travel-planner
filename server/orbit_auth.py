@@ -18,6 +18,7 @@ TAILNET = ipaddress.IPv4Network("100.64.0.0/10")
 PORT = 18443
 MAX_BODY = 4096
 MAX_WORKERS = 4
+POST_PATHS = ("/register", "/login", "/recover", "/reissue")
 INVALID = (400, {"error": "invalid_request"})
 DENIED = (401, {"error": "invalid_credentials"})
 BUSY = (429, {"error": "try_later"})
@@ -31,7 +32,7 @@ def bind_address(value):
 
 
 def parse_body(path, body):
-    if path not in ("/register", "/login", "/recover") or len(body) > MAX_BODY:
+    if path not in POST_PATHS or len(body) > MAX_BODY:
         return None
     try:
         data = json.loads(body.decode("utf-8"))
@@ -61,10 +62,13 @@ def code_digest(code):
     return hashlib.sha256(code.encode("ascii")).digest()
 
 
+def new_code():
+    return secrets.token_hex(16).upper()
+
+
 def new_credentials(password):
     salt = secrets.token_bytes(16)
-    code = secrets.token_hex(16).upper()
-    return salt, derive(password, salt), code
+    return salt, derive(password, salt), new_code()
 
 
 class Accounts:
@@ -114,26 +118,34 @@ class Accounts:
                     "SELECT account_id, salt, verifier, recovery FROM accounts WHERE username=?",
                     (username,),
                 ).fetchone()
-                if path == "/login":
+                if path in ("/login", "/reissue"):
                     verifier = derive(password, row[1] if row else bytes(16))
                     if not row or not hmac.compare_digest(verifier, row[2]):
                         return DENIED
-                    return 200, {"accountId": row[0], "username": username}
-                if path != "/recover":
+                    account_id = row[0]
+                    if path == "/login":
+                        return 200, {"accountId": account_id, "username": username}
+                    code = new_code()
+                    changed = db.execute(
+                        "UPDATE accounts SET recovery=? WHERE username=? AND verifier=? AND recovery=?",
+                        (code_digest(code), username, verifier, row[3]),
+                    )
+                elif path == "/recover":
+                    raw = recovery.strip().replace("-", "")
+                    if not re.fullmatch(r"[0-9A-Fa-f]{32}", raw):
+                        return DENIED
+                    old = code_digest(raw.upper())
+                    if not row or not hmac.compare_digest(old, row[3]):
+                        return DENIED
+                    account_id = row[0]
+                    salt, verifier, code = new_credentials(password)
+                    changed = db.execute(
+                        "UPDATE accounts SET salt=?, verifier=?, recovery=? WHERE username=? AND recovery=?",
+                        (salt, verifier, code_digest(code), username, old),
+                    )
+                else:
                     return INVALID
-                raw = recovery.strip().replace("-", "")
-                if not re.fullmatch(r"[0-9A-Fa-f]{32}", raw):
-                    return DENIED
-                old = code_digest(raw.upper())
-                if not row or not hmac.compare_digest(old, row[3]):
-                    return DENIED
-                account_id = row[0]
-                salt, verifier, code = new_credentials(password)
-                # Only one concurrent submission can consume the old code.
-                changed = db.execute(
-                    "UPDATE accounts SET salt=?, verifier=?, recovery=? WHERE username=? AND recovery=?",
-                    (salt, verifier, code_digest(code), username, old),
-                )
+                # Only one concurrent request may rotate a given recovery code.
                 if changed.rowcount != 1:
                     return DENIED
             grouped = "-".join(code[i:i + 8] for i in range(0, 32, 8))
@@ -212,12 +224,12 @@ def serve():
                 return reply(INVALID)
             if request.path == b"/health" and request.method == b"GET":
                 return reply((200, {"status": "ok"}))
-            if request.method != b"POST" or request.path not in (b"/register", b"/login", b"/recover"):
+            path = request.path.decode("ascii", errors="replace")
+            if request.method != b"POST" or path not in POST_PATHS:
                 return reply((404, {"error": "not_found"}))
             media_type = (request.getHeader("content-type") or "").split(";")[0].strip()
             if media_type.lower() != "application/json":
                 return reply(INVALID)
-            path = request.path.decode("ascii")
             fields = parse_body(path, request.content.read(MAX_BODY + 1))
             if fields is None:
                 return reply(INVALID)

@@ -46,6 +46,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.travelplanner.data.Place
+import com.example.travelplanner.data.trip.TripDestination
 import com.example.travelplanner.data.planning.JourneyStop
 import com.example.travelplanner.data.planning.journeyTemplates
 import com.example.travelplanner.data.trip.TripPlan
@@ -84,7 +85,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun JourneyPlanScreen(
-    place: Place,
+    place: TripDestination,
     trip: TripPlan? = null,
     onBack: () -> Unit,
     onChooseTemplate: () -> Unit,
@@ -162,13 +163,15 @@ internal fun JourneyPlanScreen(
                 )
             }
             JourneyDayTabs(dayCount, activeDay, summary?.startEpochDay, { selectedDay = it })
-            JourneyOutlinedAction(
-                stringResource(Res.string.journey_weather),
-                onClick = { onWeather(selectedEpochDay) },
-                icon = Res.drawable.icon_weather,
-                showForward = true,
-                enabled = !isSaving,
-            )
+            if (place.isCatalogPlace) {
+                JourneyOutlinedAction(
+                    stringResource(Res.string.journey_weather),
+                    onClick = { onWeather(selectedEpochDay) },
+                    icon = Res.drawable.icon_weather,
+                    showForward = true,
+                    enabled = !isSaving,
+                )
+            }
             JourneyTimeline(stops, date = selectedEpochDay?.let { LocalDate.fromEpochDays(it) }, localTime = localTime)
         }
         if (trip != null) {

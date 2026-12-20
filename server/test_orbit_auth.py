@@ -4,8 +4,10 @@ import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
+from unittest.mock import patch
 
-from orbit_auth import Accounts, DENIED, RateLimits, bind_address, parse_body
+from orbit_auth import Accounts, DENIED, RateLimits, bind_address, derive, parse_body
 
 
 def payload(username, password, **extras):
@@ -62,6 +64,51 @@ class AccountTests(unittest.TestCase):
         self.assertEqual(self.perform("/login", "first", self.password), DENIED)
         self.assertEqual(self.perform("/login", "first", new)[0], 200)
         self.assertEqual(self.perform("/login", "second", self.password)[0], 200)
+
+    def test_reissue_verifies_password_and_login_keeps_code(self):
+        original = self.register("test_user")
+        self.assertEqual(self.perform("/reissue", "unknown", self.password), DENIED)
+        self.assertEqual(self.perform("/reissue", "test_user", self.password + "x"), DENIED)
+        self.assertEqual(self.perform("/login", "test_user", self.password)[0], 200)
+        status, _ = self.perform("/recover", "test_user", "new password", recoveryCode=original["recoveryCode"])
+        self.assertEqual(status, 200)
+
+    def test_reissue_rotates_only_the_code(self):
+        original = self.register("test_user")
+        status, updated = self.perform("/reissue", "Test_User", self.password)
+        self.assertEqual(status, 200)
+        self.assertEqual(updated["accountId"], original["accountId"])
+        self.assertEqual(updated["username"], original["username"])
+        self.assertNotEqual(updated["recoveryCode"], original["recoveryCode"])
+        self.assertEqual(self.perform("/login", "test_user", self.password)[0], 200)
+        self.assertEqual(self.perform("/recover", "test_user", "new password",
+                                      recoveryCode=original["recoveryCode"]), DENIED)
+        self.assertEqual(self.perform("/recover", "test_user", "new password",
+                                      recoveryCode=updated["recoveryCode"])[0], 200)
+
+    def test_reissue_cannot_overwrite_another_rotation(self):
+        for competing in ("/reissue", "/recover"):
+            with self.subTest(competing=competing):
+                name = competing[1:]
+                original = self.register(name)
+                ready = Barrier(2, timeout=20)
+
+                def synchronize(password, salt):
+                    # Ensure both operations read the same version before either writes.
+                    ready.wait()
+                    return derive(password, salt)
+
+                with patch("orbit_auth.derive", synchronize), ThreadPoolExecutor(max_workers=2) as pool:
+                    first = pool.submit(self.perform, "/reissue", name, self.password)
+                    if competing == "/recover":
+                        second = pool.submit(self.perform, competing, name, "new password",
+                                             recoveryCode=original["recoveryCode"])
+                    else:
+                        second = pool.submit(self.perform, competing, name, self.password)
+                    results = [first.result(), second.result()]
+                self.assertCountEqual([status for status, _ in results], [200, 401])
+                code = next(data["recoveryCode"] for status, data in results if status == 200)
+                self.assertEqual(self.perform("/recover", name, self.password, recoveryCode=code)[0], 200)
 
     def test_concurrent_registration_and_reset(self):
         def compete(path, **extras):

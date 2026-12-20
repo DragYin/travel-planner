@@ -35,4 +35,8 @@
     <string name="account_acknowledge">I saved my code</string>
     <string name="account_show_code">Show recovery code</string>
     <string name="account_hide_code">Hide recovery code</string>
+    <string name="account_reissue">Replace recovery code</string>
+    <string name="account_reissue_description">Get a new code in case you forget your password.</string>
+    <string name="account_reissue_intro">Enter your password to get a new recovery code. Your old code will stop working immediately.</string>
+    <string name="account_reissue_password_error">Incorrect password. Try again.</string>
 </resources>

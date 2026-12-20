@@ -1,6 +1,6 @@
 package com.example.travelplanner.data.account
 
-enum class AccountAction { Login, Register, Recover }
+enum class AccountAction { Login, Register, Recover, Reissue }
 
 data class AccountIdentity(val accountId: String, val username: String)
 

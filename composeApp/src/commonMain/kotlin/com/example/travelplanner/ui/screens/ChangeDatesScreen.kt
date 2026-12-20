@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.example.travelplanner.data.Place
+import com.example.travelplanner.data.trip.TripDestination
 import com.example.travelplanner.data.trip.TripActivity
 import com.example.travelplanner.data.trip.TripPlan
 import com.example.travelplanner.resources.Res
@@ -22,7 +22,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ChangeDatesScreen(
-    place: Place,
+    place: TripDestination,
     trip: TripPlan,
     isSaving: Boolean,
     onBack: () -> Unit,

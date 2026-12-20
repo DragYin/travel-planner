@@ -31,6 +31,7 @@ object OrbitAccountClient {
             AccountAction.Login -> "login"
             AccountAction.Register -> "register"
             AccountAction.Recover -> "recover"
+            AccountAction.Reissue -> "reissue"
         }
         val payload = JSONObject().put("username", name).put("password", password)
         if (action == AccountAction.Recover) {

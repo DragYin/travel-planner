@@ -28,13 +28,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -46,8 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.travelplanner.data.Place
-import com.example.travelplanner.data.PlaceCatalog
+import com.example.travelplanner.data.trip.TripDestination
 import com.example.travelplanner.data.trip.TripSummary
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.icon_back
@@ -55,6 +58,7 @@ import com.example.travelplanner.resources.icon_schedule
 import com.example.travelplanner.resources.montserrat_bold
 import com.example.travelplanner.resources.montserrat_semibold
 import com.example.travelplanner.resources.munnar_cover
+import com.example.travelplanner.resources.personal_trip_create
 import com.example.travelplanner.resources.trip_empty_list
 import com.example.travelplanner.resources.trip_empty_list_hint
 import com.example.travelplanner.resources.trip_explore_places
@@ -69,7 +73,13 @@ private val TripsInset = 24.dp
 private val TripImageShape = RoundedCornerShape(20.dp)
 
 @Composable
-fun TripsScreen(trips: List<TripSummary>, onBack: () -> Unit, onExplore: () -> Unit, onTripSelected: (Long) -> Unit) {
+fun TripsScreen(
+    trips: List<TripSummary>,
+    onBack: () -> Unit,
+    onExplore: () -> Unit,
+    onTripSelected: (Long) -> Unit,
+    onCreate: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val headings = FontFamily(
         Font(Res.font.montserrat_bold, FontWeight.Bold),
@@ -79,7 +89,7 @@ fun TripsScreen(trips: List<TripSummary>, onBack: () -> Unit, onExplore: () -> U
         val wide = trips.isNotEmpty() && maxWidth >= OrbitCollectionWideMinWidth
         val contentWidth = if (wide) OrbitCollectionWideMaxWidth else 520.dp
         val title = stringResource(Res.string.trip_list_title)
-        val action = stringResource(Res.string.trip_explore_places)
+        val action = stringResource(Res.string.personal_trip_create)
         val titleStyle = MaterialTheme.typography.titleLarge
         val actionStyle = compactTripActionTextStyle()
         val measurer = rememberTextMeasurer()
@@ -87,7 +97,7 @@ fun TripsScreen(trips: List<TripSummary>, onBack: () -> Unit, onExplore: () -> U
             (measurer.measure(title, titleStyle).size.width + measurer.measure(action, actionStyle).size.width).toDp()
         }
         val rowWidth = minOf(maxWidth, contentWidth) - TripsInset * 2
-        val inlineAction = trips.isNotEmpty() && rowWidth >= labelsWidth + 48.dp + 20.dp + CompactTripActionHorizontalPadding * 2
+        val inlineAction = rowWidth >= labelsWidth + 48.dp + 20.dp + 18.dp + CompactTripActionHorizontalPadding * 2
         val spacing = if (maxHeight < 480.dp) 6.dp else 14.dp
         TripsArcs(Modifier.matchParentSize())
         Column(Modifier.widthIn(max = contentWidth).fillMaxSize()) {
@@ -103,17 +113,13 @@ fun TripsScreen(trips: List<TripSummary>, onBack: () -> Unit, onExplore: () -> U
                     color = colors.onSurface,
                     style = titleStyle,
                 )
-                if (inlineAction) {
-                    Box(
-                        Modifier.heightIn(min = 48.dp).clip(CircleShape)
-                            .background(colors.surfaceContainerLow).border(1.dp, colors.outlineVariant, CircleShape)
-                            .clickable(role = Role.Button, onClick = onExplore)
-                            .padding(horizontal = CompactTripActionHorizontalPadding, vertical = 8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(action, style = actionStyle, color = tripAccent())
-                    }
-                }
+                if (inlineAction) NewTripAction(action, onCreate)
+            }
+            if (!inlineAction) {
+                NewTripAction(
+                    action, onCreate,
+                    Modifier.fillMaxWidth().padding(start = TripsInset, end = TripsInset, bottom = spacing),
+                )
             }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(if (wide) 2 else 1),
@@ -123,11 +129,11 @@ fun TripsScreen(trips: List<TripSummary>, onBack: () -> Unit, onExplore: () -> U
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 if (trips.isEmpty()) {
-                    item(key = "trips_empty") { EmptyTrips(headings) }
+                    item(key = "trips_empty") { EmptyTrips(headings, onExplore) }
                 } else {
                     items(trips, key = { it.id }) { trip ->
                         SavedTripCard(
-                            place = PlaceCatalog.places.firstOrNull { it.id == trip.placeId },
+                            destination = remember(trip.placeId) { TripDestination.resolve(trip.placeId) },
                             date = tripDateRange(trip.startEpochDay, trip.endEpochDay),
                             headings = headings,
                             onClick = { onTripSelected(trip.id) },
@@ -135,13 +141,26 @@ fun TripsScreen(trips: List<TripSummary>, onBack: () -> Unit, onExplore: () -> U
                     }
                 }
             }
-            if (!inlineAction) {
-                TripPrimaryButton(
-                    action, enabled = true, onClick = onExplore, compact = true,
-                    modifier = Modifier.padding(horizontal = TripsInset, vertical = spacing),
-                )
-            }
         }
+    }
+}
+
+@Composable
+private fun NewTripAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val ink = Color(0xFF2A1005)
+    Row(
+        modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 5.dp)
+            .background(Brush.horizontalGradient(listOf(Color(0xFFFC4B08), Color(0xFFFFA360))), CircleShape)
+            .padding(horizontal = CompactTripActionHorizontalPadding, vertical = 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(Modifier.size(12.dp)) {
+            drawLine(ink, Offset(0f, center.y), Offset(size.width, center.y), 1.7.dp.toPx(), StrokeCap.Round)
+            drawLine(ink, Offset(center.x, 0f), Offset(center.x, size.height), 1.7.dp.toPx(), StrokeCap.Round)
+        }
+        Text(label, style = compactTripActionTextStyle(), color = ink, textAlign = TextAlign.Center)
     }
 }
 
@@ -160,7 +179,7 @@ private fun TripsArcs(modifier: Modifier) {
 }
 
 @Composable
-private fun EmptyTrips(headings: FontFamily) {
+private fun EmptyTrips(headings: FontFamily, onExplore: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -189,13 +208,39 @@ private fun EmptyTrips(headings: FontFamily) {
                 textAlign = TextAlign.Center,
             )
         }
+        Spacer(Modifier.height(14.dp))
+        Box(
+            Modifier.heightIn(min = 48.dp).clip(CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                .clickable(role = Role.Button, onClick = onExplore)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                stringResource(Res.string.trip_explore_places),
+                style = compactTripActionTextStyle(),
+                color = tripAccent(),
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
 @Composable
-private fun SavedTripCard(place: Place?, date: String, headings: FontFamily, onClick: () -> Unit) {
+private fun SavedTripCard(destination: TripDestination?, date: String, headings: FontFamily, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(24.dp)
+    val place = destination?.place
+    if (destination != null && place == null) {
+        PersonalTripBanner(
+            name = destination.name,
+            subtitle = date,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 156.dp).clip(shape)
+                .border(1.dp, colors.outlineVariant, shape).clickable(role = Role.Button, onClick = onClick),
+            showArrow = true,
+        )
+        return
+    }
     Column(
         Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainerLow)
             .border(1.dp, colors.outlineVariant, shape).clickable(role = Role.Button, onClick = onClick),
