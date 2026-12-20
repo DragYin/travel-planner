@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trip_saved">Trip saved</string>
+    <string name="trip_saved_view">View</string>
+</resources>
