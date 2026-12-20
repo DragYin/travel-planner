@@ -7,7 +7,7 @@ Orbit is a travel planner for Android phones. Create a trip to any destination, 
 <p>
   <img src="docs/screenshots/android-home.png" width="270" alt="Travel Planner on Android showing the search bar and destination carousel">
   <img src="docs/screenshots/android-place-details.png" width="270" alt="Destination details on Android showing a photo, travel information, and the bookmark control">
-  <img src="docs/screenshots/android-vietnamese-settings.png" width="270" alt="Travel Planner appearance settings in Vietnamese and dark mode">
+  <img src="docs/screenshots/android-vietnamese-settings.png" width="270" alt="Language and appearance settings in Vietnamese and dark mode">
 </p>
 
 *Screenshots captured on Android 16 and Android 17 emulators.*
@@ -16,8 +16,8 @@ Orbit is a travel planner for Android phones. Create a trip to any destination, 
 
 1. Open **Trips → New trip**. Enter a city or a trip name and check the local time zone.
 2. Tap **Choose dates**. Select the first day, then choose an end date or **One day**.
-3. Add timed activities and tap **Save trip**. The timeline follows the destination clock.
-4. Reopen the trip from **Trips**. Use **Edit itinerary** to change activities or **Change dates** to move the trip. Shorter dates are blocked when they would drop a stop.
+3. Add timed activities and tap **Save trip**. Orbit returns to **Home**. Tap **View** in the confirmation to open the saved itinerary.
+4. Reopen it later from **Trips**. The timeline follows the destination clock. Use **Edit itinerary** to change activities or **Change dates** to move the trip. Shorter dates are blocked when they would drop a stop.
 
 For a suggested route, open Munnar or Rohtang Tunnel from Home. Choose a template and save it directly from the calendar. Catalog photos, weather, conditions and recommended stops apply to these two destinations. Trips you name yourself work offline without coordinates or a weather feed.
 
@@ -34,7 +34,7 @@ For a suggested route, open Munnar or Rohtang Tunnel from Home. Choose a templat
 - Check current conditions and daily forecasts from **Weather**. Open-Meteo provides weather at the catalog’s destination coordinates, with up to 16 days of forecast data. Forecasts can use a labeled saved copy when offline. [Open-Meteo](https://open-meteo.com/)
 - Use **Profile** to edit your traveler card, choose sample companions and open Settings. Your chosen name appears on Home.
 - Edit the local traveler name and role from **Travel companions**. Open a companion’s profile to add or remove them, then see your selected companion portraits on the trip overview. [Milestone 7 journey flow](docs/milestone-7.md)
-- Use the app in English or Vietnamese. It follows the language selected for the app in system settings or the device language when no app-specific language is set.
+- Choose **Follow system**, **English** or **Tiếng Việt** under **Profile → Settings → Language**, even as a guest. The choice stays on this phone and works offline. On Android 13 and newer, changing it in the Android app settings also updates Orbit.
 - Open **Profile → Settings → Appearance** to choose **Follow system**, **Light**, or **Dark**. The selection is saved on the device.
 - Browse and plan in adaptive layouts that respond to the usable window. On wider windows, destinations can use two columns and the trip calendar or agenda sits alongside its context. Android uses an unobstructed pane when a separating hinge is reported.
 
@@ -121,6 +121,8 @@ Gradle 9.6.1 is a patch release in the 9.6 series. AGP 9.3.1 and Gradle Wrapper 
 | `server` | Private account and sync service with isolated tests. |
 
 ## Verification
+
+The Android workflow runs for pull requests from this repository into `main` and on manual dispatch. Its dedicated `orbit-android` runner uses a Linux VM with JDK 21, Android SDK Platform 37.0, Build Tools 36.0.0 and Python 3. The VM has no release signing key or access to the account database. It builds an unsigned release APK for verification. Release signing runs separately.
 
 Run the Android checks from a clean checkout with JDK 21 and Android SDK 37.
 

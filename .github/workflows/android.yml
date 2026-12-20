@@ -15,31 +15,34 @@ concurrency:
 jobs:
   verify:
     name: Test, lint and build
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    if: >-
+      github.repository == 'DragYin/travel-planner' &&
+      (github.event_name == 'workflow_dispatch' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: orbit-android
+    timeout-minutes: 35
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Configure JDK
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: gradle
-
-      - name: Install Android SDK packages
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"'
+      - name: Check the Android toolchain
+        run: |
+          java -version
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt2"
 
       - name: Test account storage and recovery
         run: python3 -B -m unittest discover -s server -v
 
       - name: Run host tests, lint and assemble both variants
         run: >-
-          ./gradlew --no-daemon --console=plain
+          ./gradlew --no-daemon --console=plain --max-workers=2
+          "-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=640m -Dfile.encoding=UTF-8"
+          -Pkotlin.compiler.execution.strategy=in-process
           :composeApp:testAndroidHostTest
           :androidApp:assembleDebug
           :androidApp:lintDebug
           :androidApp:assembleRelease
+          :androidApp:lintRelease
