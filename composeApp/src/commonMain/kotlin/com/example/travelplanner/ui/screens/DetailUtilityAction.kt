@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.example.travelplanner.ui.theme.OrbitControls
 
 internal enum class DetailUtilityGlyph { Check, Skip, Refresh, ExternalLink }
 
@@ -41,7 +41,7 @@ internal fun DetailUtilityAction(
     loading: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(10.dp)
+    val shape = OrbitControls.compactShape
     val ink = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = 0.38f)
     val iconInk = when {
         active == true -> colors.primary
@@ -50,14 +50,14 @@ internal fun DetailUtilityAction(
     }
     val state = if (active == null) Modifier else Modifier.semantics { selected = active }
     Row(
-        Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+        Modifier.sizeIn(minWidth = OrbitControls.touchSize, minHeight = OrbitControls.touchSize)
             .then(state)
             .clip(shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(vertical = 3.dp)
             .clip(shape)
             .background(if (active == true) colors.surfaceContainerHigh else colors.surfaceContainerLow)
-            .border(1.dp, if (active == true) colors.outline else colors.outlineVariant, shape)
+            .border(1.dp, if (active == true) colors.primary else colors.outlineVariant, shape)
             .padding(horizontal = CompactTripActionHorizontalPadding, vertical = 7.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,

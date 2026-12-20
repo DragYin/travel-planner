@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -28,7 +29,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
@@ -43,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -88,7 +87,7 @@ import com.example.travelplanner.resources.trip_select_dates
 import com.example.travelplanner.resources.trip_selected_template
 import com.example.travelplanner.resources.trip_travel_dates
 import com.example.travelplanner.resources.trip_weekday_names
-import com.example.travelplanner.ui.theme.LocalDarkTheme
+import com.example.travelplanner.ui.theme.OrbitControls
 import kotlin.time.Clock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -214,23 +213,23 @@ internal fun TripDatesLayout(
     }
     val nextStep: @Composable () -> Unit = {
         if (start != null && end == null) {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp).heightIn(min = 54.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    stringResource(Res.string.trip_choose_end),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                OutlinedButton(
-                    onClick = { selectedEnd = start },
-                    enabled = !isSaving,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(10.dp),
-                ) {
-                    Text(stringResource(Res.string.manage_one_day), style = compactTripActionTextStyle())
+            val hint = stringResource(Res.string.trip_choose_end)
+            val oneDay = stringResource(Res.string.manage_one_day)
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp)) {
+                if (maxWidth < 236.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(hint, style = MaterialTheme.typography.titleSmall)
+                        OrbitOutlinedButton(oneDay, { selectedEnd = start }, Modifier.fillMaxWidth(), enabled = !isSaving)
+                    }
+                } else {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(hint, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        OrbitOutlinedButton(oneDay, { selectedEnd = start }, enabled = !isSaving)
+                    }
                 }
             }
         } else {
@@ -400,11 +399,11 @@ private data class SearchableJourneyStop(val id: String, val title: String, val 
 
 @Composable
 private fun JourneySearchButton(label: String, enabled: Boolean, onClick: () -> Unit) {
-    val dark = LocalDarkTheme.current
-    val background = if (dark) MaterialTheme.colorScheme.primary else Color(0xFFFC4B08)
-    val iconColor = Color(0xFF2A1005)
+    val colors = MaterialTheme.colorScheme
+    val iconColor = if (enabled) OrbitControls.onGradient else colors.onSurfaceVariant
     Box(
-        Modifier.size(48.dp).clip(CircleShape).background(background.copy(alpha = if (enabled) 1f else 0.38f))
+        Modifier.size(OrbitControls.touchSize).clip(CircleShape)
+            .then(if (enabled) Modifier.background(OrbitControls.gradient) else Modifier.background(colors.surfaceContainerHigh))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -563,9 +562,8 @@ private fun TripCalendarDay(
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val accent = if (LocalDarkTheme.current) colorScheme.primary else Color(0xFFFC4B08)
     Box(
-        modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
+        modifier.heightIn(min = OrbitControls.touchSize).clip(OrbitControls.compactShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics {
                 contentDescription = label
@@ -574,11 +572,11 @@ private fun TripCalendarDay(
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.size(36.dp).clip(CircleShape).background(
+            Modifier.sizeIn(minWidth = 36.dp, minHeight = 36.dp).clip(CircleShape).then(
                 when {
-                    isEndpoint -> accent
-                    isInRange -> accent.copy(alpha = 0.18f)
-                    else -> colorScheme.surface
+                    isEndpoint -> Modifier.background(OrbitControls.gradient)
+                    isInRange -> Modifier.background(colorScheme.primaryContainer)
+                    else -> Modifier
                 },
             ),
             contentAlignment = Alignment.Center,
@@ -586,7 +584,11 @@ private fun TripCalendarDay(
             Text(
                 day.toString(),
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (isEndpoint) Color(0xFF2A1005) else colorScheme.onSurface,
+                color = when {
+                    isEndpoint -> OrbitControls.onGradient
+                    isInRange -> colorScheme.onPrimaryContainer
+                    else -> colorScheme.onSurface
+                },
                 fontWeight = if (isEndpoint) FontWeight.Bold else FontWeight.Medium,
             )
         }

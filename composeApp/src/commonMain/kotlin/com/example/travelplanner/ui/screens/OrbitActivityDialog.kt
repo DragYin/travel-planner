@@ -2,6 +2,7 @@ package com.example.travelplanner.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +47,7 @@ import com.example.travelplanner.resources.trip_minute
 import com.example.travelplanner.resources.trip_remove_activity
 import com.example.travelplanner.resources.trip_save_activity
 import com.example.travelplanner.ui.layout.OrbitDialog
+import com.example.travelplanner.ui.theme.OrbitControls
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -63,7 +66,7 @@ internal fun ActivityEditor(
     val hourError = hour.isNotEmpty() && validHour == null
     val minuteError = minute.isNotEmpty() && validMinute == null
     val colors = MaterialTheme.colorScheme
-    val fieldShape = RoundedCornerShape(14.dp)
+    val fieldShape = OrbitControls.shape
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedContainerColor = colors.surface,
         unfocusedContainerColor = colors.surface,
@@ -126,24 +129,14 @@ internal fun ActivityEditor(
                 if (existing != null) {
                     TextButton(
                         onClick = onRemove,
-                        modifier = Modifier.heightIn(min = 48.dp),
+                        modifier = Modifier.heightIn(min = OrbitControls.touchSize),
+                        shape = OrbitControls.compactShape,
                         colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
                     ) {
-                        Text(stringResource(Res.string.trip_remove_activity))
+                        Text(stringResource(Res.string.trip_remove_activity), style = compactTripActionTextStyle())
                     }
                 }
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant),
-                    ) {
-                        Text(stringResource(Res.string.trip_cancel))
-                    }
+                val save: @Composable (Modifier) -> Unit = { modifier ->
                     TripPrimaryButton(
                         label = stringResource(Res.string.trip_save_activity),
                         enabled = name.isNotBlank() && validHour != null && validMinute != null,
@@ -152,8 +145,27 @@ internal fun ActivityEditor(
                                 onConfirm(name.trim(), validHour * 60 + validMinute)
                             }
                         },
-                        modifier = Modifier.weight(1f),
+                        modifier = modifier,
+                        compact = true,
                     )
+                }
+                val cancel = stringResource(Res.string.trip_cancel)
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (maxWidth < 224.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            save(Modifier)
+                            OrbitOutlinedButton(cancel, onDismiss, Modifier.fillMaxWidth())
+                        }
+                    } else {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            OrbitOutlinedButton(cancel, onDismiss)
+                            save(Modifier.weight(1f))
+                        }
+                    }
                 }
             }
         }

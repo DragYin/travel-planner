@@ -34,7 +34,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -80,6 +79,7 @@ import com.example.travelplanner.resources.trip_save_trip
 import com.example.travelplanner.resources.trip_saving
 import com.example.travelplanner.resources.trip_time_value
 import com.example.travelplanner.ui.layout.OrbitDialog
+import com.example.travelplanner.ui.theme.OrbitControls
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
@@ -344,7 +344,8 @@ internal fun TripDiscardDialog(
                 TripPrimaryButton(keepLabel, enabled = true, onClick = onKeep, compact = true)
                 TextButton(
                     onClick = onDiscard,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = OrbitControls.touchSize),
+                    shape = OrbitControls.compactShape,
                     colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
                 ) {
                     Text(discardLabel, style = compactTripActionTextStyle())
@@ -359,22 +360,11 @@ private fun AddItineraryActivityButton(enabled: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val plusColor = if (enabled) tripAccent() else colors.onSurfaceVariant
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        OutlinedButton(
+        OrbitOutlinedButton(
+            label = stringResource(Res.string.trip_add_activity),
             onClick = onClick,
             enabled = enabled,
-            modifier = Modifier.heightIn(min = 44.dp),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = colors.surfaceContainer,
-                contentColor = colors.onSurface,
-            ),
-            border = BorderStroke(1.dp, colors.outlineVariant),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            leading = {
                 Box(
                     Modifier.size(24.dp).background(colors.surfaceContainerHigh, CircleShape),
                     contentAlignment = Alignment.Center,
@@ -397,12 +387,8 @@ private fun AddItineraryActivityButton(enabled: Boolean, onClick: () -> Unit) {
                         )
                     }
                 }
-                Text(
-                    stringResource(Res.string.trip_add_activity),
-                    style = compactTripActionTextStyle(),
-                )
-            }
-        }
+            },
+        )
     }
 }
 

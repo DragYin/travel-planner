@@ -29,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -195,11 +194,11 @@ internal fun TravelerProfileRow(
                     font = font,
                 )
                 if (stackAction) {
-                    EditProfileAction(font, enabled, onEditProfile)
+                    OrbitInlineAction(stringResource(Res.string.profile_edit), enabled, onEditProfile)
                 }
             }
             if (!stackAction) {
-                EditProfileAction(font, enabled, onEditProfile)
+                OrbitInlineAction(stringResource(Res.string.profile_edit), enabled, onEditProfile)
             }
         }
     }
@@ -258,23 +257,6 @@ private fun ProfileDetails(name: String, role: String, font: FontFamily, modifie
             fontFamily = font,
             fontSize = 16.sp,
             lineHeight = 22.sp,
-        )
-    }
-}
-
-@Composable
-private fun EditProfileAction(font: FontFamily, enabled: Boolean, onClick: () -> Unit) {
-    val pill = RoundedCornerShape(percent = 50)
-    Box(
-        Modifier.heightIn(min = 48.dp).clip(pill).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            stringResource(Res.string.profile_edit),
-            modifier = Modifier.background(tripAccent(), pill).padding(horizontal = 14.dp, vertical = 8.dp),
-            color = tripOnAccent(),
-            fontFamily = font,
-            style = MaterialTheme.typography.labelLarge,
         )
     }
 }

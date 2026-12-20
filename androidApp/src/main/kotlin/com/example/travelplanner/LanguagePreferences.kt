@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
+import androidx.core.content.edit
 import com.example.travelplanner.ui.screens.AppLanguage
 
 private const val LanguageKey = "app_language"
@@ -35,7 +36,7 @@ internal fun Context.selectedLanguage(): AppLanguage {
     if (legacy != AppLanguage.SYSTEM) {
         // On an OS upgrade, respect any explicit choice made in Android Settings.
         if (current.isEmpty) manager.applicationLocales = LocaleList.forLanguageTags(legacy.tag)
-        languagePreferences.edit().remove(LanguageKey).apply()
+        languagePreferences.edit { remove(LanguageKey) }
         if (current.isEmpty) return legacy
     }
     return languageFromTag(current[0]?.language)
@@ -45,7 +46,7 @@ internal fun Activity.selectLanguage(language: AppLanguage) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         getSystemService(LocaleManager::class.java)?.applicationLocales = LocaleList.forLanguageTags(language.tag)
     } else {
-        languagePreferences.edit().putString(LanguageKey, language.tag).apply()
+        languagePreferences.edit { putString(LanguageKey, language.tag) }
         recreate()
     }
 }

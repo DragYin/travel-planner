@@ -34,7 +34,7 @@ For a suggested route, open Munnar or Rohtang Tunnel from Home. Choose a templat
 - Check current conditions and daily forecasts from **Weather**. Open-Meteo provides weather at the catalog’s destination coordinates, with up to 16 days of forecast data. Forecasts can use a labeled saved copy when offline. [Open-Meteo](https://open-meteo.com/)
 - Use **Profile** to edit your traveler card, choose sample companions and open Settings. Your chosen name appears on Home.
 - Edit the local traveler name and role from **Travel companions**. Open a companion’s profile to add or remove them, then see your selected companion portraits on the trip overview. [Milestone 7 journey flow](docs/milestone-7.md)
-- Choose **Follow system**, **English** or **Tiếng Việt** under **Profile → Settings → Language**, even as a guest. The choice stays on this phone and works offline. On Android 13 and newer, changing it in the Android app settings also updates Orbit.
+- Choose **Follow system**, **English** or **Tiếng Việt** under **Profile → Settings → Language**, even as a guest. Both languages ship with the app. The choice stays on this phone and works offline. On Android 13 and newer, changing it in the Android app settings also updates Orbit.
 - Open **Profile → Settings → Appearance** to choose **Follow system**, **Light**, or **Dark**. The selection is saved on the device.
 - Browse and plan in adaptive layouts that respond to the usable window. On wider windows, destinations can use two columns and the trip calendar or agenda sits alongside its context. Android uses an unobstructed pane when a separating hinge is reported.
 
@@ -101,14 +101,14 @@ From a Bash shell, run `./gradlew :androidApp:assembleDebug`. The APK is written
 
 | Component | Version or configuration |
 | --- | --- |
-| Build tools | Gradle Wrapper 9.6.1, Android Gradle Plugin 9.3.1 |
+| Build tools | Gradle Wrapper 9.9.4, Android Gradle Plugin 9.3.1 |
 | Kotlin and UI | Kotlin 2.4.21, Compose Multiplatform 1.12.2, Material 3 Multiplatform 1.9.0 |
 | Navigation | Navigation 3 Multiplatform 1.2.0 |
 | Offline storage | Room 2.8.5, SQLite Bundled 2.6.2, Kotlinx Datetime 0.8.0 |
-| Android integration | AndroidX Activity Compose 1.13.0, `minSdk 26`, `compileSdk 37`, `targetSdk 37` |
+| Android integration | AndroidX Activity Compose 1.13.1, `minSdk 26`, `compileSdk 37`, `targetSdk 37` |
 | Build JDK | 21 |
 
-Gradle 9.6.1 is a patch release in the 9.6 series. AGP 9.3.1 and Gradle Wrapper 9.6.1 fall within the compatibility ranges that JetBrains documents for Kotlin 2.4.21. [Gradle release notes](https://docs.gradle.org/9.6.1/release-notes.html) · [Kotlin Multiplatform compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html)
+The wrapper pins [Gradle 9.9.4](https://docs.gradle.org/9.9.4/release-notes.html) and verifies its distribution checksum. This version is newer than the [fully supported range for Kotlin 2.4.21](https://kotlinlang.org/docs/gradle-configure-project.html#apply-the-plugin). Run both build variants, Android lint and the host tests with JDK 21 before changing the toolchain.
 
 ## Project structure
 

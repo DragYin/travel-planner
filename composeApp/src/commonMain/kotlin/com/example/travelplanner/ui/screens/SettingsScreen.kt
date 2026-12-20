@@ -52,7 +52,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.travelplanner.data.planning.TravelPreferences
@@ -85,6 +84,7 @@ import com.example.travelplanner.resources.recommend_relax_description
 import com.example.travelplanner.resources.recommend_reset_preferences
 import com.example.travelplanner.resources.recommend_travel_style
 import com.example.travelplanner.ui.theme.LocalDarkTheme
+import com.example.travelplanner.ui.theme.OrbitControls
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -92,7 +92,6 @@ import org.jetbrains.compose.resources.stringResource
 
 private val SettingsContentWidth = 520.dp
 private val SettingsInset = 24.dp
-private val SelectionGradient = Brush.horizontalGradient(listOf(Color(0xFFFC4B08), Color(0xFFFFA360)))
 private val AppearanceShape = RoundedCornerShape(22.dp)
 private val PreviewShape = RoundedCornerShape(14.dp)
 private val TileSpacing = 14.dp
@@ -155,7 +154,7 @@ internal fun SettingsScreen(
                 .padding(start = SettingsInset, top = 18.dp, end = SettingsInset, bottom = 24.dp),
         ) {
             SettingsHeading(Res.string.language_title)
-            LanguageOptions(optionFont)
+            LanguageOptions()
             SettingsHeading(Res.string.core_appearance, Modifier.padding(top = 24.dp))
             BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
                 val minimumTileWidth = 132.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -229,9 +228,8 @@ private fun SettingsHeading(title: StringResource, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun LanguageOptions(font: FontFamily) {
+private fun LanguageOptions() {
     val selection = LocalLanguageSelection.current
-    val colors = MaterialTheme.colorScheme
     BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
         val option: @Composable (AppLanguage, Modifier) -> Unit = { language, modifier ->
             val selected = selection.current == language
@@ -240,23 +238,13 @@ private fun LanguageOptions(font: FontFamily) {
                 AppLanguage.ENGLISH -> Res.string.language_english
                 AppLanguage.VIETNAMESE -> Res.string.language_vietnamese
             }
-            Box(
-                modifier.heightIn(min = 48.dp).clip(PreviewShape)
-                    .then(if (selected) Modifier.background(SelectionGradient) else Modifier.background(colors.surfaceContainerHigh))
-                    .selectable(selected, role = Role.RadioButton) { selection.select(language) }
-                    .padding(horizontal = 6.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    stringResource(label),
-                    color = if (selected) Color(0xFF351407) else colors.onSurface,
-                    fontFamily = font,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    textAlign = TextAlign.Center,
-                )
-            }
+            OrbitChoice(
+                label = stringResource(label),
+                selected = selected,
+                role = Role.RadioButton,
+                onSelect = { selection.select(language) },
+                modifier = modifier,
+            )
         }
         if (maxWidth >= 300.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -443,13 +431,13 @@ private fun appearanceSurface(selected: Boolean): Color {
 private fun SelectionMark(selected: Boolean, showUnselected: Boolean = false) {
     Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
         if (selected) {
-            Canvas(Modifier.fillMaxSize().background(SelectionGradient, CircleShape)) {
+            Canvas(Modifier.fillMaxSize().background(OrbitControls.gradient, CircleShape)) {
                 val check = Path().apply {
                     moveTo(size.width * 0.31f, size.height * 0.50f)
                     lineTo(size.width * 0.44f, size.height * 0.63f)
                     lineTo(size.width * 0.69f, size.height * 0.37f)
                 }
-                drawPath(check, Color(0xFF351407), style = Stroke(1.65.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(check, OrbitControls.onGradient, style = Stroke(1.65.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         } else if (showUnselected) {
             Box(Modifier.size(18.dp).border(1.5.dp, MaterialTheme.colorScheme.onSurfaceVariant, CircleShape))

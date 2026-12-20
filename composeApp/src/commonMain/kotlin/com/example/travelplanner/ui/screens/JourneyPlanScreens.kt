@@ -8,19 +8,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -43,7 +39,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.travelplanner.data.Place
 import com.example.travelplanner.data.trip.TripDestination
@@ -78,6 +73,7 @@ import com.example.travelplanner.resources.places_nav_saved
 import com.example.travelplanner.resources.places_nav_trips
 import com.example.travelplanner.resources.profile_title
 import com.example.travelplanner.resources.trip_cancel
+import com.example.travelplanner.ui.theme.OrbitControls
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -164,25 +160,24 @@ internal fun JourneyPlanScreen(
             }
             JourneyDayTabs(dayCount, activeDay, summary?.startEpochDay, { selectedDay = it })
             if (place.isCatalogPlace) {
-                JourneyOutlinedAction(
+                JourneyLink(
                     stringResource(Res.string.journey_weather),
                     onClick = { onWeather(selectedEpochDay) },
                     icon = Res.drawable.icon_weather,
-                    showForward = true,
                     enabled = !isSaving,
                 )
             }
             JourneyTimeline(stops, date = selectedEpochDay?.let { LocalDate.fromEpochDays(it) }, localTime = localTime)
         }
         if (trip != null) {
-            JourneyOutlinedAction(
-                stringResource(Res.string.journey_email), onClick = onEmail, showForward = true, enabled = !isSaving,
+            JourneyLink(
+                stringResource(Res.string.journey_email), onClick = onEmail, enabled = !isSaving,
             )
             OutlinedButton(
                 onClick = { confirmDelete = true },
                 enabled = !isSaving,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = OrbitControls.touchSize),
+                shape = OrbitControls.compactShape,
                 border = BorderStroke(1.dp, colors.error.copy(alpha = 0.4f)),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.error),
             ) {
@@ -221,7 +216,7 @@ private fun JourneyPlanActions(
         textMeasurer.measure(primaryLabel, style = labelStyle).size.width,
         textMeasurer.measure(secondaryLabel, style = labelStyle).size.width,
     )
-    val buttonWidth = maxOf(48.dp, with(density) { labelWidth.toDp() } + CompactTripActionHorizontalPadding * 2)
+    val buttonWidth = maxOf(OrbitControls.touchSize, with(density) { labelWidth.toDp() } + CompactTripActionHorizontalPadding * 2)
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val fitsInline = maxWidth >= buttonWidth * 2 + gap
@@ -231,61 +226,44 @@ private fun JourneyPlanActions(
                     primaryLabel, enabled = enabled, onClick = onPrimary,
                     modifier = Modifier.weight(1f), compact = true,
                 )
-                JourneyOutlinedAction(secondaryLabel, onClick = onSecondary, enabled = enabled, modifier = Modifier.weight(1f))
+                OrbitOutlinedButton(secondaryLabel, onClick = onSecondary, enabled = enabled, modifier = Modifier.weight(1f))
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                 TripPrimaryButton(primaryLabel, enabled = enabled, onClick = onPrimary, compact = true)
-                JourneyOutlinedAction(secondaryLabel, onClick = onSecondary, enabled = enabled)
+                OrbitOutlinedButton(secondaryLabel, onClick = onSecondary, enabled = enabled, modifier = Modifier.fillMaxWidth())
             }
         }
     }
 }
 
 @Composable
-private fun JourneyOutlinedAction(
+private fun JourneyLink(
     label: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    enabled: Boolean,
     icon: DrawableResource? = null,
-    showForward: Boolean = false,
-    enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
-    OutlinedButton(
+    OrbitOutlinedButton(
+        label = label,
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().heightIn(min = if (showForward) 48.dp else 42.dp),
-        shape = RoundedCornerShape(10.dp),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = colors.surfaceContainerLow,
-            contentColor = colors.onSurface,
-        ),
-        border = BorderStroke(1.dp, colors.outline),
-        contentPadding = PaddingValues(horizontal = CompactTripActionHorizontalPadding, vertical = 7.dp),
-    ) {
-        if (icon != null) {
+        modifier = Modifier.fillMaxWidth(),
+        leading = if (icon == null) null else ({
             Image(
                 painterResource(icon), contentDescription = null, modifier = Modifier.size(17.dp),
-                colorFilter = ColorFilter.tint(colors.primary),
+                colorFilter = ColorFilter.tint(if (enabled) colors.primary else colors.onSurfaceVariant),
             )
-            Spacer(Modifier.width(8.dp))
-        }
-        Text(
-            label,
-            modifier = if (showForward) Modifier.weight(1f) else Modifier,
-            style = compactTripActionTextStyle(),
-            textAlign = if (showForward) TextAlign.Start else TextAlign.Center,
-        )
-        if (showForward) {
-            Spacer(Modifier.width(8.dp))
+        }),
+        trailing = {
             Image(
                 painterResource(Res.drawable.guide_forward), contentDescription = null,
                 modifier = Modifier.size(14.dp).rotate(-90f),
                 colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
             )
-        }
-    }
+        },
+    )
 }
 
 @Composable

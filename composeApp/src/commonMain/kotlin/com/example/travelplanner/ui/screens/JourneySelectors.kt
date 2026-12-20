@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -46,11 +45,9 @@ import androidx.compose.ui.unit.dp
 import com.example.travelplanner.data.planning.JourneyTemplate
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.trip_day_number
+import com.example.travelplanner.ui.theme.OrbitControls
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
-
-private val JourneyThemeGradient = Brush.horizontalGradient(listOf(Color(0xFFFC4B08), Color(0xFFFFA360)))
-private val JourneyThemeInk = Color(0xFF2A1005)
 
 @Composable
 internal fun JourneyThemes(
@@ -65,17 +62,18 @@ internal fun JourneyThemes(
     ) {
         templates.forEach { template ->
             val selected = template.id == selectedId
-            val ink = if (selected) JourneyThemeInk else colors.onSurfaceVariant
+            val ink = if (selected) OrbitControls.onGradient else colors.onSurfaceVariant
             Box(
-                modifier = Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp).clip(CircleShape)
+                modifier = Modifier.widthIn(min = OrbitControls.touchSize).heightIn(min = OrbitControls.touchSize)
+                    .clip(OrbitControls.compactShape)
                     .selectable(selected, role = Role.RadioButton, onClick = { onSelect(template.id) }),
                 contentAlignment = Alignment.Center,
             ) {
                 Row(
-                    modifier = Modifier.clip(CircleShape)
+                    modifier = Modifier.clip(OrbitControls.compactShape)
                         .then(
-                            if (selected) Modifier.background(JourneyThemeGradient)
-                            else Modifier.border(1.dp, colors.outlineVariant, CircleShape),
+                            if (selected) Modifier.background(OrbitControls.gradient)
+                            else Modifier.border(1.dp, colors.outline, OrbitControls.compactShape),
                         )
                         .padding(horizontal = 11.dp, vertical = 7.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -84,7 +82,7 @@ internal fun JourneyThemes(
                     JourneyThemeGlyph(template.id, ink)
                     Text(
                         stringResource(template.label),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = compactTripActionTextStyle(),
                         color = ink,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                     )
@@ -149,7 +147,7 @@ internal fun OrbitDateTab(
     val colors = MaterialTheme.colorScheme
     val accent = tripAccent()
     Box(
-        modifier.heightIn(min = 48.dp)
+        modifier.heightIn(min = OrbitControls.touchSize)
             .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
             .selectable(selected, role = Role.Tab, onClick = onSelect),
         contentAlignment = Alignment.Center,

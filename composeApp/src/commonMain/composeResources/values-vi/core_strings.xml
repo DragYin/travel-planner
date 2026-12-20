@@ -2,6 +2,7 @@
 <resources>
     <string name="core_app_brand">Orbit</string>
     <string name="core_splash_tagline">Cùng Orbit khám phá thế giới</string>
+    <string name="notice_dismiss">Đóng thông báo</string>
     <string name="core_back">Quay lại</string>
     <string name="core_loading">Đang tải</string>
     <string name="core_retry">Thử lại</string>
