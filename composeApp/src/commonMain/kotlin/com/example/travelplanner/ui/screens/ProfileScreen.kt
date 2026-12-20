@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
@@ -35,6 +36,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.travelplanner.data.trip.LocalTravelerProfile
 import com.example.travelplanner.resources.Res
+import com.example.travelplanner.resources.account_reissue
+import com.example.travelplanner.resources.account_reissue_description
 import com.example.travelplanner.resources.core_settings
 import com.example.travelplanner.resources.icon_back
 import com.example.travelplanner.resources.icon_profile
@@ -55,6 +58,7 @@ internal fun ProfileScreen(
     profile: LocalTravelerProfile?,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
+    onReissue: () -> Unit,
     onEdit: () -> Unit,
     onOpenCompanions: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -102,6 +106,14 @@ internal fun ProfileScreen(
                     onOpenSettings,
                 ) { tint -> SettingsGlyph(tint) }
                 HorizontalDivider(thickness = Dp.Hairline, color = separator)
+                if (username != null) {
+                    ProfileLink(
+                        stringResource(Res.string.account_reissue),
+                        stringResource(Res.string.account_reissue_description),
+                        onReissue,
+                    ) { tint -> RecoveryKeyGlyph(tint) }
+                    HorizontalDivider(thickness = Dp.Hairline, color = separator)
+                }
             }
             if (username != null) SignOutAction(onSignOut)
         }
@@ -147,6 +159,18 @@ private fun ProfileLink(title: String, description: String, onClick: () -> Unit,
                 modifier = Modifier.size(14.dp).rotate(180f),
             )
         }
+    }
+}
+
+@Composable
+private fun RecoveryKeyGlyph(tint: Color) {
+    Canvas(Modifier.size(22.dp)) {
+        val unit = size.minDimension / 22f
+        val line = 1.8.dp.toPx()
+        drawCircle(tint, 4.5f * unit, Offset(7f, 7f) * unit, style = Stroke(line))
+        drawLine(tint, Offset(10.2f, 10.2f) * unit, Offset(19f, 19f) * unit, line, StrokeCap.Round)
+        drawLine(tint, Offset(15f, 15f) * unit, Offset(17.5f, 12.5f) * unit, line, StrokeCap.Round)
+        drawLine(tint, Offset(18f, 18f) * unit, Offset(20.5f, 15.5f) * unit, line, StrokeCap.Round)
     }
 }
 

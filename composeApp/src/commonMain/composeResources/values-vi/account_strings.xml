@@ -35,4 +35,8 @@
     <string name="account_acknowledge">Tôi đã lưu mã</string>
     <string name="account_show_code">Hiện mã khôi phục</string>
     <string name="account_hide_code">Ẩn mã khôi phục</string>
+    <string name="account_reissue">Cấp mã mới</string>
+    <string name="account_reissue_description">Thay mã khôi phục dùng khi quên mật khẩu.</string>
+    <string name="account_reissue_intro">Nhập mật khẩu để nhận mã khôi phục mới. Mã cũ sẽ hết hiệu lực ngay khi có mã mới.</string>
+    <string name="account_reissue_password_error">Mật khẩu chưa đúng. Vui lòng thử lại.</string>
 </resources>

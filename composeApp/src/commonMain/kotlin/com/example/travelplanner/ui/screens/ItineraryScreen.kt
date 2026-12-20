@@ -60,7 +60,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.travelplanner.data.Place
+import com.example.travelplanner.data.trip.TripDestination
 import com.example.travelplanner.data.trip.TripActivity
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.icon_clock
@@ -103,7 +103,7 @@ internal val tripActivitiesSaver = Saver<List<TripActivity>, ArrayList<String>>(
 @OptIn(ExperimentalUuidApi::class)
 @Composable
 fun ItineraryScreen(
-    place: Place,
+    place: TripDestination,
     startEpochDay: Long,
     endEpochDay: Long,
     initialActivities: List<TripActivity>,
@@ -220,7 +220,7 @@ fun ItineraryScreen(
                     isEditing = true
                 }
             }
-            if (!isSaving) {
+            if (!isSaving && place.isCatalogPlace) {
                 item { VisitConditionsLink(selectedDay) { onVisit(selectedDay) } }
             }
         }

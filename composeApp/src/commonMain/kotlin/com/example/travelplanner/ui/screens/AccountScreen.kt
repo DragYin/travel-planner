@@ -18,7 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
@@ -83,6 +82,9 @@ import com.example.travelplanner.resources.account_recover
 import com.example.travelplanner.resources.account_recover_intro
 import com.example.travelplanner.resources.account_register
 import com.example.travelplanner.resources.account_register_intro
+import com.example.travelplanner.resources.account_reissue
+import com.example.travelplanner.resources.account_reissue_intro
+import com.example.travelplanner.resources.account_reissue_password_error
 import com.example.travelplanner.resources.account_save_code
 import com.example.travelplanner.resources.account_save_code_hint
 import com.example.travelplanner.resources.account_show
@@ -112,13 +114,16 @@ internal fun AccountScreen(
     onCopyRecoveryCode: (String) -> Unit,
     recoveryToShow: AccountResult.Success?,
     onRecoveryPending: (AccountResult.Success?) -> Unit,
+    reissueFor: String? = null,
 ) {
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val colors = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
-    var action by remember { mutableStateOf(AccountAction.Login) }
-    var username by remember { mutableStateOf("") }
+    var action by remember(reissueFor) {
+        mutableStateOf(if (reissueFor == null) AccountAction.Login else AccountAction.Reissue)
+    }
+    var username by remember(reissueFor) { mutableStateOf(reissueFor.orEmpty()) }
     var busy by remember { mutableStateOf(false) }
     val active = !busy && !submitting && recoveryToShow == null
     val title = stringResource(
@@ -126,6 +131,7 @@ internal fun AccountScreen(
             AccountAction.Login -> Res.string.account_login
             AccountAction.Register -> Res.string.account_register
             AccountAction.Recover -> Res.string.account_recover
+            AccountAction.Reissue -> Res.string.account_reissue
         },
     )
 
@@ -137,24 +143,26 @@ internal fun AccountScreen(
         }
         Column(Modifier.widthIn(max = 480.dp).fillMaxSize().padding(horizontal = 22.dp)) {
             OrbitBackButton(onBack, Modifier.padding(top = 14.dp), enabled = active)
-            key(action) {
+            key(action, reissueFor) {
                 var password by remember { mutableStateOf("") }
                 var confirmation by remember { mutableStateOf("") }
                 var recovery by remember { mutableStateOf("") }
                 var error by remember { mutableStateOf<StringResource?>(null) }
                 val login = action == AccountAction.Login
                 val recovering = action == AccountAction.Recover
+                val reissuing = action == AccountAction.Reissue
+                val newPassword = recovering || action == AccountAction.Register
 
                 fun submit() {
-                    if (!active) return
+                    if (!active || busy) return
                     focus.clearFocus()
-                    val name = username.trim().lowercase()
+                    val name = reissueFor ?: username.trim().lowercase()
                     val code = if (recovering) recovery.trim().replace("-", "").lowercase() else null
                     error = when {
                         !UsernamePattern.matches(name) -> Res.string.account_username_hint
                         code != null && !RecoveryPattern.matches(code) -> Res.string.account_code_hint
                         password.count { !it.isLowSurrogate() } !in 10..128 -> Res.string.account_password_hint
-                        !login && confirmation != password -> Res.string.account_mismatch
+                        newPassword && confirmation != password -> Res.string.account_mismatch
                         else -> null
                     }
                     if (error != null) return
@@ -162,7 +170,7 @@ internal fun AccountScreen(
                     scope.launch {
                         try {
                             when (val result = authenticate(action, name, password, code)) {
-                                is AccountResult.Failure -> error = result.message(recovering)
+                                is AccountResult.Failure -> error = result.message(action)
                                 is AccountResult.Success -> {
                                     password = ""
                                     confirmation = ""
@@ -197,6 +205,7 @@ internal fun AccountScreen(
                                 AccountAction.Login -> Res.string.account_login_intro
                                 AccountAction.Register -> Res.string.account_register_intro
                                 AccountAction.Recover -> Res.string.account_recover_intro
+                                AccountAction.Reissue -> Res.string.account_reissue_intro
                             },
                         ),
                         style = MaterialTheme.typography.bodyMedium,
@@ -207,7 +216,8 @@ internal fun AccountScreen(
                         label = Res.string.account_username,
                         value = username,
                         enabled = active,
-                        hint = if (!login && !recovering) Res.string.account_username_hint else null,
+                        readOnly = reissuing,
+                        hint = if (action == AccountAction.Register) Res.string.account_username_hint else null,
                         onChange = { username = it; error = null },
                     )
                     if (recovering) {
@@ -224,9 +234,13 @@ internal fun AccountScreen(
                         value = password,
                         enabled = active,
                         secret = true,
-                        hint = if (login) null else Res.string.account_password_hint,
+                        hint = if (newPassword) Res.string.account_password_hint else null,
                         onChange = { password = it; error = null },
-                        onDone = if (login) ::submit else null,
+                        onDone = when {
+                            login -> ::submit
+                            reissuing -> ({ focus.clearFocus() })
+                            else -> null
+                        },
                     )
                     if (login) {
                         TextButton(
@@ -236,7 +250,7 @@ internal fun AccountScreen(
                         ) {
                             Text(stringResource(Res.string.account_forgot), style = compactTripActionTextStyle())
                         }
-                    } else {
+                    } else if (newPassword) {
                         AccountField(
                             label = Res.string.account_confirm,
                             value = confirmation,
@@ -260,20 +274,22 @@ internal fun AccountScreen(
                         compact = true,
                         onClick = ::submit,
                     )
-                    TextButton(
-                        onClick = {
-                            focus.clearFocus()
-                            action = if (login) AccountAction.Register else AccountAction.Login
-                        },
-                        enabled = active,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(
-                            stringResource(if (login) Res.string.account_register else Res.string.account_back_login),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colors.onSurface,
-                            textAlign = TextAlign.Center,
-                        )
+                    if (!reissuing) {
+                        TextButton(
+                            onClick = {
+                                focus.clearFocus()
+                                action = if (login) AccountAction.Register else AccountAction.Login
+                            },
+                            enabled = active,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(
+                                stringResource(if (login) Res.string.account_register else Res.string.account_back_login),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = colors.onSurface,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
                     Text(
                         stringResource(Res.string.account_network),
@@ -316,15 +332,13 @@ internal fun AccountScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurfaceVariant,
                         )
-                        SelectionContainer {
-                            Text(
-                                code,
-                                modifier = Modifier.fillMaxWidth().background(colors.surface, RoundedCornerShape(12.dp))
-                                    .padding(14.dp),
-                                fontFamily = FontFamily.Monospace,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
+                        Text(
+                            code,
+                            modifier = Modifier.fillMaxWidth().background(colors.surface, RoundedCornerShape(12.dp))
+                                .padding(14.dp),
+                            fontFamily = FontFamily.Monospace,
+                            textAlign = TextAlign.Center,
+                        )
                         TextButton(onClick = { onCopyRecoveryCode(code); copied = true }) {
                             Text(stringResource(if (copied) Res.string.account_copied else Res.string.account_copy))
                         }
@@ -349,6 +363,7 @@ private fun AccountField(
     label: StringResource,
     value: String,
     enabled: Boolean,
+    readOnly: Boolean = false,
     secret: Boolean = false,
     hint: StringResource? = null,
     onChange: (String) -> Unit,
@@ -364,6 +379,7 @@ private fun AccountField(
         textStyle = MaterialTheme.typography.bodyMedium,
         label = { Text(stringResource(label)) },
         enabled = enabled,
+        readOnly = readOnly,
         singleLine = true,
         shape = RoundedCornerShape(12.dp),
         colors = OutlinedTextFieldDefaults.colors(
@@ -407,9 +423,13 @@ private fun AccountField(
     )
 }
 
-private fun AccountResult.Failure.message(recovering: Boolean): StringResource = when (this) {
+private fun AccountResult.Failure.message(action: AccountAction): StringResource = when (this) {
     AccountResult.Failure.Invalid -> Res.string.account_invalid
-    AccountResult.Failure.Unauthorized -> if (recovering) Res.string.account_incorrect_code else Res.string.account_unauthorized
+    AccountResult.Failure.Unauthorized -> when (action) {
+        AccountAction.Recover -> Res.string.account_incorrect_code
+        AccountAction.Reissue -> Res.string.account_reissue_password_error
+        else -> Res.string.account_unauthorized
+    }
     AccountResult.Failure.Taken -> Res.string.account_taken
     AccountResult.Failure.Throttled -> Res.string.account_throttled
     AccountResult.Failure.Offline -> Res.string.account_offline

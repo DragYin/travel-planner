@@ -5,8 +5,10 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.PersistableBundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -43,6 +45,12 @@ class MainActivity : ComponentActivity() {
                         vertical = feature.orientation == FoldingFeature.Orientation.VERTICAL,
                     )
                 }
+            if (session.working || session.pending != null) {
+                DisposableEffect(window) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+                }
+            }
             val account = session.identity
             key(account?.accountId) {
                 val tripStore = remember { openTripStore(applicationContext, account) }
@@ -74,8 +82,10 @@ class MainActivity : ComponentActivity() {
 
     private fun copyRecoveryCode(code: String) {
         val clip = ClipData.newPlainText("Orbit", code)
-        clip.description.extras = PersistableBundle().apply {
-            putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            clip.description.extras = PersistableBundle().apply {
+                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+            }
         }
         getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
     }
@@ -89,6 +99,8 @@ class MainActivity : ComponentActivity() {
             startActivity(intent)
             true
         } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
             false
         }
     }

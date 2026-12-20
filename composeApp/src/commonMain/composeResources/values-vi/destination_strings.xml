@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="destination_new_trip">Chuyến đi mới</string>
+    <string name="destination_name">Điểm đến</string>
+    <string name="destination_hint">Thành phố hoặc tên chuyến đi</string>
+    <string name="destination_zone">Múi giờ</string>
+    <string name="destination_change">Đổi</string>
+    <string name="destination_time_hint">Chọn múi giờ nơi bạn đến để lịch trình hiển thị đúng giờ địa phương.</string>
+    <string name="destination_search_zone">Tìm múi giờ</string>
+    <string name="destination_no_zone">Không tìm thấy múi giờ. Thử tên thành phố gần đó.</string>
+</resources>

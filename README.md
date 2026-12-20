@@ -1,6 +1,8 @@
 # Travel Planner · Orbit
 
-Travel Planner is an offline travel planning app for Android phones. Find a destination, choose travel dates, and build a day-by-day itinerary that stays on the device.
+Orbit is a travel planner for Android phones. Create a trip to any destination, choose a time zone and build a day-by-day itinerary. Your plans stay on your phone.
+
+[Download the signed Android APK](https://github.com/DragYin/travel-planner/releases/latest) · [Release notes](https://github.com/DragYin/travel-planner/releases) · [Account service](server/README.md)
 
 <p>
   <img src="docs/screenshots/android-home.png" width="270" alt="Travel Planner on Android showing the search bar and destination carousel">
@@ -9,6 +11,15 @@ Travel Planner is an offline travel planning app for Android phones. Find a dest
 </p>
 
 *Screenshots captured on Android 16 and Android 17 emulators.*
+
+## Plan your first trip
+
+1. Open **Trips → New trip**. Enter a city or a trip name and check the local time zone.
+2. Tap **Choose dates**. Select the first day, then choose an end date or **One day**.
+3. Add timed activities and tap **Save trip**. The timeline follows the destination clock.
+4. Reopen the trip from **Trips**. Use **Edit itinerary** to change activities or **Change dates** to move the trip. Shorter dates are blocked when they would drop a stop.
+
+For a suggested route, open Munnar or Rohtang Tunnel from Home. Choose a template and save it directly from the calendar. Catalog photos, weather, conditions and recommended stops apply to these two destinations. Trips you name yourself work offline without coordinates or a weather feed.
 
 ## Current features
 
@@ -29,19 +40,26 @@ Travel Planner is an offline travel planning app for Android phones. Find a dest
 
 ## Accounts and offline data
 
-Guest mode works without a connection. Use **Profile → Sign in → Create account** while connected to the private Tailscale network to create a separate profile. Save the one-time recovery code. **Forgot password?** requires that code and gives you a replacement when you reset your password.
+Guest mode works without a connection. To use a private profile, connect your phone to the Tailscale network that hosts the [account service](server/README.md).
 
-Guest data stays in the original database. Each account has its own trips, bookmarks and preferences on this phone. Signing out returns to the guest profile. The session lives in memory, so a fresh app process requires signing in again. The [account service](server/README.md) verifies credentials only. It does not upload or restore trips. Removing app data removes local itineraries.
+1. Open **Profile → Sign in → Create account**. Choose a username and a password of at least 10 characters.
+2. Save the single-use recovery code in a password manager. You will need it if you forget your password.
+3. Use **Forgot password?** to reset your password with the code. Save the replacement code after a reset.
 
-## Beta releases
+If you still know your password, you can replace a lost code from **Profile**. **Losing both the password and the code prevents recovery.** There is no email reset.
 
-Releases use Semantic Versioning with a pre-release suffix such as `v0.2.0-beta.2`. Download the signed Android APK from the private [release page](https://github.com/DragYin/travel-planner/releases).
+<p>
+  <img src="docs/screenshots/android-sign-in.png" width="216" alt="Sign in and password recovery in English on a 390 dp phone in light mode">
+  <img src="docs/screenshots/android-sign-in-vi.png" width="177" alt="Vietnamese sign-in screen in dark mode with larger text on a 320 dp phone">
+</p>
 
-| Package | Intended use |
-| --- | --- |
-| `TravelPlanner-0.2.0-beta.2-Android.apk` | Signed Android beta for devices and emulators. It uses `com.example.travelplanner.beta` and can be installed alongside the debug app. |
+Guest data stays in the original database. Each account has its own trips, bookmarks and preferences on this phone. Signing out returns to the guest profile. The session lives in memory, so a fresh app process requires signing in again. The server verifies credentials only. It does not upload or restore trips. Removing app data removes local itineraries.
 
-For an Android release build, supply `TRAVEL_PLANNER_BETA_KEYSTORE`, `TRAVEL_PLANNER_BETA_STORE_PASSWORD`, `TRAVEL_PLANNER_BETA_KEY_ALIAS`, and `TRAVEL_PLANNER_BETA_KEY_PASSWORD` outside the repository, then run `:androidApp:assembleRelease`. Use the same beta signing key for future APK updates.
+## Android releases
+
+Download the signed APK and the SHA-256 checksum file from the private release page. The release build keeps the original application ID `com.example.travelplanner.beta` and signing identity so installing an update preserves local trips. The debug build has a separate data directory.
+
+For an Android release build, supply `TRAVEL_PLANNER_BETA_KEYSTORE`, `TRAVEL_PLANNER_BETA_STORE_PASSWORD`, `TRAVEL_PLANNER_BETA_KEY_ALIAS`, and `TRAVEL_PLANNER_BETA_KEY_PASSWORD` outside the repository, then run `:androidApp:assembleRelease`. Keep using the existing signing key for updates. Signing credentials and the server's TLS private key stay outside Git.
 
 ## Run the app
 
@@ -87,13 +105,19 @@ Gradle 9.6.1 is a patch release in the 9.6 series. AGP 9.3.1 and Gradle Wrapper 
 | `composeApp/src/commonMain` | Compose screens, navigation, the sample catalog, Room trip storage, translations, and bundled assets. |
 | `composeApp/schemas` | Exported Room schemas for migration and review. |
 | `composeApp/src/androidMain` | Opens the on-device Room database for the Android app. |
-| `androidApp` | Android entry point, platform resources, and APK configuration. |
+| `androidApp` | Android entry point, account session, platform resources and APK configuration. |
+| `server` | Private credential service and isolated tests. |
 
 ## Verification
 
-- **Android** passed debug build and lint. Milestone 3 was tested offline on Android 16 and 17, including demo sign-in, companion selections across restarts, the destination guides, and sample weather. The companion list was checked in English and Vietnamese in both themes. An itinerary saved in Milestone 2 reopened after updating, with both activity records intact. A 320 dp screen at 135% text size was used to verify companion selection and activity entry with the keyboard.
-- **Milestone 4** passed Android build and lint, offline discovery and itinerary checks, and layout checks on phone and tablet-sized windows. The Pixel Fold emulator was tested open and closed, with simulated separating folds in both orientations. [Interface review results](docs/milestone-4.md#verification)
-- **Milestone 5** passed Android debug build, lint, and an offline upgrade test on Android 16. Bookmarks and removals survived force-stop and relaunch. The existing trip, activity, appearance, demo profile, and companion choices remained available. [Offline upgrade results](docs/milestone-5.md#verification)
+Run the Android checks from a clean checkout with JDK 21 and Android SDK 37.
+
+```sh
+./gradlew :composeApp:testAndroidHostTest :androidApp:lintDebug :androidApp:lintRelease :androidApp:assembleDebug :androidApp:assembleRelease
+python3 -B -m unittest discover -s server -v
+```
+
+Before shipping, verify the APK signature, installation over the previous release, guest data after a restart, account separation and offline editing. Check small and large phone windows in English and Vietnamese. The earlier [adaptive layout review](docs/milestone-4.md) and [bookmark upgrade tests](docs/milestone-5.md) document prior device coverage.
 
 ## Design sources and licenses
 

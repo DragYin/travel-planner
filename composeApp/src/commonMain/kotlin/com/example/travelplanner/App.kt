@@ -43,7 +43,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
-import com.example.travelplanner.data.Place
+import com.example.travelplanner.data.trip.TripDestination
 import com.example.travelplanner.data.account.AccountAction
 import com.example.travelplanner.data.account.AccountIdentity
 import com.example.travelplanner.data.account.AccountResult
@@ -77,6 +77,7 @@ import com.example.travelplanner.resources.montserrat_bold
 import com.example.travelplanner.resources.orbit_globe
 import com.example.travelplanner.ui.layout.OrbitWindowHinge
 import com.example.travelplanner.ui.layout.OrbitWindowPane
+import com.example.travelplanner.ui.screens.CustomDestinationScreen
 import com.example.travelplanner.ui.screens.ChangeDatesScreen
 import com.example.travelplanner.ui.screens.CompanionAvatarStack
 import com.example.travelplanner.ui.screens.CompanionDetailsScreen
@@ -131,6 +132,9 @@ private data object SavedPlaces : NavKey
 
 @Serializable
 private data object Trips : NavKey
+
+@Serializable
+private data object CustomDestination : NavKey
 
 @Serializable
 private data class PlaceJourney(val id: String) : NavKey
@@ -196,6 +200,7 @@ private val navigationConfiguration = SavedStateConfiguration {
             subclass(PlaceDetail::class, PlaceDetail.serializer())
             subclass(SavedPlaces::class, SavedPlaces.serializer())
             subclass(Trips::class, Trips.serializer())
+            subclass(CustomDestination::class, CustomDestination.serializer())
             subclass(PlaceJourney::class, PlaceJourney.serializer())
             subclass(JourneyTemplate::class, JourneyTemplate.serializer())
             subclass(NewTrip::class, NewTrip.serializer())
@@ -262,7 +267,10 @@ fun App(
     LaunchedEffect(themeMode, darkTheme) { onThemeChanged(themeMode, darkTheme) }
 
     fun popScreen() {
-        if (!savingItinerary && backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+        if (!savingItinerary && backStack.size > 1) {
+            requestEditorBack = false
+            backStack.removeAt(backStack.lastIndex)
+        }
     }
 
     fun openScreen(route: NavKey) {
@@ -521,7 +529,16 @@ fun App(
                             }
                         }
                         entry<Trips> {
-                            TripsDestination(tripStore, ::popScreen) { openScreen(SavedJourney(it)) }
+                            TripsDestination(
+                                tripStore, ::popScreen,
+                                onCreate = { openScreen(CustomDestination) },
+                                onTripSelected = { openScreen(SavedJourney(it)) },
+                            )
+                        }
+                        entry<CustomDestination> {
+                            CustomDestinationScreen(onBack = ::popScreen) { destination ->
+                                openScreen(NewTrip(destination.id))
+                            }
                         }
                         entry<PlaceJourney> { route ->
                             val place = PlaceCatalog.places.firstOrNull { it.id == route.id }
@@ -529,7 +546,7 @@ fun App(
                                 MissingPlaceScreen(onBack = ::popScreen)
                             } else {
                                 JourneyPlanScreen(
-                                    place = place,
+                                    place = TripDestination.from(place),
                                     onBack = ::popScreen,
                                     onChooseTemplate = { openScreen(JourneyTemplate(place.id)) },
                                     onPlan = { openScreen(NewTrip(place.id)) },
@@ -550,7 +567,7 @@ fun App(
                             }
                         }
                         entry<NewTrip> { route ->
-                            val place = PlaceCatalog.places.firstOrNull { it.id == route.placeId }
+                            val place = TripDestination.resolve(route.placeId)
                             if (place == null) {
                                 MissingPlaceScreen(onBack = ::popScreen)
                             } else {
@@ -591,7 +608,7 @@ fun App(
                             }
                         }
                         entry<DraftItinerary> { route ->
-                            val place = PlaceCatalog.places.firstOrNull { it.id == route.placeId }
+                            val place = TripDestination.resolve(route.placeId)
                             if (place == null) {
                                 MissingPlaceScreen(onBack = ::popScreen)
                             } else {
@@ -704,6 +721,7 @@ fun App(
                                 username = account?.username,
                                 profile = travelerProfile,
                                 onSignIn = { openScreen(AccountAccess) },
+                                onReissue = { openScreen(AccountAccess) },
                                 onSignOut = { onAccountChanged(null) },
                                 onEdit = { openScreen(TravelerProfileEditor) },
                                 onOpenCompanions = { openScreen(TravelCompanions) },
@@ -714,9 +732,12 @@ fun App(
                         entry<AccountAccess> {
                             AccountScreen(
                                 submitting = accountBusy,
+                                reissueFor = account?.username,
                                 onBack = ::popScreen,
                                 authenticate = authenticate,
-                                onSignedIn = onAccountChanged,
+                                onSignedIn = { identity ->
+                                    if (identity == account) popScreen() else onAccountChanged(identity)
+                                },
                                 onCopyRecoveryCode = onCopyRecoveryCode,
                                 recoveryToShow = recoveryToShow,
                                 onRecoveryPending = onRecoveryPending,
@@ -777,7 +798,7 @@ fun App(
 @Composable
 private fun SplashScreen(onReady: () -> Unit) {
     LaunchedEffect(Unit) {
-        delay(900)
+        delay(320)
         onReady()
     }
 
@@ -843,7 +864,12 @@ private sealed interface DestinationLoad<out T> {
 }
 
 @Composable
-private fun TripsDestination(store: TripStore, onBack: () -> Unit, onTripSelected: (Long) -> Unit) {
+private fun TripsDestination(
+    store: TripStore,
+    onBack: () -> Unit,
+    onCreate: () -> Unit,
+    onTripSelected: (Long) -> Unit,
+) {
     var attempt by remember { mutableStateOf(0) }
     val state by produceState<DestinationLoad<List<TripSummary>>>(DestinationLoad.Loading, store, attempt) {
         value = DestinationLoad.Loading
@@ -858,7 +884,7 @@ private fun TripsDestination(store: TripStore, onBack: () -> Unit, onTripSelecte
     when (val load = state) {
         DestinationLoad.Loading -> OrbitLoadingContent()
         DestinationLoad.Failed -> OrbitUnavailableContent(stringResource(Res.string.core_trips_load_failed), onBack) { attempt++ }
-        is DestinationLoad.Loaded -> TripsScreen(load.data, onBack, onBack, onTripSelected)
+        is DestinationLoad.Loaded -> TripsScreen(load.data, onBack, onBack, onTripSelected, onCreate)
     }
 }
 
@@ -867,7 +893,7 @@ private fun StoredTripDestination(
     store: TripStore,
     tripId: Long,
     onBack: () -> Unit,
-    content: @Composable (Place, TripPlan) -> Unit,
+    content: @Composable (TripDestination, TripPlan) -> Unit,
 ) {
     var attempt by remember { mutableStateOf(0) }
     val state by produceState<DestinationLoad<TripPlan?>>(DestinationLoad.Loading, store, tripId, attempt) {
@@ -885,7 +911,7 @@ private fun StoredTripDestination(
         DestinationLoad.Failed -> OrbitUnavailableContent(stringResource(Res.string.core_trip_load_failed), onBack) { attempt++ }
         is DestinationLoad.Loaded -> {
             val trip = load.data
-            val place = trip?.let { value -> PlaceCatalog.places.firstOrNull { it.id == value.summary.placeId } }
+            val place = trip?.let { TripDestination.resolve(it.summary.placeId) }
             if (trip == null || place == null) {
                 OrbitUnavailableContent(stringResource(Res.string.core_trip_unavailable), onBack)
             } else {

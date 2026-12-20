@@ -60,7 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.travelplanner.data.Place
+import com.example.travelplanner.data.trip.TripDestination
 import com.example.travelplanner.data.planning.JourneyStop
 import com.example.travelplanner.data.trip.TripActivity
 import com.example.travelplanner.data.trip.TripSummary
@@ -100,7 +100,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun NewTripScreen(
-    place: Place,
+    place: TripDestination,
     templateName: String?,
     isSaving: Boolean,
     onBack: () -> Unit,
@@ -120,7 +120,7 @@ internal fun NewTripScreen(
         isSaving = isSaving,
         onBack = onBack,
         details = { start ->
-            if (start != null) VisitConditionsLink(start) { if (!isSaving) onVisit(start) }
+            if (start != null && place.isCatalogPlace) VisitConditionsLink(start) { if (!isSaving) onVisit(start) }
             JourneyOptions(
                 enabled = !isSaving,
                 suggestedStops = suggestedStops,
@@ -168,7 +168,7 @@ internal fun NewTripScreen(
 
 @Composable
 internal fun TripDatesLayout(
-    place: Place,
+    place: TripDestination,
     title: String,
     bannerSubtitle: String,
     isSaving: Boolean,

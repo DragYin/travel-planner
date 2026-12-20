@@ -1,5 +1,6 @@
 package com.example.travelplanner.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,9 +19,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -33,7 +40,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.travelplanner.data.Place
+import com.example.travelplanner.data.trip.TripDestination
 import com.example.travelplanner.resources.Res
+import com.example.travelplanner.resources.guide_plane
 import com.example.travelplanner.resources.icon_back
 import com.example.travelplanner.resources.trip_back
 import com.example.travelplanner.resources.trip_date_full
@@ -98,6 +107,101 @@ internal fun OrbitBackButton(onBack: () -> Unit, modifier: Modifier = Modifier, 
                 modifier = Modifier.size(14.dp),
                 colorFilter = ColorFilter.tint(colors.onSurface),
             )
+        }
+    }
+}
+
+@Composable
+internal fun TripPlaceBanner(
+    destination: TripDestination,
+    name: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+) {
+    if (destination.place != null) {
+        TripPlaceBanner(destination.place, name, subtitle, modifier, compact)
+    } else {
+        PersonalTripBanner(name, subtitle, modifier, compact)
+    }
+}
+
+@Composable
+internal fun PersonalTripBanner(
+    name: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    showArrow: Boolean = false,
+) {
+    val colors = MaterialTheme.colorScheme
+    val accent = tripAccent()
+    val inset = if (compact) 12.dp else 16.dp
+    Box(
+        modifier.clip(RoundedCornerShape(if (compact) 10.dp else 20.dp)).background(
+            Brush.horizontalGradient(listOf(colors.surfaceContainerLow, colors.primaryContainer)),
+        ),
+        contentAlignment = Alignment.BottomStart,
+    ) {
+        Canvas(Modifier.matchParentSize()) {
+            val focus = Offset(size.width * 0.83f, -6.dp.toPx())
+            val radius = size.width * 0.28f
+            drawCircle(accent.copy(alpha = 0.08f), radius, focus)
+            drawCircle(accent.copy(alpha = 0.22f), radius + 14.dp.toPx(), focus, style = Stroke(1.dp.toPx()))
+            if (!compact) {
+                val origin = Offset(inset.toPx() + 6.dp.toPx(), 34.dp.toPx())
+                val route = Path().apply {
+                    moveTo(origin.x, origin.y)
+                    cubicTo(size.width * 0.26f, -12.dp.toPx(), size.width * 0.34f, 73.dp.toPx(),
+                        size.width * 0.5f - 20.dp.toPx(), 34.dp.toPx())
+                }
+                drawPath(
+                    route, accent.copy(alpha = 0.65f),
+                    style = Stroke(
+                        width = 1.4.dp.toPx(), cap = StrokeCap.Round,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 5.dp.toPx())),
+                    ),
+                )
+                drawCircle(accent, 5.dp.toPx(), origin)
+                drawCircle(colors.surface, 2.dp.toPx(), origin)
+            }
+        }
+        Image(
+            painterResource(Res.drawable.guide_plane),
+            contentDescription = null,
+            modifier = if (compact) {
+                Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(30.dp)
+            } else {
+                Modifier.align(Alignment.TopCenter).padding(top = 15.dp).size(34.dp)
+            },
+            colorFilter = ColorFilter.tint(accent),
+        )
+        Column(
+            Modifier.fillMaxWidth().padding(
+                start = inset, end = if (compact || showArrow) 62.dp else inset,
+                top = if (compact) 12.dp else 62.dp, bottom = inset,
+            ),
+        ) {
+            Text(name, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+            Text(
+                subtitle,
+                modifier = Modifier.padding(top = 5.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+        }
+        if (showArrow) {
+            Box(
+                Modifier.align(Alignment.BottomEnd).padding(inset).size(36.dp).background(colors.surface, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painterResource(Res.drawable.icon_back),
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp).rotate(180f),
+                    colorFilter = ColorFilter.tint(accent),
+                )
+            }
         }
     }
 }
