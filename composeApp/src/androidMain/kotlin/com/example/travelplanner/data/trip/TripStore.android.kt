@@ -3,10 +3,21 @@ package com.example.travelplanner.data.trip
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.room.Room
 import com.example.travelplanner.data.account.AccountIdentity
+
+// One instance for the whole app. A damaged file starts empty again instead of crashing.
+private val Context.appearance: DataStore<Preferences> by preferencesDataStore(
+    name = "appearance",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 internal fun tripDatabaseName(account: AccountIdentity?): String {
     if (account == null) return TripDatabaseName
@@ -28,5 +39,5 @@ fun retainTripStore(account: AccountIdentity?): TripStore {
 private fun openTripStore(context: Context, account: AccountIdentity?): TripStore {
     val app = context.applicationContext
     val path = app.getDatabasePath(tripDatabaseName(account)).absolutePath
-    return openTripStore(Room.databaseBuilder<TripDatabase>(app, path))
+    return openTripStore(Room.databaseBuilder<TripDatabase>(app, path), app.appearance, account?.accountId)
 }

@@ -1,8 +1,11 @@
 package com.example.travelplanner.data.trip
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import com.example.travelplanner.data.planning.PlaceFeedback
 import com.example.travelplanner.data.planning.TravelPreferences
 import com.example.travelplanner.data.planning.TravelStyle
+import com.example.travelplanner.data.settings.ThemePreferences
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -36,8 +39,13 @@ data class LocalTravelerProfile(val name: String, val role: String) {
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-class TripStore internal constructor(private val database: TripDatabase) : TripRepository {
+class TripStore internal constructor(
+    private val database: TripDatabase,
+    appearance: DataStore<Preferences>,
+    accountId: String?,
+) : TripRepository {
     private val dao = database.tripDao()
+    private val themePreferences = ThemePreferences(appearance, accountId, dao.observePreference(ThemeModeKey))
     private val localEdits = MutableStateFlow(0L)
 
     // The first emission also checks edits committed before the process was stopped.
@@ -54,9 +62,7 @@ class TripStore internal constructor(private val database: TripDatabase) : TripR
 
     override val trips: Flow<List<TripSummary>> = dao.observeTrips().map { rows -> rows.map { it.toSummary() } }
 
-    val themeMode: Flow<ThemeMode> = dao.observePreference(ThemeModeKey).map { name ->
-        ThemeMode.entries.firstOrNull { it.name == name } ?: ThemeMode.SYSTEM
-    }
+    val themeMode: Flow<ThemeMode> = themePreferences.themeMode
     val travelerProfile: Flow<LocalTravelerProfile?> = dao.observePreference(TravelerProfileKey).map { value ->
         val fields = value?.split('\n')
         if (fields?.size == 2 && fields.all { it.isNotBlank() }) {
@@ -70,9 +76,7 @@ class TripStore internal constructor(private val database: TripDatabase) : TripR
     val travelPreferences: Flow<TravelPreferences> =
         dao.observePreference(TravelPreferencesKey).map(::decodeTravelPreferences)
 
-    suspend fun setThemeMode(mode: ThemeMode) {
-        dao.savePreference(AppPreference(ThemeModeKey, mode.name))
-    }
+    suspend fun setThemeMode(mode: ThemeMode) = themePreferences.setThemeMode(mode)
 
     suspend fun saveTravelerProfile(profile: LocalTravelerProfile) {
         val name = profile.name.trim()
@@ -154,6 +158,7 @@ class TripStore internal constructor(private val database: TripDatabase) : TripR
     }
 }
 
+// Only read now. New choices go to DataStore, see ThemePreferences.
 private const val ThemeModeKey = "theme_mode"
 private const val TravelerProfileKey = "traveler_profile"
 private const val SelectedCompanionsKey = "selected_companions"

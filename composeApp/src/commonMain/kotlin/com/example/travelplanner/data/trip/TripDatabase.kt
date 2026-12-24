@@ -1,5 +1,7 @@
 package com.example.travelplanner.data.trip
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.room.ConstructedBy
 import androidx.room.Dao
 import androidx.room.Database
@@ -215,10 +217,14 @@ internal expect object TripDatabaseConstructor : RoomDatabaseConstructor<TripDat
     override fun initialize(): TripDatabase
 }
 
-internal fun openTripStore(builder: RoomDatabase.Builder<TripDatabase>): TripStore {
+internal fun openTripStore(
+    builder: RoomDatabase.Builder<TripDatabase>,
+    appearance: DataStore<Preferences>,
+    accountId: String?,
+): TripStore {
     val database = builder
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
-    return TripStore(database)
+    return TripStore(database, appearance, accountId)
 }
