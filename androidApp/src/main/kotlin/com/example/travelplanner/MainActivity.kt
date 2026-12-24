@@ -31,7 +31,7 @@ import androidx.window.layout.WindowInfoTracker
 import com.example.travelplanner.data.account.OrbitAccountClient
 import com.example.travelplanner.data.account.SyncHttpException
 import com.example.travelplanner.data.trip.SyncReply
-import com.example.travelplanner.data.trip.openTripStore
+import com.example.travelplanner.data.trip.retainTripStore
 import com.example.travelplanner.data.weather.OpenMeteoForecastSource
 import com.example.travelplanner.ui.layout.OrbitWindowHinge
 import com.example.travelplanner.ui.screens.AppLanguage
@@ -88,10 +88,7 @@ class MainActivity : ComponentActivity() {
             }
             CompositionLocalProvider(LocalLanguageSelection provides selection) {
                 key(account?.accountId) {
-                    val tripStore = remember { openTripStore(applicationContext, account) }
-                    DisposableEffect(tripStore) {
-                        onDispose { tripStore.close() }
-                    }
+                    val tripStore = retainTripStore(account)
                     App(
                         tripStore,
                         account = account,

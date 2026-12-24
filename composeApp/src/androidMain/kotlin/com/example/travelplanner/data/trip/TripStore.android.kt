@@ -1,6 +1,10 @@
 package com.example.travelplanner.data.trip
 
 import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.room.Room
 import com.example.travelplanner.data.account.AccountIdentity
 
@@ -10,7 +14,18 @@ internal fun tripDatabaseName(account: AccountIdentity?): String {
     return "travel-planner-${account.accountId}.db"
 }
 
-fun openTripStore(context: Context, account: AccountIdentity?): TripStore {
+private class TripStoreHolder(val store: TripStore) : ViewModel() {
+    override fun onCleared() = store.close()
+}
+
+/** Keeps one database open per profile until the activity finishes, so view models can use it across rotation. */
+@Composable
+fun retainTripStore(account: AccountIdentity?): TripStore {
+    val context = LocalContext.current.applicationContext
+    return viewModel(key = "store:${account?.accountId}") { TripStoreHolder(openTripStore(context, account)) }.store
+}
+
+private fun openTripStore(context: Context, account: AccountIdentity?): TripStore {
     val app = context.applicationContext
     val path = app.getDatabasePath(tripDatabaseName(account)).absolutePath
     return openTripStore(Room.databaseBuilder<TripDatabase>(app, path))

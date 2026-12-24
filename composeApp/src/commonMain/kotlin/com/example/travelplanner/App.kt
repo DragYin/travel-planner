@@ -24,7 +24,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -39,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -63,7 +63,6 @@ import com.example.travelplanner.data.trip.ThemeMode
 import com.example.travelplanner.data.trip.TripActivity
 import com.example.travelplanner.data.trip.TripPlan
 import com.example.travelplanner.data.trip.TripStore
-import com.example.travelplanner.data.trip.TripSummary
 import com.example.travelplanner.data.weather.ForecastSource
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.core_app_brand
@@ -102,6 +101,7 @@ import com.example.travelplanner.ui.screens.ItineraryScreen
 import com.example.travelplanner.ui.screens.JourneyNavigationBar
 import com.example.travelplanner.ui.screens.JourneyPlanScreen
 import com.example.travelplanner.ui.screens.JourneyTemplateScreen
+import com.example.travelplanner.ui.screens.LoadState
 import com.example.travelplanner.ui.screens.NewTripScreen
 import com.example.travelplanner.ui.screens.OrbitLoadingContent
 import com.example.travelplanner.ui.screens.OrbitUnavailableContent
@@ -110,7 +110,10 @@ import com.example.travelplanner.ui.screens.RecommendationsScreen
 import com.example.travelplanner.ui.screens.SavedPlacesScreen
 import com.example.travelplanner.ui.screens.SettingsScreen
 import com.example.travelplanner.ui.screens.TravelerProfileEditorScreen
+import com.example.travelplanner.ui.screens.TripDraft
+import com.example.travelplanner.ui.screens.TripEvent
 import com.example.travelplanner.ui.screens.TripsScreen
+import com.example.travelplanner.ui.screens.TripsViewModel
 import com.example.travelplanner.ui.screens.VisitConditionsScreen
 import com.example.travelplanner.ui.screens.itineraryEmail
 import com.example.travelplanner.ui.theme.LocalDarkTheme
@@ -269,7 +272,8 @@ fun App(
     val savedIds by tripStore.savedPlaceIds.collectAsState(initial = null)
     val travelPreferences by tripStore.travelPreferences.collectAsState(initial = null)
     var savingTheme by remember { mutableStateOf(false) }
-    var savingItinerary by remember { mutableStateOf(false) }
+    val tripsViewModel = viewModel(key = "trips:${account?.accountId}") { TripsViewModel(tripStore) }
+    val savingItinerary by tripsViewModel.saving.collectAsState()
     var savingDiscoveryPreference by remember { mutableStateOf(false) }
     var savingPlaceIds by remember { mutableStateOf(emptySet<String>()) }
     var requestEditorBack by remember { mutableStateOf(false) }
@@ -328,18 +332,18 @@ fun App(
     LaunchedEffect(themeMode, darkTheme) { onThemeChanged(themeMode, darkTheme) }
 
     fun popScreen() {
-        if (!savingItinerary && backStack.size > 1) {
+        if (!tripsViewModel.saving.value && backStack.size > 1) {
             requestEditorBack = false
             backStack.removeAt(backStack.lastIndex)
         }
     }
 
     fun openScreen(route: NavKey) {
-        if (!savingItinerary && backStack.lastOrNull() != route) backStack.add(route)
+        if (!tripsViewModel.saving.value && backStack.lastOrNull() != route) backStack.add(route)
     }
 
     fun openTopLevel(route: NavKey) {
-        if (savingItinerary) return
+        if (tripsViewModel.saving.value) return
         while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
         openScreen(route)
     }
@@ -425,20 +429,7 @@ fun App(
     }
 
     fun deleteTrip(origin: SavedJourney) {
-        if (savingItinerary || backStack.lastOrNull() != origin) return
-        savingItinerary = true
-        scope.launch {
-            try {
-                tripStore.deleteTrip(origin.tripId)
-                if (backStack.lastOrNull() == origin) backStack.removeAt(backStack.lastIndex)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                scope.launch { snackbar.showSnackbar(deleteTripError, withDismissAction = true) }
-            } finally {
-                savingItinerary = false
-            }
-        }
+        if (backStack.lastOrNull() == origin) tripsViewModel.delete(origin, origin.tripId)
     }
 
     fun saveTrip(
@@ -450,31 +441,33 @@ fun App(
         activities: List<TripActivity>,
         email: ItineraryEmailDraft? = null,
     ) {
-        if (savingItinerary || backStack.lastOrNull() != origin) return
-        savingItinerary = true
-        scope.launch {
-            val savedId = try {
-                tripStore.saveTrip(id, placeId, start, end, activities)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                scope.launch { snackbar.showSnackbar(saveTripError, withDismissAction = true) }
-                return@launch
-            } finally {
-                savingItinerary = false
+        if (backStack.lastOrNull() == origin) {
+            tripsViewModel.save(origin, TripDraft(id, placeId, start, end, activities), email)
+        }
+    }
+
+    LaunchedEffect(tripsViewModel) {
+        tripsViewModel.events.collect { event ->
+            val current = backStack.lastOrNull() == event.origin
+            when (event) {
+                is TripEvent.SaveFailed -> scope.launch { snackbar.showSnackbar(saveTripError, withDismissAction = true) }
+                is TripEvent.DeleteFailed -> scope.launch { snackbar.showSnackbar(deleteTripError, withDismissAction = true) }
+                is TripEvent.Deleted -> if (current) popScreen()
+                is TripEvent.Saved -> when {
+                    !current -> Unit
+                    !event.isNew -> popScreen()
+                    else -> {
+                        openTopLevel(Home)
+                        val email = event.email
+                        val message = if (email != null && !onComposeItineraryEmail(email.subject, email.body)) {
+                            savedEmailUnavailable
+                        } else {
+                            tripSaved
+                        }
+                        savedTripNotice = SavedTripNotice(event.tripId, message)
+                    }
+                }
             }
-            if (backStack.lastOrNull() != origin) return@launch
-            if (id != null) {
-                popScreen()
-                return@launch
-            }
-            openTopLevel(Home)
-            val message = if (email != null && !onComposeItineraryEmail(email.subject, email.body)) {
-                savedEmailUnavailable
-            } else {
-                tripSaved
-            }
-            savedTripNotice = SavedTripNotice(savedId, message)
         }
     }
 
@@ -485,7 +478,7 @@ fun App(
                     modifier = Modifier.fillMaxSize(),
                     backStack = backStack,
                     onBack = {
-                        if (!savingItinerary) {
+                        if (!tripsViewModel.saving.value) {
                             when (backStack.lastOrNull()) {
                                 is DraftItinerary, is SavedItinerary -> requestEditorBack = true
                                 else -> popScreen()
@@ -607,7 +600,7 @@ fun App(
                         }
                         entry<Trips> {
                             TripsDestination(
-                                tripStore, ::popScreen,
+                                tripsViewModel, ::popScreen,
                                 onCreate = { openScreen(CustomDestination) },
                                 onTripSelected = { openScreen(SavedJourney(it)) },
                             )
@@ -663,7 +656,7 @@ fun App(
                                     onVisit = { openScreen(PlaceVisit(place.id, it)) },
                                     suggestedStops = suggestedStops,
                                     onNext = confirm@ { start, end, extraStops, buildEmail ->
-                                        if (savingItinerary || backStack.lastOrNull() != route) return@confirm
+                                        if (tripsViewModel.saving.value || backStack.lastOrNull() != route) return@confirm
                                         if (template == null) {
                                             openScreen(
                                                 DraftItinerary(
@@ -724,7 +717,7 @@ fun App(
                             }
                         }
                         entry<SavedJourney> { route ->
-                            StoredTripDestination(tripStore, route.tripId, ::popScreen) { place, trip ->
+                            StoredTripDestination(tripsViewModel, route.tripId, ::popScreen) { place, trip ->
                                 val buildEmail = itineraryEmail(place.name, trip.summary.startEpochDay, trip.summary.endEpochDay)
                                 JourneyPlanScreen(
                                     place = place,
@@ -744,7 +737,7 @@ fun App(
                             }
                         }
                         entry<ChangeDates> { route ->
-                            StoredTripDestination(tripStore, route.tripId, ::popScreen) { place, trip ->
+                            StoredTripDestination(tripsViewModel, route.tripId, ::popScreen) { place, trip ->
                                 ChangeDatesScreen(
                                     place = place,
                                     trip = trip,
@@ -757,7 +750,7 @@ fun App(
                             }
                         }
                         entry<SavedItinerary> { route ->
-                            StoredTripDestination(tripStore, route.tripId, ::popScreen) { place, trip ->
+                            StoredTripDestination(tripsViewModel, route.tripId, ::popScreen) { place, trip ->
                                 ItineraryScreen(
                                     place = place,
                                     startEpochDay = trip.summary.startEpochDay,
@@ -940,59 +933,33 @@ private fun MissingPlaceScreen(onBack: () -> Unit) {
     OrbitUnavailableContent(stringResource(Res.string.core_place_unavailable), onBack)
 }
 
-private sealed interface DestinationLoad<out T> {
-    data object Loading : DestinationLoad<Nothing>
-    data object Failed : DestinationLoad<Nothing>
-    data class Loaded<T>(val data: T) : DestinationLoad<T>
-}
-
 @Composable
 private fun TripsDestination(
-    store: TripStore,
+    viewModel: TripsViewModel,
     onBack: () -> Unit,
     onCreate: () -> Unit,
     onTripSelected: (Long) -> Unit,
 ) {
-    var attempt by remember { mutableStateOf(0) }
-    val state by produceState<DestinationLoad<List<TripSummary>>>(DestinationLoad.Loading, store, attempt) {
-        value = DestinationLoad.Loading
-        try {
-            store.trips.collect { value = DestinationLoad.Loaded(it) }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            value = DestinationLoad.Failed
-        }
-    }
+    val state by viewModel.trips.collectAsState()
     when (val load = state) {
-        DestinationLoad.Loading -> OrbitLoadingContent()
-        DestinationLoad.Failed -> OrbitUnavailableContent(stringResource(Res.string.core_trips_load_failed), onBack) { attempt++ }
-        is DestinationLoad.Loaded -> TripsScreen(load.data, onBack, onBack, onTripSelected, onCreate)
+        LoadState.Loading -> OrbitLoadingContent()
+        LoadState.Failed -> OrbitUnavailableContent(stringResource(Res.string.core_trips_load_failed), onBack, viewModel::retry)
+        is LoadState.Loaded -> TripsScreen(load.data, onBack, onBack, onTripSelected, onCreate)
     }
 }
 
 @Composable
 private fun StoredTripDestination(
-    store: TripStore,
+    viewModel: TripsViewModel,
     tripId: Long,
     onBack: () -> Unit,
     content: @Composable (TripDestination, TripPlan) -> Unit,
 ) {
-    var attempt by remember { mutableStateOf(0) }
-    val state by produceState<DestinationLoad<TripPlan?>>(DestinationLoad.Loading, store, tripId, attempt) {
-        value = DestinationLoad.Loading
-        try {
-            store.observeTrip(tripId).collect { value = DestinationLoad.Loaded(it) }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            value = DestinationLoad.Failed
-        }
-    }
+    val state by remember(viewModel, tripId) { viewModel.trip(tripId) }.collectAsState()
     when (val load = state) {
-        DestinationLoad.Loading -> OrbitLoadingContent()
-        DestinationLoad.Failed -> OrbitUnavailableContent(stringResource(Res.string.core_trip_load_failed), onBack) { attempt++ }
-        is DestinationLoad.Loaded -> {
+        LoadState.Loading -> OrbitLoadingContent()
+        LoadState.Failed -> OrbitUnavailableContent(stringResource(Res.string.core_trip_load_failed), onBack, viewModel::retry)
+        is LoadState.Loaded -> {
             val trip = load.data
             val place = trip?.let { TripDestination.resolve(it.summary.placeId) }
             if (trip == null || place == null) {
