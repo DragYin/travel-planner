@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.travelplanner.data.PlaceCatalog
 import com.example.travelplanner.data.trip.TripDestination
 import com.example.travelplanner.data.trip.TripSummary
 import com.example.travelplanner.resources.Res
@@ -55,7 +56,6 @@ import com.example.travelplanner.resources.icon_back
 import com.example.travelplanner.resources.icon_schedule
 import com.example.travelplanner.resources.montserrat_bold
 import com.example.travelplanner.resources.montserrat_semibold
-import com.example.travelplanner.resources.munnar_cover
 import com.example.travelplanner.resources.personal_trip_create
 import com.example.travelplanner.resources.trip_empty_list
 import com.example.travelplanner.resources.trip_empty_list_hint
@@ -184,7 +184,7 @@ private fun EmptyTrips(headings: FontFamily, onExplore: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Image(
-            painterResource(Res.drawable.munnar_cover),
+            painterResource(PlaceCatalog.places.last().coverImage),
             contentDescription = null,
             modifier = Modifier.fillMaxWidth().aspectRatio(1.62f).clip(TripImageShape),
             contentScale = ContentScale.Crop,

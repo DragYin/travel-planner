@@ -211,6 +211,31 @@ private fun JourneyThemeGlyph(id: String, color: Color) {
                     }
                     drawPath(pine, color, style = stroke)
                 }
+                "heritage" -> {
+                    val roof = Path().apply {
+                        moveTo(2f, 8.6f)
+                        quadraticTo(6.5f, 7.6f, 10f, 3f)
+                        quadraticTo(13.5f, 7.6f, 18f, 8.6f)
+                        close()
+                        for (column in listOf(5f, 10f, 15f)) {
+                            moveTo(column, 8.6f)
+                            lineTo(column, 16.5f)
+                        }
+                        moveTo(3f, 16.5f)
+                        lineTo(17f, 16.5f)
+                    }
+                    drawPath(roof, color, style = stroke)
+                }
+                "sea" -> {
+                    val waves = Path().apply {
+                        for (y in listOf(6f, 10.5f, 15f)) {
+                            moveTo(2f, y)
+                            cubicTo(4.7f, y - 3f, 7.3f, y - 3f, 10f, y)
+                            cubicTo(12.7f, y + 3f, 15.3f, y + 3f, 18f, y)
+                        }
+                    }
+                    drawPath(waves, color, style = stroke)
+                }
                 "snow" -> {
                     val spoke = Path().apply {
                         moveTo(10f, 2.5f)
