@@ -22,4 +22,7 @@
     <string name="recommend_undo_visited">Bỏ đánh dấu đã ghé</string>
     <string name="recommend_skip">Bỏ qua gợi ý</string>
     <string name="recommend_restore">Hiện lại trong gợi ý</string>
+    <string name="recommend_order_unset">Chọn Khám phá hoặc Thư giãn để đưa nơi hợp với bạn lên đầu.</string>
+    <string name="recommend_order_active">Sắp xếp theo kiểu du lịch của bạn</string>
+    <string name="recommend_best_match">Hợp nhất</string>
 </resources>

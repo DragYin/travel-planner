@@ -22,4 +22,7 @@
     <string name="recommend_undo_visited">Undo visit</string>
     <string name="recommend_skip">Skip suggestion</string>
     <string name="recommend_restore">Undo skip</string>
+    <string name="recommend_order_unset">Choose Explore or Relax to put the places that suit you best first.</string>
+    <string name="recommend_order_active">Sorted by your travel style</string>
+    <string name="recommend_best_match">Best match</string>
 </resources>

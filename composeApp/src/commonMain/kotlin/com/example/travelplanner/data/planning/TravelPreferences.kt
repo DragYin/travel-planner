@@ -22,6 +22,23 @@ enum class RecommendationReason {
     DISCOVER,
 }
 
+// How strongly each signal moves a place up or down the list.
+private const val StyleWeight = 2
+private const val SavedAffinityWeight = 2
+private const val VisitedAffinityWeight = 3
+private const val BookmarkBonus = 5
+private const val VisitedPenalty = 4
+
+/**
+ * Orders [places] from the best match to the weakest one.
+ *
+ * Every place gets a score:
+ * - it goes up when the place fits the chosen travel style, when it is saved, and when it shares
+ *   interests with places the user saved or visited;
+ * - it goes down when the user has already been there, or when it resembles a skipped place.
+ *
+ * Skipped places are left out. Places with the same score keep the order they have in [places].
+ */
 fun recommendPlaces(
     places: List<Place>,
     preferences: TravelPreferences,
@@ -43,8 +60,12 @@ fun recommendPlaces(
             TravelStyle.RELAX -> profile?.relax ?: 0
             null -> 0
         }
-        val score = styleFit + savedAffinity * 2 + visitedAffinity * 3 - skippedAffinity +
-            (if (bookmarked) 5 else 0) - (if (visited) 4 else 0)
+        val score = styleFit * StyleWeight +
+            savedAffinity * SavedAffinityWeight +
+            visitedAffinity * VisitedAffinityWeight -
+            skippedAffinity +
+            (if (bookmarked) BookmarkBonus else 0) -
+            (if (visited) VisitedPenalty else 0)
         val reason = when {
             bookmarked -> RecommendationReason.BOOKMARK
             visitedAffinity > 0 -> RecommendationReason.SIMILAR_TO_VISITED
@@ -57,11 +78,40 @@ fun recommendPlaces(
     }.sortedByDescending { it.second }.map { it.first }
 }
 
-private enum class Interest { MOUNTAIN_SCENERY, SCENIC_DRIVE, OUTDOORS, QUIET_RETREAT, TEA_CULTURE }
+private enum class Interest {
+    MOUNTAIN_SCENERY,
+    SCENIC_DRIVE,
+    OUTDOORS,
+    QUIET_RETREAT,
+    TEA_CULTURE,
+    BEACH,
+    HERITAGE,
+    LOCAL_FOOD,
+}
 
+/** How well a place suits each travel style, from 0 to 5, and what people go there for. */
 private data class RecommendationProfile(val explore: Int, val relax: Int, val interests: Set<Interest>)
 
+// The scores are the team's own estimates, not measured data. The keys must match the ids in PlaceCatalog.
 private val recommendationProfiles = mapOf(
+    "da-lat" to RecommendationProfile(
+        explore = 5,
+        relax = 2,
+        interests = setOf(
+            Interest.MOUNTAIN_SCENERY, Interest.SCENIC_DRIVE, Interest.OUTDOORS, Interest.QUIET_RETREAT,
+        ),
+    ),
+    "hoi-an" to RecommendationProfile(
+        explore = 4,
+        relax = 3,
+        interests = setOf(Interest.HERITAGE, Interest.LOCAL_FOOD, Interest.BEACH),
+    ),
+    "phu-quoc" to RecommendationProfile(
+        explore = 2,
+        relax = 5,
+        interests = setOf(Interest.BEACH, Interest.OUTDOORS, Interest.LOCAL_FOOD),
+    ),
+    // No longer suggested, but older bookmarks and marks can still point to them.
     "rohtang-tunnel" to RecommendationProfile(
         explore = 5,
         relax = 0,
@@ -74,6 +124,7 @@ private val recommendationProfiles = mapOf(
     ),
 )
 
+/** Counts the interests this place shares with each of [placeIds]. */
 private fun RecommendationProfile?.affinityTo(placeIds: Set<String>): Int {
     if (this == null) return 0
     return placeIds.sumOf { id ->
