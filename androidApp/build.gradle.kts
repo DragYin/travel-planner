@@ -63,4 +63,5 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.window:window:1.5.1")
     implementation("androidx.work:work-runtime:2.12.0")
+    implementation("androidx.datastore:datastore-preferences:1.3.0")
 }

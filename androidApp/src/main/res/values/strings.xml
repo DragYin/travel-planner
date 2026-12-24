@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Travel Planner</string>
+    <string name="reminder_channel">Trip reminders</string>
+    <string name="reminder_channel_description">A reminder the day before each trip starts</string>
+    <string name="reminder_title">Your trip to %1$s is coming up</string>
+    <string name="reminder_text">Departure: %1$s. Check your itinerary before you go.</string>
 </resources>
