@@ -104,7 +104,9 @@ From a Bash shell, run `./gradlew :androidApp:assembleDebug`. The APK is written
 | Build tools | Gradle Wrapper 9.9.4, Android Gradle Plugin 9.3.1 |
 | Kotlin and UI | Kotlin 2.4.21, Compose Multiplatform 1.12.2, Material 3 Multiplatform 1.9.0 |
 | Navigation | Navigation 3 Multiplatform 1.2.0 |
-| Offline storage | Room 2.8.5, SQLite Bundled 2.6.2, Kotlinx Datetime 0.8.0 |
+| Screen state | Lifecycle ViewModel Compose Multiplatform 2.10.0, Kotlinx Coroutines 1.11.0 |
+| Offline storage | Room 2.8.5, SQLite Bundled 2.6.2, Preferences DataStore 1.3.0, Kotlinx Datetime 0.8.0 |
+| Background work | WorkManager 2.12.0 |
 | Android integration | AndroidX Activity Compose 1.13.1, `minSdk 26`, `compileSdk 37`, `targetSdk 37` |
 | Build JDK | 21 |
 
