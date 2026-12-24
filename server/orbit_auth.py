@@ -74,7 +74,8 @@ def new_credentials(password):
 SYNC_PATHS = ("/sync", "/logout")
 MAX_SYNC_BODY = 2 * 1024 * 1024
 SESSION_SECONDS = 30 * 24 * 60 * 60
-CATALOG = {"munnar", "rohtang-tunnel"}
+# Keep the retired India codes valid for trips and bookmarks stored by earlier releases.
+CATALOG = {"da-lat", "hoi-an", "phu-quoc", "munnar", "rohtang-tunnel"}
 STALE = (409, {"error": "revision_conflict"})
 
 

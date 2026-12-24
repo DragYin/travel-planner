@@ -1,0 +1,11 @@
+<resources>
+    <string name="planning_data_da_lat_best_season">December to March has cool, drier weather for lakeside walks and day trips.</string>
+    <string name="planning_data_hoi_an_best_season">February to April is usually sunny before the hotter months. Heavy rain is more likely from September to November.</string>
+    <string name="planning_data_phu_quoc_best_season">November to April is the dry season, with generally calmer seas for beach days.</string>
+    <string name="planning_data_source_da_lat_tourism">Vietnam Tourism · Đà Lạt</string>
+    <string name="planning_data_source_hoi_an_climate">Vietnam Tourism · Hội An weather</string>
+    <string name="planning_data_source_phu_quoc_tourism">Vietnam Tourism · Phú Quốc</string>
+    <string name="planning_data_source_vietnam_holidays_2027">Vietnam Ministry of Home Affairs · 2027 holiday schedule</string>
+    <string name="planning_data_tet_2027">Tết · Lunar New Year 2027</string>
+    <string name="planning_data_tet_2027_detail">The public-sector holiday runs from February 4 to 10. Check opening hours and book transport early.</string>
+</resources>

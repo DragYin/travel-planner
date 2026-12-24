@@ -10,11 +10,16 @@ import org.junit.Test
 class TripDestinationTest {
     @Test
     fun existingPlaceIdsKeepTheirPhotosAndTimeZones() {
-        for (place in PlaceCatalog.places) {
+        val legacyIds = setOf("munnar", "rohtang-tunnel")
+        val visibleIds = setOf("da-lat", "hoi-an", "phu-quoc")
+        assertEquals(visibleIds, PlaceCatalog.places.map { it.id }.toSet())
+        for (id in legacyIds + visibleIds) {
+            val place = requireNotNull(PlaceCatalog.get(id))
             val destination = requireNotNull(TripDestination.resolve(place.id))
             assertEquals(TripDestination.from(place), destination)
             assertSame(place, destination.place)
-            assertEquals(place.timeZone, destination.timeZone)
+            val expectedZone = if (id in legacyIds) "Asia/Kolkata" else "Asia/Ho_Chi_Minh"
+            assertEquals(TimeZone.of(expectedZone), destination.timeZone)
         }
     }
 

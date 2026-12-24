@@ -50,7 +50,6 @@ import com.example.travelplanner.data.weather.ForecastDay
 import com.example.travelplanner.data.weather.ForecastReport
 import com.example.travelplanner.data.weather.ForecastSource
 import com.example.travelplanner.data.weather.forecastDayCount
-import com.example.travelplanner.data.weather.forecastTimeZone
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.icon_weather
 import com.example.travelplanner.resources.journey_guide_open_failed
@@ -93,7 +92,7 @@ internal fun DestinationWeatherScreen(
     onBack: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val localTime = rememberJourneyLocalTime(forecastTimeZone)
+    val localTime = rememberJourneyLocalTime(place.timeZone)
     val today by remember(localTime) { derivedStateOf { localTime.value.date } }
     var chosenDay by rememberSaveable(place.id, initialEpochDay) { mutableStateOf(initialEpochDay) }
     val selectedDay = chosenDay ?: today.toEpochDays()
@@ -173,7 +172,7 @@ internal fun DestinationWeatherScreen(
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (latest != null && day != null) {
-                val localUpdate = latest.fetchedAt.toLocalDateTime(forecastTimeZone)
+                val localUpdate = latest.fetchedAt.toLocalDateTime(place.timeZone)
                 val time = localUpdate.time.toString().take(5)
                 Text(
                     stringResource(Res.string.weather_as_of, tripDateLabel(localUpdate.date), time),

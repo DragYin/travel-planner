@@ -29,7 +29,7 @@
     <string name="places_back">Quay lại</string>
     <string name="places_save">Lưu địa điểm</string>
     <string name="places_remove_saved">Bỏ lưu địa điểm</string>
-    <string name="places_price">Giá</string>
+    <string name="places_price">Giá tham khảo</string>
     <string name="places_rohtang_overview">Atal Tunnel là hầm đường bộ dưới đèo Rohtang, thuộc phần phía đông của dãy Pir Panjal ở Himalaya. Đường hầm nối Manali với thung lũng Lahaul.</string>
     <string name="places_rohtang_details">Đi đường bộ · Miền Bắc Ấn Độ\n\nĐường hầm dài khoảng 9 km. Hãy xem tình trạng đường sá và thông báo du lịch địa phương trước khi khởi hành.</string>
     <string name="places_munnar_overview">Munnar là thị trấn vùng cao thuộc dãy Tây Ghats, bang Kerala, Ấn Độ. Những đồi chè, cung đường quanh co và các điểm ngắm cảnh trải khắp thung lũng.</string>
@@ -37,4 +37,12 @@
     <plurals name="places_duration_hours">
         <item quantity="other">%1$d giờ</item>
     </plurals>
+    <string name="places_sample_rating">%1$s · Dữ liệu mẫu</string>
+    <string name="places_da_lat_overview">Quanh hồ Xuân Hương, những đồi thông và vườn hoa bao quanh thành phố cao nguyên mát mẻ.</string>
+    <string name="places_da_lat_details">Dạo hồ vào buổi sáng, ghé vườn hoa hoặc quán cà phê vào buổi chiều. Mang áo khoác nhẹ vì trời mát hơn về tối.</string>
+    <string name="places_hoi_an_overview">Khám phá những ngôi nhà cổ, tường vàng và phố đèn lồng bên sông Thu Bồn.</string>
+    <string name="places_hoi_an_details">Đi bộ quanh phố cổ vào buổi sáng. Dành thêm thời gian ven sông lúc chạng vạng và xem dự báo thời tiết trước chuyến đi vào mùa mưa.</string>
+    <string name="places_phu_quoc_overview">Bãi cát, làng chài và đồi rừng cho phép bạn xen kẽ những ngày nghỉ biển với các chuyến khám phá đảo.</string>
+    <string name="places_phu_quoc_details">Tính thêm thời gian di chuyển giữa các bãi biển. Kiểm tra tình trạng biển trước khi đặt tàu và chuẩn bị đồ chống nắng khi trời quang.</string>
+    <string name="places_photo_credit">Ảnh của %1$s · %2$s</string>
 </resources>

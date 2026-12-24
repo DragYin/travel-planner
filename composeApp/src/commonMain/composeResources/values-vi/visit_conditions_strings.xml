@@ -7,7 +7,7 @@
     <string name="visit_crowd_estimate">Ước tính độ đông</string>
     <string name="visit_crowd_quiet">Có thể khá vắng</string>
     <string name="visit_crowd_moderate">Có thể đông vừa</string>
-    <string name="visit_crowd_busy">Có thể rất đông</string>
+    <string name="visit_crowd_busy">Đông</string>
     <string name="visit_factor_weekend">Cuối tuần</string>
     <string name="visit_factor_peak">Mùa cao điểm</string>
     <string name="visit_factor_holiday">Ngày nghỉ lễ</string>

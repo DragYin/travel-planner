@@ -527,7 +527,7 @@ fun App(
                             }
                         }
                         entry<PlaceDetail> { route ->
-                            val place = PlaceCatalog.places.firstOrNull { it.id == route.id }
+                            val place = PlaceCatalog.get(route.id)
                             if (place == null) {
                                 MissingPlaceScreen(onBack = ::popScreen)
                             } else {
@@ -556,7 +556,7 @@ fun App(
                             }
                         }
                         entry<PlaceGuide> { route ->
-                            val place = PlaceCatalog.places.firstOrNull { it.id == route.id }
+                            val place = PlaceCatalog.get(route.id)
                             if (place == null) {
                                 MissingPlaceScreen(onBack = ::popScreen)
                             } else {
@@ -569,7 +569,7 @@ fun App(
                             }
                         }
                         entry<PlaceWeather> { route ->
-                            val place = PlaceCatalog.places.firstOrNull { it.id == route.id }
+                            val place = PlaceCatalog.get(route.id)
                             if (place == null) {
                                 MissingPlaceScreen(onBack = ::popScreen)
                             } else {
@@ -577,7 +577,7 @@ fun App(
                             }
                         }
                         entry<PlaceVisit> { route ->
-                            val place = PlaceCatalog.places.firstOrNull { it.id == route.id }
+                            val place = PlaceCatalog.get(route.id)
                             if (place == null) {
                                 MissingPlaceScreen(onBack = ::popScreen)
                             } else {
@@ -592,7 +592,7 @@ fun App(
                                 OrbitLoadingContent()
                             } else {
                                 SavedPlacesScreen(
-                                    places = PlaceCatalog.places.filter { it.id in currentSavedIds },
+                                    places = currentSavedIds.mapNotNull(PlaceCatalog::get),
                                     onBack = ::popScreen,
                                     onPlaceSelected = { openScreen(PlaceDetail(it)) },
                                 )
@@ -611,7 +611,7 @@ fun App(
                             }
                         }
                         entry<PlaceJourney> { route ->
-                            val place = PlaceCatalog.places.firstOrNull { it.id == route.id }
+                            val place = PlaceCatalog.get(route.id)
                             if (place == null) {
                                 MissingPlaceScreen(onBack = ::popScreen)
                             } else {
@@ -627,7 +627,7 @@ fun App(
                             }
                         }
                         entry<JourneyTemplate> { route ->
-                            val place = PlaceCatalog.places.firstOrNull { it.id == route.placeId }
+                            val place = PlaceCatalog.get(route.placeId)
                             if (place == null) {
                                 MissingPlaceScreen(onBack = ::popScreen)
                             } else {

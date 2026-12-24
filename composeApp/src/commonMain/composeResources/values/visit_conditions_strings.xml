@@ -7,7 +7,7 @@
     <string name="visit_crowd_estimate">Estimated crowds</string>
     <string name="visit_crowd_quiet">Likely quiet</string>
     <string name="visit_crowd_moderate">Likely moderate</string>
-    <string name="visit_crowd_busy">Likely busy</string>
+    <string name="visit_crowd_busy">Busy</string>
     <string name="visit_factor_weekend">Weekend</string>
     <string name="visit_factor_peak">Peak season</string>
     <string name="visit_factor_holiday">Public holiday</string>

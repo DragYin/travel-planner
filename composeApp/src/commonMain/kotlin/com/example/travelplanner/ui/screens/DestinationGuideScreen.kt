@@ -46,6 +46,8 @@ import com.example.travelplanner.data.planning.visitInsights
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.core_back
 import com.example.travelplanner.resources.guide_arrival
+import com.example.travelplanner.resources.places_sample_rating
+import com.example.travelplanner.resources.places_photo_credit
 import com.example.travelplanner.resources.guide_munnar_arrival
 import com.example.travelplanner.resources.guide_munnar_packing
 import com.example.travelplanner.resources.guide_munnar_stops
@@ -104,7 +106,7 @@ internal fun DestinationGuideScreen(place: Place, onBack: () -> Unit, onVisit: (
                 ) {
                     GuideAbout(place)
                     guideProviders(place.id).takeIf { it.isNotEmpty() }?.let { GuideProviders(it) }
-                    visitInsights(place.id, todayAtDestination())?.let {
+                    visitInsights(place.id, todayAtDestination(place.timeZone))?.let {
                         VisitBestSeason(it, showDateMatch = false)
                         VisitConditionsLink(epochDay = null, onClick = onVisit)
                     }
@@ -121,6 +123,13 @@ internal fun DestinationGuideScreen(place: Place, onBack: () -> Unit, onVisit: (
                             if (index > 0) HorizontalDivider(color = colors.outlineVariant)
                             GuideTipRow(tip)
                         }
+                    }
+                    place.photoCredit?.let { credit ->
+                        Text(
+                            stringResource(Res.string.places_photo_credit, credit.author, credit.license),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -186,7 +195,11 @@ private fun GuideAbout(place: Place) {
                 painterResource(Res.drawable.icon_rating), contentDescription = null,
                 modifier = Modifier.size(15.dp), colorFilter = ColorFilter.tint(Color(0xFFF2A303)),
             )
-            Text(place.rating, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Text(
+                stringResource(Res.string.places_sample_rating, place.rating),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }

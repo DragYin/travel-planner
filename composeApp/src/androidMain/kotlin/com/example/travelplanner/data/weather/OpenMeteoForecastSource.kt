@@ -4,6 +4,7 @@ import android.content.Context
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
+import java.net.URLEncoder
 import javax.net.ssl.HttpsURLConnection
 import kotlin.math.roundToInt
 import kotlin.time.Clock
@@ -16,6 +17,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.json.JSONArray
 import org.json.JSONException
@@ -26,14 +28,14 @@ class OpenMeteoForecastSource(context: Context) : ForecastSource {
     private val requests = Mutex()
 
     override suspend fun forecast(placeId: String, refresh: Boolean): ForecastReport? {
-        val location = forecastLocations[placeId] ?: return null
+        val location = forecastLocation(placeId) ?: return null
         return withContext(Dispatchers.IO) {
             requests.withLock {
                 val now = Clock.System.now()
                 val savedTime = Instant.fromEpochMilliseconds(cache.getLong("$placeId.time", 0L))
                 val age = now - savedTime
-                val today = now.toLocalDateTime(forecastTimeZone).date
-                val saved = cache.getString(placeId, null)?.let { parseForecast(it, savedTime) }
+                val today = now.toLocalDateTime(location.timeZone).date
+                val saved = cache.getString(placeId, null)?.let { parseForecast(it, savedTime, location.timeZone) }
                     ?.takeIf { age >= 0.hours && age < 48.hours && it.days.any { day -> day.date >= today } }
 
                 if (!refresh && saved != null && age < 1.hours && saved.days.firstOrNull()?.date == today) {
@@ -43,8 +45,8 @@ class OpenMeteoForecastSource(context: Context) : ForecastSource {
                 val response = requestForecast(location)
                 ensureActive()
                 val fetchedAt = Clock.System.now()
-                val forecast = response?.let { parseForecast(it, fetchedAt) }?.takeIf { report ->
-                    report.days.firstOrNull()?.date == fetchedAt.toLocalDateTime(forecastTimeZone).date
+                val forecast = response?.let { parseForecast(it, fetchedAt, location.timeZone) }?.takeIf { report ->
+                    report.days.firstOrNull()?.date == fetchedAt.toLocalDateTime(location.timeZone).date
                 }
                 if (forecast == null) {
                     return@withLock saved?.copy(savedAfterFailedRefresh = true)
@@ -58,21 +60,12 @@ class OpenMeteoForecastSource(context: Context) : ForecastSource {
     }
 }
 
-private data class ForecastLocation(val latitude: Double, val longitude: Double, val elevation: Int? = null)
-
-private val forecastLocations = mapOf(
-    // South Portal survey (doi:10.1080/19475705.2022.2068456) and PMO altitude (PIB 1660559).
-    "rohtang-tunnel" to ForecastLocation(32.36459, 77.13328, elevation = 3060),
-    // Kerala Tourism's Munnar e-brochure town coordinate.
-    "munnar" to ForecastLocation(10.091234, 77.060051),
-)
-
 private fun requestForecast(location: ForecastLocation): String? {
     val address = buildString {
         append("https://api.open-meteo.com/v1/forecast")
         append("?latitude=${location.latitude}&longitude=${location.longitude}")
         location.elevation?.let { append("&elevation=$it&cell_selection=nearest") }
-        append("&timezone=Asia%2FKolkata&forecast_days=$forecastDayCount")
+        append("&timezone=${URLEncoder.encode(location.timeZone.id, "UTF-8")}&forecast_days=$forecastDayCount")
         append("&temperature_unit=celsius")
         append("&current=temperature_2m,weather_code")
         append("&daily=temperature_2m_min,temperature_2m_max,precipitation_probability_max,weather_code")
@@ -107,10 +100,10 @@ private fun requestForecast(location: ForecastLocation): String? {
     }
 }
 
-private fun parseForecast(body: String, fetchedAt: Instant): ForecastReport? {
+private fun parseForecast(body: String, fetchedAt: Instant, timeZone: TimeZone): ForecastReport? {
     return try {
         val response = JSONObject(body)
-        if (response.getString("timezone") != forecastTimeZone.id) return null
+        if (response.getString("timezone") != timeZone.id) return null
         val daily = response.getJSONObject("daily")
         val dates = daily.getJSONArray("time")
         val lows = daily.getJSONArray("temperature_2m_min")

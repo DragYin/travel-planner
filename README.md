@@ -19,7 +19,9 @@ Orbit is a travel planner for Android phones. Create a trip to any destination, 
 3. Add timed activities and tap **Save trip**. Orbit returns to **Home**. Tap **View** in the confirmation to open the saved itinerary.
 4. Reopen it later from **Trips**. The timeline follows the destination clock. Use **Edit itinerary** to change activities or **Change dates** to move the trip. Shorter dates are blocked when they would drop a stop.
 
-For a suggested route, open Munnar or Rohtang Tunnel from Home. Choose a template and save it directly from the calendar. Catalog photos, weather, conditions and recommended stops apply to these two destinations. Trips you name yourself work offline without coordinates or a weather feed.
+Home features Đà Lạt, Hội An and Phú Quốc. Each has a guide, weather and visit conditions. Prices and ratings are illustrative. Custom trips work offline without coordinates or a forecast.
+
+Existing trips and bookmarks for Munnar and Rohtang Tunnel stay in **Trips** and **Saved places**. Update the account server and install the compatible app on each phone before syncing trips or bookmarks that use the new destination IDs. See the [server upgrade notes](server/README.md).
 
 ## Current features
 
@@ -140,5 +142,13 @@ Before shipping, verify the APK signature, installation over the previous releas
 The [Orbit design guide](docs/design-guide.md) documents the shared UI patterns. The [Milestone 4 interface review](docs/milestone-4.md) lists the Figma frames used for discovery and planning. The [Milestone 3 plan](docs/milestone-3.md) links to Friend Partners in the private design file.
 
 The UI is adapted from **Orbit: Your Ultimate Travel Companion!** by Rohan (@patilrohan) under CC BY 4.0. [Original design on Figma Community](https://www.figma.com/community/file/1448038428005819520/orbit-your-ultimate-travel-companion) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+The Vietnam destination photographs are distributed under their respective licenses.
+
+| Destination | Photograph | License |
+| --- | --- | --- |
+| Đà Lạt | [Xuân Hương Lake by P. Hughes](https://commons.wikimedia.org/wiki/File:Da_Lat_-_Xuan_Huong_Lake.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Hội An | [Old house in Hội An by AJ Oswald](https://commons.wikimedia.org/wiki/File:Nh%C3%A0_c%E1%BB%95_H%E1%BB%99i_An.jpg) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| Phú Quốc | [Sao Beach by ntt](https://commons.wikimedia.org/wiki/File:Phu_quoc_plage_sao.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 
 Inter and Montserrat are distributed under the SIL Open Font License. [Inter license](licenses/inter-OFL.txt) · [Montserrat license](licenses/montserrat-OFL.txt)

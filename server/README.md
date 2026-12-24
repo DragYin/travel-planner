@@ -19,6 +19,8 @@ The service listens on TCP 18443 at the configured Tailscale IPv4 address. Verif
 
 Before upgrading from the original account service, take a consistent private backup of the existing SQLite file. Use the same `ORBIT_DB` path. Startup creates the sessions, snapshots and receipts tables alongside existing accounts. Accounts retain their IDs, passwords and recovery codes. Older Android clients can still authenticate. Their local trips first reach the server when an updated client syncs that profile.
 
+The server accepts the Vietnam catalog codes `da-lat`, `hoi-an`, and `phu-quoc`. Previously saved trips and bookmarks using `munnar` or `rohtang-tunnel` remain valid. Update Orbit on each device before syncing trips or bookmarks for Vietnam. An older version that does not recognize those codes cannot apply a snapshot containing them.
+
 Run `python3 -B -m unittest discover -s server -v` from the checkout. Tests use temporary databases and require only the Python standard library.
 
 ## Sessions and recovery
