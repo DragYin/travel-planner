@@ -31,4 +31,25 @@ data class ForecastDay(
 )
 
 internal const val forecastDayCount = 16
-internal val forecastTimeZone = TimeZone.of("Asia/Kolkata")
+internal data class ForecastLocation(
+    val latitude: Double,
+    val longitude: Double,
+    val timeZone: TimeZone,
+    val elevation: Int? = null,
+)
+
+private val vietnamTimeZone = TimeZone.of("Asia/Ho_Chi_Minh")
+private val indiaTimeZone = TimeZone.of("Asia/Kolkata")
+
+private val forecastLocations = mapOf(
+    // GeoNames 1584071, 1580541 and 1569973. Phú Quốc uses the Dương Đông weather grid.
+    "da-lat" to ForecastLocation(11.94646, 108.44193, vietnamTimeZone),
+    "hoi-an" to ForecastLocation(15.87944, 108.33500, vietnamTimeZone),
+    "phu-quoc" to ForecastLocation(10.21716, 103.95929, vietnamTimeZone),
+    // South Portal survey (doi:10.1080/19475705.2022.2068456) and PMO altitude (PIB 1660559).
+    "rohtang-tunnel" to ForecastLocation(32.36459, 77.13328, indiaTimeZone, elevation = 3060),
+    // Kerala Tourism's Munnar e-brochure town coordinate.
+    "munnar" to ForecastLocation(10.091234, 77.060051, indiaTimeZone),
+)
+
+internal fun forecastLocation(placeId: String): ForecastLocation? = forecastLocations[placeId]

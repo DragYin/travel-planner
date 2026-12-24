@@ -104,6 +104,7 @@ import com.example.travelplanner.resources.places_nav_trips
 import com.example.travelplanner.resources.profile_title
 import com.example.travelplanner.resources.places_no_results
 import com.example.travelplanner.resources.places_popular
+import com.example.travelplanner.resources.places_sample_rating
 import com.example.travelplanner.resources.places_saved_first
 import com.example.travelplanner.resources.places_search_description
 import com.example.travelplanner.resources.places_search_hint
@@ -521,7 +522,11 @@ private fun PlacePreview(place: Place, onClick: () -> Unit, modifier: Modifier) 
                 Image(painterResource(Res.drawable.icon_location), null, Modifier.size(13.dp))
                 Text(place.location, Modifier.weight(1f), color = Color(0xFFE0E0E0), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Image(painterResource(Res.drawable.icon_small_star), null, Modifier.size(12.dp))
-                Text(place.rating, color = Color(0xFFE0E0E0), fontSize = 13.sp)
+                Text(
+                    stringResource(Res.string.places_sample_rating, place.rating),
+                    color = Color(0xFFE0E0E0),
+                    fontSize = 11.sp,
+                )
             }
         }
     }

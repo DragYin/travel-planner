@@ -29,7 +29,7 @@
     <string name="places_back">Back</string>
     <string name="places_save">Save place</string>
     <string name="places_remove_saved">Remove from saved places</string>
-    <string name="places_price">Price</string>
+    <string name="places_price">Estimated price</string>
     <string name="places_rohtang_overview">Atal Tunnel is a highway tunnel built under the Rohtang Pass in the eastern Pir Panjal range of the Himalayas. It connects Manali with the Lahaul Valley.</string>
     <string name="places_rohtang_details">Road trip · Northern India\n\nThe tunnel is approximately 9 km long. Check road conditions and local travel notices before setting out.</string>
     <string name="places_munnar_overview">Munnar is a hill station in the Western Ghats in Kerala, India. Its hills are covered with tea gardens, with winding roads and viewpoints across the valley.</string>
@@ -38,4 +38,12 @@
         <item quantity="one">%1$d hour</item>
         <item quantity="other">%1$d hours</item>
     </plurals>
+    <string name="places_sample_rating">%1$s · Sample</string>
+    <string name="places_da_lat_overview">Around Xuân Hương Lake, pine-covered hills and gardens frame a cool highland city.</string>
+    <string name="places_da_lat_details">Walk the lakeshore early, visit a garden or café in the afternoon, and bring a light jacket for cooler evenings.</string>
+    <string name="places_hoi_an_overview">Explore the trading town’s old houses, yellow walls and lantern-lit streets by the Thu Bồn River.</string>
+    <string name="places_hoi_an_details">Explore the old town on foot in the morning. Allow extra time near the river at dusk and check the weather before visiting in the rainy season.</string>
+    <string name="places_phu_quoc_overview">Sandy beaches, fishing villages and forested hills make it easy to alternate quiet days with island outings.</string>
+    <string name="places_phu_quoc_details">Leave time for road transfers between beaches. Check sea conditions before booking a boat trip and bring sun protection on clear days.</string>
+    <string name="places_photo_credit">Photo by %1$s · %2$s</string>
 </resources>

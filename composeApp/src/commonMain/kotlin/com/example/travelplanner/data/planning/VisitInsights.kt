@@ -2,6 +2,7 @@ package com.example.travelplanner.data.planning
 
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.planning_data_christmas
+import com.example.travelplanner.resources.planning_data_da_lat_best_season
 import com.example.travelplanner.resources.planning_data_diwali
 import com.example.travelplanner.resources.planning_data_dussehra
 import com.example.travelplanner.resources.planning_data_eravikulam
@@ -10,6 +11,7 @@ import com.example.travelplanner.resources.planning_data_eravikulam_season
 import com.example.travelplanner.resources.planning_data_gandhi_jayanti
 import com.example.travelplanner.resources.planning_data_himachal_day
 import com.example.travelplanner.resources.planning_data_himachal_statehood
+import com.example.travelplanner.resources.planning_data_hoi_an_best_season
 import com.example.travelplanner.resources.planning_data_holiday_central
 import com.example.travelplanner.resources.planning_data_holiday_state
 import com.example.travelplanner.resources.planning_data_independence_day
@@ -21,17 +23,24 @@ import com.example.travelplanner.resources.planning_data_manali_carnival_period
 import com.example.travelplanner.resources.planning_data_munnar_best_season
 import com.example.travelplanner.resources.planning_data_onam
 import com.example.travelplanner.resources.planning_data_onam_period
+import com.example.travelplanner.resources.planning_data_phu_quoc_best_season
 import com.example.travelplanner.resources.planning_data_republic_day
 import com.example.travelplanner.resources.planning_data_rohtang_pass
 import com.example.travelplanner.resources.planning_data_rohtang_pass_season
+import com.example.travelplanner.resources.planning_data_source_da_lat_tourism
 import com.example.travelplanner.resources.planning_data_source_eravikulam
 import com.example.travelplanner.resources.planning_data_source_himachal_calendar
+import com.example.travelplanner.resources.planning_data_source_hoi_an_climate
 import com.example.travelplanner.resources.planning_data_source_india_calendar
 import com.example.travelplanner.resources.planning_data_source_kerala_calendar
 import com.example.travelplanner.resources.planning_data_source_kerala_tourism
 import com.example.travelplanner.resources.planning_data_source_kullu
 import com.example.travelplanner.resources.planning_data_source_manali
+import com.example.travelplanner.resources.planning_data_source_phu_quoc_tourism
 import com.example.travelplanner.resources.planning_data_source_road_status
+import com.example.travelplanner.resources.planning_data_source_vietnam_holidays_2027
+import com.example.travelplanner.resources.planning_data_tet_2027
+import com.example.travelplanner.resources.planning_data_tet_2027_detail
 import com.example.travelplanner.resources.planning_data_vishu
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -64,10 +73,7 @@ data class VisitInsights(
 fun visitInsights(placeId: String, date: LocalDate): VisitInsights? {
     val destination = visitDestinations[placeId] ?: return null
     val month = date.month.number
-    val notices = buildList {
-        addAll(indiaHolidays.mapNotNull { it.noticeFor(date) })
-        addAll(destination.notices.mapNotNull { it.noticeFor(date) })
-    }
+    val notices = destination.notices.mapNotNull { it.noticeFor(date) }
     val factors = buildSet {
         if (date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY) add(CrowdFactor.WEEKEND)
         if (month in destination.peakMonths) add(CrowdFactor.PEAK_SEASON)
@@ -85,7 +91,7 @@ fun visitInsights(placeId: String, date: LocalDate): VisitInsights? {
         crowd = crowd,
         crowdFactors = factors,
         notices = notices,
-        sources = (destination.sources + indiaCalendar + notices.map { it.source }).distinctBy { it.url },
+        sources = (destination.sources + notices.map { it.source }).distinctBy { it.url },
     )
 }
 
@@ -204,19 +210,71 @@ private val munnarNotices = listOf(
     noticeDuring(holiday(Res.string.planning_data_diwali, keralaCalendar), LocalDate(2027, 10, 28)),
 )
 
+private val vietnamHolidays2027 = VisitSource(
+    Res.string.planning_data_source_vietnam_holidays_2027,
+    "https://luutru.moha.gov.vn/tin-tong-hop/lich-nghi-tet-nguyen-dan-dinh-mui-va-le-quoc-khanh-nam-2027.htm",
+)
+
+private val vietnamNotices = listOf(
+    noticeDuring(
+        holiday(Res.string.planning_data_tet_2027, vietnamHolidays2027, Res.string.planning_data_tet_2027_detail),
+        LocalDate(2027, 2, 4),
+        LocalDate(2027, 2, 10),
+    ),
+)
+
 private val visitDestinations = mapOf(
+    "da-lat" to VisitDestination(
+        bestSeason = Res.string.planning_data_da_lat_best_season,
+        recommendedMonths = setOf(12, 1, 2, 3),
+        peakMonths = setOf(12, 1, 2),
+        notices = vietnamNotices,
+        sources = listOf(
+            VisitSource(
+                Res.string.planning_data_source_da_lat_tourism,
+                "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/dalat/",
+            ),
+            vietnamHolidays2027,
+        ),
+    ),
+    "hoi-an" to VisitDestination(
+        bestSeason = Res.string.planning_data_hoi_an_best_season,
+        recommendedMonths = (2..4).toSet(),
+        peakMonths = (2..4).toSet(),
+        notices = vietnamNotices,
+        sources = listOf(
+            VisitSource(
+                Res.string.planning_data_source_hoi_an_climate,
+                "https://vietnam.travel/things-to-do/weather-and-climate-vietnam/#weather-in-hoi-an",
+            ),
+            vietnamHolidays2027,
+        ),
+    ),
+    "phu-quoc" to VisitDestination(
+        bestSeason = Res.string.planning_data_phu_quoc_best_season,
+        recommendedMonths = setOf(11, 12, 1, 2, 3, 4),
+        peakMonths = setOf(12, 1, 2, 3),
+        notices = vietnamNotices,
+        sources = listOf(
+            VisitSource(
+                Res.string.planning_data_source_phu_quoc_tourism,
+                "https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/",
+            ),
+            vietnamHolidays2027,
+        ),
+    ),
     "rohtang-tunnel" to VisitDestination(
         bestSeason = Res.string.planning_data_manali_best_season,
         recommendedMonths = setOf(4, 5, 6),
         peakMonths = (4..7).toSet() + (10..12),
-        notices = manaliNotices,
-        sources = listOf(manaliTourism, roadStatus, himachalCalendar),
+        notices = indiaHolidays + manaliNotices,
+        sources = listOf(manaliTourism, roadStatus, himachalCalendar, indiaCalendar),
     ),
     "munnar" to VisitDestination(
         bestSeason = Res.string.planning_data_munnar_best_season,
         recommendedMonths = setOf(11, 12, 1, 2),
         peakMonths = setOf(11, 12, 1, 2),
-        notices = munnarNotices,
-        sources = listOf(keralaTourism, keralaCalendar, eravikulamOrder),
+        notices = indiaHolidays + munnarNotices,
+        sources = listOf(keralaTourism, keralaCalendar, eravikulamOrder, indiaCalendar),
     ),
 )

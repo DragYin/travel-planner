@@ -56,6 +56,47 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(self.sync(token=login["token"]), DENIED)
         self.assertEqual(self.sync(token=reset["token"])[1]["trips"], snapshot()["trips"])
 
+    def test_catalog_upgrade_preserves_existing_trips_bookmarks_and_receipts(self):
+        legacy_ids = ["munnar", "rohtang-tunnel"]
+        new_ids = ["da-lat", "hoi-an", "phu-quoc"]
+        original = snapshot()
+        custom_trip = original["trips"][0]
+        original["trips"].extend(
+            dict(custom_trip, id=digit * 32, placeId=place)
+            for digit, place in zip("cd", legacy_ids)
+        )
+        with patch("orbit_auth.CATALOG", set(legacy_ids)):
+            self.assertEqual(self.sync(original), (200, {"revision": 1}))
+
+        # Reopen the existing database with the new catalog, as on a server restart.
+        self.store = Accounts(self.path)
+        status, second_device = self.store.execute("/login", "alice", self.password, "")
+        self.assertEqual(status, 200)
+        token = second_device["token"]
+        self.assertEqual(second_device["accountId"], self.account["accountId"])
+        self.assertEqual(self.sync(token=token), (200, dict(
+            revision=1, trips=original["trips"], savedPlaces=legacy_ids,
+        )))
+        new_trips = [
+            dict(custom_trip, id=digit * 32, placeId=place)
+            for digit, place in zip("ef1", new_ids)
+        ]
+        mixed_trips = original["trips"] + new_trips
+        combined = dict(snapshot(revision=1, device="e"), trips=mixed_trips, savedPlaces=legacy_ids + new_ids)
+        self.assertEqual(self.sync(combined, token), (200, {"revision": 2}))
+        self.assertEqual(self.sync(original), (200, {"revision": 1}))
+        self.assertEqual(self.sync(), (200, dict(
+            revision=2, trips=mixed_trips, savedPlaces=legacy_ids + new_ids,
+        )))
+
+        # Removing a bookmark only removes that bookmark, including for a retired destination.
+        edited = dict(combined, revision=2, mutationId="b" * 32, savedPlaces=["rohtang-tunnel"] + new_ids)
+        self.assertEqual(self.sync(edited, token), (200, {"revision": 3}))
+        self.assertEqual(self.sync(edited, token), (200, {"revision": 3}))
+        self.assertEqual(self.sync(), (200, dict(
+            revision=3, trips=mixed_trips, savedPlaces=edited["savedPlaces"],
+        )))
+
     def test_only_authorization_header_selects_an_account(self):
         other = self.store.execute("/register", "bob", self.password, "")[1]
         for auth in (None, "", self.token, "Basic " + self.token, "Bearer " + self.account["accountId"],

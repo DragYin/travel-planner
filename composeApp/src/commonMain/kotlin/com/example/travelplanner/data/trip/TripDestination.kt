@@ -28,7 +28,7 @@ data class TripDestination(
         }
 
         fun resolve(id: String): TripDestination? {
-            if (!id.startsWith(Prefix)) return PlaceCatalog.places.firstOrNull { it.id == id }?.let(::from)
+            if (!id.startsWith(Prefix)) return PlaceCatalog.get(id)?.let(::from)
             val split = id.indexOf(':', Prefix.length)
             if (split <= Prefix.length || split == id.lastIndex) return null
             val zone = id.substring(Prefix.length, split).replace("%3A", ":")

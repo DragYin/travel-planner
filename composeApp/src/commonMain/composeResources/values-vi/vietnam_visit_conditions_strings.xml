@@ -1,0 +1,11 @@
+<resources>
+    <string name="planning_data_da_lat_best_season">Tháng 12 đến tháng 3 thường mát và ít mưa, thích hợp dạo hồ và đi chơi trong ngày.</string>
+    <string name="planning_data_hoi_an_best_season">Tháng 2 đến tháng 4 thường có nắng trước khi trời nóng hơn. Mưa lớn dễ xảy ra từ tháng 9 đến tháng 11.</string>
+    <string name="planning_data_phu_quoc_best_season">Tháng 11 đến tháng 4 là mùa khô, biển thường êm hơn và thuận tiện cho các hoạt động ngoài trời.</string>
+    <string name="planning_data_source_da_lat_tourism">Du lịch Việt Nam · Đà Lạt</string>
+    <string name="planning_data_source_hoi_an_climate">Du lịch Việt Nam · Khí hậu Hội An</string>
+    <string name="planning_data_source_phu_quoc_tourism">Du lịch Việt Nam · Phú Quốc</string>
+    <string name="planning_data_source_vietnam_holidays_2027">Bộ Nội vụ · Lịch nghỉ lễ năm 2027</string>
+    <string name="planning_data_tet_2027">Tết Nguyên đán 2027</string>
+    <string name="planning_data_tet_2027_detail">Lịch nghỉ của khối hành chính từ ngày 4 đến 10 tháng 2. Nên kiểm tra giờ mở cửa và đặt vé sớm.</string>
+</resources>

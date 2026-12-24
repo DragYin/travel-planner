@@ -38,7 +38,6 @@ import com.example.travelplanner.data.planning.VisitInsights
 import com.example.travelplanner.data.planning.VisitNoticeKind
 import com.example.travelplanner.data.planning.VisitSource
 import com.example.travelplanner.data.planning.visitInsights
-import com.example.travelplanner.data.weather.forecastTimeZone
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.icon_back
 import com.example.travelplanner.resources.icon_schedule
@@ -68,6 +67,7 @@ import com.example.travelplanner.resources.visit_title
 import kotlin.time.Clock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.DrawableResource
@@ -82,7 +82,7 @@ internal fun VisitConditionsScreen(
     onWeather: (Long) -> Unit,
 ) {
     var epochDay by rememberSaveable(place.id, initialEpochDay) {
-        mutableLongStateOf(initialEpochDay ?: todayAtDestination().toEpochDays())
+        mutableLongStateOf(initialEpochDay ?: todayAtDestination(place.timeZone).toEpochDays())
     }
     var showCalendar by rememberSaveable(place.id, initialEpochDay) { mutableStateOf(false) }
     var monthStartEpochDay by rememberSaveable(place.id, initialEpochDay) {
@@ -273,6 +273,6 @@ private fun VisitBody(label: String) {
     Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 }
 
-internal fun todayAtDestination(): LocalDate = Clock.System.now().toLocalDateTime(forecastTimeZone).date
+internal fun todayAtDestination(timeZone: TimeZone): LocalDate = Clock.System.now().toLocalDateTime(timeZone).date
 
 private fun LocalDate.startOfMonth(): LocalDate = LocalDate(year, month, 1)

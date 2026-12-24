@@ -61,7 +61,7 @@ private data class Snapshot(val revision: Long, val trips: List<SyncTrip>, val s
     fun checkedData(): SyncData {
         require(revision >= 0 && trips.distinctBy { it.id }.size == trips.size)
         require(savedPlaces.distinct().size == savedPlaces.size)
-        require(savedPlaces.all { id -> PlaceCatalog.places.any { it.id == id } })
+        require(savedPlaces.all { id -> PlaceCatalog.get(id) != null })
         val normalized = trips.associate { trip ->
             require(idPattern.matches(trip.id) && TripDestination.resolve(trip.placeId) != null)
             require(trip.startEpochDay in -719162L..2932896L && trip.endEpochDay in trip.startEpochDay..2932896L)

@@ -71,6 +71,48 @@ class AccountSyncTest {
     }
 
     @Test
+    fun upgradedPhonePreservesLegacyDataWhenAddingVietnamTripsAndBookmarks() = runBlocking {
+        val cloud = Cloud()
+        val upgrade = Phone(both)
+        assertEquals(SyncStatus.Current, upgrade.sync(cloud::send))
+        assertEquals(1L, cloud.revision)
+
+        // A saved checkpoint from the old catalog and an offline edit on the upgraded phone.
+        val vietnam = hills.copy(id = "c".repeat(32), placeId = "da-lat")
+        val mixed = SyncData(both.trips + (vietnam.id to vietnam), both.savedPlaces + "da-lat")
+        upgrade.rows = mixed
+        assertEquals(SyncStatus.Current, upgrade.sync(cloud::send))
+        assertEquals(mixed, cloud.rows)
+
+        val secondPhone = Phone()
+        assertEquals(SyncStatus.Current, secondPhone.sync(cloud::send))
+        assertEquals(mixed, secondPhone.rows)
+        assertEquals(2L, cloud.revision)
+    }
+
+    @Test
+    fun rejectedVietnamWriteAgainstOlderServerRetainsLegacyAndOfflineEdits() = runBlocking {
+        val cloud = Cloud()
+        val phone = Phone(first)
+        assertEquals(SyncStatus.Current, phone.sync(cloud::send))
+        val vietnam = hills.copy(id = "c".repeat(32), placeId = "phu-quoc")
+        val mixed = SyncData(first.trips + (vietnam.id to vietnam), first.savedPlaces + "phu-quoc")
+        phone.rows = mixed
+
+        val legacyServerResult = phone.sync { request ->
+            if (request == "{}") cloud.send(request) else SyncReply(400)
+        }
+        assertEquals(SyncStatus.Retry, legacyServerResult)
+        assertEquals(mixed, phone.rows)
+        assertEquals(first, cloud.rows)
+        assertEquals(1L, cloud.revision)
+
+        assertEquals(SyncStatus.Current, phone.sync(cloud::send))
+        assertEquals(mixed, cloud.rows)
+        assertEquals(2L, cloud.revision)
+    }
+
+    @Test
     fun eachPhoneCanRemoveDifferentTripsAndSavedPlacesWithoutResurrection() = runBlocking {
         val cloud = Cloud()
         val a = Phone(both)

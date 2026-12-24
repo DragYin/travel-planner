@@ -76,6 +76,7 @@ import com.example.travelplanner.resources.places_overview
 import com.example.travelplanner.resources.places_plan
 import com.example.travelplanner.resources.places_price
 import com.example.travelplanner.resources.places_rating
+import com.example.travelplanner.resources.places_sample_rating
 import com.example.travelplanner.resources.places_remove_saved
 import com.example.travelplanner.resources.places_save
 import com.example.travelplanner.resources.places_view_other
@@ -193,7 +194,7 @@ private fun DestinationDetails(
         )
         val weatherLabel = stringResource(Res.string.weather_title)
         DestinationFact(Res.drawable.icon_weather, weatherLabel, weatherLabel, onClick = onWeather)
-        DestinationFact(Res.drawable.icon_rating, stringResource(Res.string.places_rating), place.rating)
+        DestinationFact(Res.drawable.icon_rating, stringResource(Res.string.places_rating), stringResource(Res.string.places_sample_rating, place.rating))
     }
     Text(
         text = stringResource(if (showDetails) place.details else place.overview),
@@ -362,8 +363,8 @@ private fun DestinationHero(
                 }
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(stringResource(Res.string.places_price), color = Color(0xFFDDDDDD), fontSize = 14.sp)
-                Text(place.price, color = Color(0xFFEEEEEE), fontSize = if (compact) 18.sp else 20.sp, maxLines = 1)
+                Text(stringResource(Res.string.places_price), color = Color(0xFFDDDDDD), fontSize = 11.sp)
+                Text(place.price, color = Color(0xFFEEEEEE), fontSize = if (compact) 14.sp else 16.sp)
             }
         }
     }
