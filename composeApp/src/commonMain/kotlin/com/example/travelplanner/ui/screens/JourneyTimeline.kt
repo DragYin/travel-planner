@@ -245,9 +245,15 @@ private enum class JourneyStopKind(val lightInk: Color, val darkInk: Color) {
 }
 
 private fun journeyStopKind(id: String): JourneyStopKind = when (id.removePrefix("suggestion-")) {
+    "xuan-huong", "tuyen-lam", "datanla", "an-bang", "cam-thanh", "cham-islands", "sao-beach", "tranh-stream",
     "mattupetty-dam", "attukal", "kundala" -> JourneyStopKind.Water
+    "cau-dat", "love-valley", "tra-que", "pepper-garden", "national-park",
     "eravikulam", "rose-garden", "sissu" -> JourneyStopKind.Nature
+    "langbiang", "hon-thom", "ganh-dau",
     "top-station", "pothanmedu", "solang" -> JourneyStopKind.Viewpoint
+    "lam-vien", "da-lat-station", "da-lat-market", "linh-phuoc", "crazy-house", "truc-lam",
+    "ancient-town", "japanese-bridge", "phuc-kien", "lantern-market", "my-son", "thanh-ha", "tan-ky",
+    "prison", "dinh-cau", "phu-quoc-market", "ham-ninh", "ho-quoc",
     "munnar-town", "tea-museum", "manali-town", "hadimba", "vashisht", "atal-tunnel",
     "club-house", "naggar" -> JourneyStopKind.Landmark
     else -> JourneyStopKind.Schedule

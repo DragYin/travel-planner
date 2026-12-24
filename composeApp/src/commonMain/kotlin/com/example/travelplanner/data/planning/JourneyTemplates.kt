@@ -55,6 +55,10 @@ internal data class JourneyTemplate(
 )
 
 internal fun journeyTemplates(placeId: String): List<JourneyTemplate> = when (placeId) {
+    DaLatId -> daLatTemplates
+    HoiAnId -> hoiAnTemplates
+    PhuQuocId -> phuQuocTemplates
+    // Keep these until the catalog no longer lists the two places in India.
     "munnar" -> munnarTemplates
     "rohtang-tunnel" -> manaliTemplates
     else -> emptyList()
@@ -82,7 +86,7 @@ internal fun selectedJourneyStops(
     return (planned + extras).sortedWith(compareBy({ it.dayIndex }, { it.minuteOfDay }, { it.id }))
 }
 
-private fun stop(
+internal fun stop(
     id: String,
     title: StringResource,
     detail: StringResource,
