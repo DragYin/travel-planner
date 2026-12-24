@@ -31,7 +31,7 @@ class ReminderPlanTest {
     @Test
     fun newAndMovedTripsAreScheduledAndUnchangedTripsAreLeftAlone() {
         val trips = listOf(trip(1, departure), trip(2, departure + 5), trip(3, departure + 9))
-        val plan = plan(mapOf(1L to departure, 2L to departure), trips)
+        val plan = plan(queued = mapOf(1L to departure, 2L to departure), trips = trips)
         assertEquals(listOf(2L, 3L), plan.schedule.map { it.trip.id })
         assertTrue(plan.cancel.isEmpty())
         assertTrue(plan.hasUpcomingTrip)
@@ -39,14 +39,46 @@ class ReminderPlanTest {
 
     @Test
     fun deletedTripsAndTripsMovedIntoThePastAreCancelled() {
-        val plan = plan(mapOf(1L to departure, 2L to departure), listOf(trip(2, departure - 30)))
+        val plan = plan(
+            queued = mapOf(1L to departure),
+            shown = mapOf(2L to departure),
+            trips = listOf(trip(2, departure - 30)),
+        )
         assertTrue(plan.schedule.isEmpty())
         assertEquals(setOf(1L, 2L), plan.cancel)
         assertFalse(plan.hasUpcomingTrip)
     }
 
+    @Test
+    fun reminderThatNeverReachedTheQueueIsScheduledOnTheNextUpdate() {
+        // The app closed after the trip was saved. Nothing is queued and nothing was shown.
+        val plan = plan(trips = listOf(trip(1, departure)))
+        assertEquals(listOf(1L), plan.schedule.map { it.trip.id })
+    }
+
+    @Test
+    fun reminderAlreadyShownReturnsOnlyWhenTheTripMoves() {
+        val shown = mapOf(1L to departure)
+        assertTrue(plan(shown = shown, trips = listOf(trip(1, departure))).schedule.isEmpty())
+
+        val moved = listOf(trip(1, departure + 7))
+        assertEquals(listOf(1L), plan(shown = shown, trips = moved).schedule.map { it.trip.id })
+        // The new reminder waits in the queue while the old day is still recorded as shown.
+        assertTrue(plan(queued = mapOf(1L to departure + 7), shown = shown, trips = moved).schedule.isEmpty())
+    }
+
+    @Test
+    fun tagsCarryTheTripAndIgnoreOtherWork() {
+        assertEquals(12L to departure, parseReminderTag(reminderTag(12, departure)))
+        val others = listOf("com.example.TripReminderWorker", "trip-reminder:guest", "reminder:1", "reminder:1:x")
+        for (tag in others) assertNull(tag, parseReminderTag(tag))
+    }
+
     private fun trip(id: Long, start: Long) = TripSummary(id, "da-lat", start, start + 2)
 
-    private fun plan(handled: Map<Long, Long>, trips: List<TripSummary>) =
-        planReminders(handled, trips, Instant.parse("2027-01-05T10:00:00+07:00"), vietnam)
+    private fun plan(
+        queued: Map<Long, Long> = emptyMap(),
+        shown: Map<Long, Long> = emptyMap(),
+        trips: List<TripSummary>,
+    ) = planReminders(queued, shown, trips, Instant.parse("2027-01-05T10:00:00+07:00"), vietnam)
 }

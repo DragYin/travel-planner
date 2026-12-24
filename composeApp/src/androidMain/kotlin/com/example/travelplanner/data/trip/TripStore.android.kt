@@ -25,6 +25,16 @@ fun retainTripStore(account: AccountIdentity?): TripStore {
     return viewModel(key = "store:${account?.accountId}") { TripStoreHolder(openTripStore(context, account)) }.store
 }
 
+/** Reads one trip while the app may be closed. Returns null if the trip was deleted. */
+suspend fun readTrip(context: Context, account: AccountIdentity?, tripId: Long): TripSummary? {
+    val store = openTripStore(context, account)
+    return try {
+        store.loadTrip(tripId)?.summary
+    } finally {
+        store.close()
+    }
+}
+
 private fun openTripStore(context: Context, account: AccountIdentity?): TripStore {
     val app = context.applicationContext
     val path = app.getDatabasePath(tripDatabaseName(account)).absolutePath

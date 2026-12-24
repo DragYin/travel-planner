@@ -21,26 +21,37 @@ internal class SessionVault(private val context: Context) {
 
     fun read(): LocalSession? {
         return try {
-            val stored = file.readFully()
-            require(stored.size > IvSize + 16)
-            val key = keyStore().getKey(Alias, null) as SecretKey
-            val cipher = Cipher.getInstance(Algorithm)
-            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, stored, 0, IvSize))
-            val plain = cipher.doFinal(stored, IvSize, stored.size - IvSize)
-            try {
-                val fields = plain.decodeToString().split('\n')
-                require(fields.size == 3 && fields[0].matches(Regex("[a-f0-9]{32}")) &&
-                    fields[1].matches(Regex("[a-z0-9_]{3,30}")) && fields[2].matches(Regex("[a-f0-9]{64}")))
-                LocalSession(AccountIdentity(fields[0], fields[1]), fields[2])
-            } finally {
-                plain.fill(0)
-            }
+            decrypt()
         } catch (_: FileNotFoundException) {
             null
         } catch (_: Exception) {
             // A missing key or damaged record must never select an account by ID alone.
             clear()
             null
+        }
+    }
+
+    /** For background work. Never clears the record, because the app may be saving a new session. */
+    fun signedInAccount(): AccountIdentity? = try {
+        decrypt().identity
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun decrypt(): LocalSession {
+        val stored = file.readFully()
+        require(stored.size > IvSize + 16)
+        val key = keyStore().getKey(Alias, null) as SecretKey
+        val cipher = Cipher.getInstance(Algorithm)
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, stored, 0, IvSize))
+        val plain = cipher.doFinal(stored, IvSize, stored.size - IvSize)
+        try {
+            val fields = plain.decodeToString().split('\n')
+            require(fields.size == 3 && fields[0].matches(Regex("[a-f0-9]{32}")) &&
+                fields[1].matches(Regex("[a-z0-9_]{3,30}")) && fields[2].matches(Regex("[a-f0-9]{64}")))
+            return LocalSession(AccountIdentity(fields[0], fields[1]), fields[2])
+        } finally {
+            plain.fill(0)
         }
     }
 
