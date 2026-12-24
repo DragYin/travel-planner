@@ -36,7 +36,7 @@ data class LocalTravelerProfile(val name: String, val role: String) {
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-class TripStore internal constructor(private val database: TripDatabase) {
+class TripStore internal constructor(private val database: TripDatabase) : TripRepository {
     private val dao = database.tripDao()
     private val localEdits = MutableStateFlow(0L)
 
@@ -52,7 +52,7 @@ class TripStore internal constructor(private val database: TripDatabase) {
 
     fun close() = database.close()
 
-    val trips: Flow<List<TripSummary>> = dao.observeTrips().map { rows -> rows.map { it.toSummary() } }
+    override val trips: Flow<List<TripSummary>> = dao.observeTrips().map { rows -> rows.map { it.toSummary() } }
 
     val themeMode: Flow<ThemeMode> = dao.observePreference(ThemeModeKey).map { name ->
         ThemeMode.entries.firstOrNull { it.name == name } ?: ThemeMode.SYSTEM
@@ -114,15 +114,15 @@ class TripStore internal constructor(private val database: TripDatabase) {
 
     suspend fun loadTrip(id: Long): TripPlan? = dao.loadTrip(id)?.toPlan()
 
-    fun observeTrip(id: Long): Flow<TripPlan?> = dao.observeTrip(id).map { it?.toPlan() }
+    override fun observeTrip(id: Long): Flow<TripPlan?> = dao.observeTrip(id).map { it?.toPlan() }
 
-    suspend fun deleteTrip(id: Long) {
+    override suspend fun deleteTrip(id: Long) {
         require(id > 0)
         check(dao.deleteTrip(id) == 1) { "The trip is no longer available." }
         localEdits.update { it + 1 }
     }
 
-    suspend fun saveTrip(
+    override suspend fun saveTrip(
         id: Long?,
         placeId: String,
         startEpochDay: Long,
