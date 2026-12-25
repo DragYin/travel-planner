@@ -34,6 +34,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.travelplanner.data.planning.Activity
+import com.example.travelplanner.data.planning.BusyTime
+import com.example.travelplanner.data.planning.matchesSearch
+import com.example.travelplanner.data.planning.suggestedStart
+import com.example.travelplanner.data.planning.timeWarning
 import com.example.travelplanner.data.trip.TripActivity
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.trip_activity_name
@@ -53,6 +58,8 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun ActivityEditor(
     existing: TripActivity?,
+    suggestions: List<Activity>,
+    otherActivities: List<TripActivity>,
     onDismiss: () -> Unit,
     onRemove: () -> Unit,
     onConfirm: (String, Int) -> Unit,
@@ -63,6 +70,17 @@ internal fun ActivityEditor(
     var minute by rememberSaveable(existing?.id) { mutableStateOf((initialTime % 60).toString().padStart(2, '0')) }
     val validHour = hour.toIntOrNull()?.takeIf { it in 0..23 }
     val validMinute = minute.toIntOrNull()?.takeIf { it in 0..59 }
+    val suggestionNames = suggestions.associateWith { stringResource(it.name) }
+    val picked = suggestions.firstOrNull { suggestionNames[it] == name.trim() }
+    val matches = if (picked != null || name == existing?.title) {
+        emptyList()
+    } else {
+        suggestions.filter { matchesSearch(suggestionNames.getValue(it), name) }
+    }
+    // A trip only stores names and times, so the name tells how long a picked activity takes.
+    val busy = otherActivities.map { other ->
+        BusyTime(other.minuteOfDay, suggestions.firstOrNull { suggestionNames[it] == other.title }?.minutes ?: 0)
+    }
     val hourError = hour.isNotEmpty() && validHour == null
     val minuteError = minute.isNotEmpty() && validMinute == null
     val colors = MaterialTheme.colorScheme
@@ -100,6 +118,18 @@ internal fun ActivityEditor(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (matches.isNotEmpty()) {
+                    ActivitySuggestionList(matches, suggestionNames) { activity ->
+                        val start = suggestedStart(activity, busy)
+                        name = suggestionNames.getValue(activity)
+                        hour = (start / 60).toString().padStart(2, '0')
+                        minute = (start % 60).toString().padStart(2, '0')
+                    }
+                }
+                if (picked != null) {
+                    val time = if (validHour != null && validMinute != null) validHour * 60 + validMinute else null
+                    PickedActivityInfo(picked, time?.let { timeWarning(picked, it, busy) })
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = hour,
