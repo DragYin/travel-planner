@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="day_part_morning">Sáng</string>
+    <string name="day_part_afternoon">Chiều</string>
+    <string name="day_part_evening">Tối</string>
+    <string name="day_part_add_morning">Thêm buổi sáng</string>
+    <string name="day_part_add_afternoon">Thêm buổi chiều</string>
+    <string name="day_part_add_evening">Thêm buổi tối</string>
+    <string name="day_part_until">đến %1$s</string>
+</resources>

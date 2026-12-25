@@ -119,15 +119,18 @@ internal fun PickedActivityInfo(activity: Activity, warning: ActivityTimeWarning
 private fun activitySummary(activity: Activity): String = listOfNotNull(
     activity.fixedStart?.let { clockTime(it) },
     stringResource(Res.string.activity_minutes, activity.minutes),
-    if (activity.priceVnd == 0) {
-        stringResource(Res.string.activity_free)
-    } else {
-        stringResource(Res.string.activity_price, groupThousands(activity.priceVnd))
-    },
+    activityPrice(activity),
 ).joinToString(" · ")
 
 @Composable
-private fun clockTime(minuteOfDay: Int): String = stringResource(
+internal fun activityPrice(activity: Activity): String = if (activity.priceVnd == 0) {
+    stringResource(Res.string.activity_free)
+} else {
+    stringResource(Res.string.activity_price, groupThousands(activity.priceVnd))
+}
+
+@Composable
+internal fun clockTime(minuteOfDay: Int): String = stringResource(
     Res.string.trip_time_value,
     (minuteOfDay / 60).toString().padStart(2, '0'),
     (minuteOfDay % 60).toString().padStart(2, '0'),

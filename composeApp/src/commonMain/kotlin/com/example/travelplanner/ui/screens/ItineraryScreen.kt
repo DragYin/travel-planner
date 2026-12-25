@@ -59,14 +59,23 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.travelplanner.data.planning.Activity
+import com.example.travelplanner.data.planning.DayPart
 import com.example.travelplanner.data.planning.activitiesFor
 import com.example.travelplanner.data.planning.openOn
+import com.example.travelplanner.data.planning.readyMinute
 import com.example.travelplanner.data.trip.TripDestination
 import com.example.travelplanner.data.trip.TripActivity
 import com.example.travelplanner.resources.Res
+import com.example.travelplanner.resources.day_part_add_afternoon
+import com.example.travelplanner.resources.day_part_add_evening
+import com.example.travelplanner.resources.day_part_add_morning
+import com.example.travelplanner.resources.day_part_afternoon
+import com.example.travelplanner.resources.day_part_evening
+import com.example.travelplanner.resources.day_part_morning
+import com.example.travelplanner.resources.day_part_until
 import com.example.travelplanner.resources.icon_clock
 import com.example.travelplanner.resources.icon_schedule
-import com.example.travelplanner.resources.trip_add_activity
 import com.example.travelplanner.resources.trip_add_itinerary
 import com.example.travelplanner.resources.trip_day_number
 import com.example.travelplanner.resources.trip_discard
@@ -74,7 +83,6 @@ import com.example.travelplanner.resources.trip_discard_message
 import com.example.travelplanner.resources.trip_discard_title
 import com.example.travelplanner.resources.trip_edit_activity_name
 import com.example.travelplanner.resources.trip_edit_itinerary
-import com.example.travelplanner.resources.trip_empty_day
 import com.example.travelplanner.resources.trip_keep_editing
 import com.example.travelplanner.resources.trip_save_changes
 import com.example.travelplanner.resources.trip_save_trip
@@ -125,8 +133,11 @@ fun ItineraryScreen(
     }
     var isEditing by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var addingTo by rememberSaveable { mutableStateOf(DayPart.MORNING) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     val selectedDayActivities = activities.filter { it.epochDay == selectedDay }.sortedBy { it.minuteOfDay }
+    val placeActivities = activitiesFor(place)
+    val activitiesByName = placeActivities.associateBy { stringResource(it.name) }
     val tabScroll = rememberLazyListState()
     val activityScroll = rememberLazyListState()
     val dates = tripDateRange(startEpochDay, endEpochDay)
@@ -206,20 +217,26 @@ fun ItineraryScreen(
                     }
                 }
             }
-            if (selectedDayActivities.isEmpty()) {
-                item { EmptyItineraryDay() }
-            } else {
-                items(selectedDayActivities, key = { it.id }) { activity ->
-                    ItineraryActivityRow(activity, enabled = !isSaving) {
+            DayPart.entries.forEach { part ->
+                val partActivities = selectedDayActivities.filter { DayPart.of(it.minuteOfDay) == part }
+                // On the arrival day, a part that is over before the traveler is ready is not offered.
+                val canAdd = selectedDayActivities.readyMinute() < part.end
+                if (!canAdd && partActivities.isEmpty()) return@forEach
+                item(key = part.name) { DayPartHeading(part) }
+                items(partActivities, key = { it.id }) { activity ->
+                    ItineraryActivityRow(activity, activitiesByName[activity.title], enabled = !isSaving) {
                         editingId = activity.id
                         isEditing = true
                     }
                 }
-            }
-            item {
-                AddItineraryActivityButton(enabled = !isSaving) {
-                    editingId = null
-                    isEditing = true
+                if (canAdd) {
+                    item(key = "add-${part.name}") {
+                        AddItineraryActivityButton(part, enabled = !isSaving) {
+                            editingId = null
+                            addingTo = part
+                            isEditing = true
+                        }
+                    }
                 }
             }
             if (!isSaving && place.isCatalogPlace) {
@@ -294,7 +311,8 @@ fun ItineraryScreen(
         val editing = activities.firstOrNull { it.id == editingId }
         ActivityEditor(
             existing = editing,
-            suggestions = activitiesFor(place).openOn(selectedDay),
+            dayPart = editing?.let { DayPart.of(it.minuteOfDay) } ?: addingTo,
+            suggestions = placeActivities.openOn(selectedDay),
             otherActivities = selectedDayActivities.filter { it.id != editing?.id },
             onDismiss = { isEditing = false },
             onRemove = {
@@ -360,12 +378,18 @@ internal fun TripDiscardDialog(
 }
 
 @Composable
-private fun AddItineraryActivityButton(enabled: Boolean, onClick: () -> Unit) {
+private fun AddItineraryActivityButton(part: DayPart, enabled: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val plusColor = if (enabled) tripAccent() else colors.onSurfaceVariant
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         OrbitOutlinedButton(
-            label = stringResource(Res.string.trip_add_activity),
+            label = stringResource(
+                when (part) {
+                    DayPart.MORNING -> Res.string.day_part_add_morning
+                    DayPart.AFTERNOON -> Res.string.day_part_add_afternoon
+                    DayPart.EVENING -> Res.string.day_part_add_evening
+                },
+            ),
             onClick = onClick,
             enabled = enabled,
             leading = {
@@ -397,27 +421,20 @@ private fun AddItineraryActivityButton(enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun EmptyItineraryDay() {
-    val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(18.dp)
-    Row(
-        Modifier.fillMaxWidth().background(colors.surfaceContainerLow, shape)
-            .border(1.dp, colors.outlineVariant, shape).padding(horizontal = 14.dp, vertical = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Image(
-            painterResource(Res.drawable.icon_schedule),
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
-        )
-        Text(
-            stringResource(Res.string.trip_empty_day),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant,
-        )
-    }
+private fun DayPartHeading(part: DayPart) {
+    Text(
+        stringResource(
+            when (part) {
+                DayPart.MORNING -> Res.string.day_part_morning
+                DayPart.AFTERNOON -> Res.string.day_part_afternoon
+                DayPart.EVENING -> Res.string.day_part_evening
+            },
+        ),
+        modifier = Modifier.padding(horizontal = 12.dp).semantics { heading() },
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
 }
 
 @Composable
@@ -457,7 +474,7 @@ private fun ItineraryDayTab(
 }
 
 @Composable
-private fun ItineraryActivityRow(activity: TripActivity, enabled: Boolean, onClick: () -> Unit) {
+private fun ItineraryActivityRow(activity: TripActivity, details: Activity?, enabled: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val label = stringResource(Res.string.trip_edit_activity_name, activity.title)
     val time = stringResource(
@@ -493,13 +510,24 @@ private fun ItineraryActivityRow(activity: TripActivity, enabled: Boolean, onCli
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                activity.title,
-                color = colors.onSurface,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f),
-            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    activity.title,
+                    color = colors.onSurface,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                )
+                val end = activity.minuteOfDay + (details?.minutes ?: 0)
+                if (details != null && end < 24 * 60) {
+                    // The price stays on one line when the row is narrow.
+                    val price = activityPrice(details).replace(' ', '\u00A0')
+                    Text(
+                        stringResource(Res.string.day_part_until, clockTime(end)) + " · " + price,
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
             Box(
                 Modifier.size(32.dp).background(colors.surfaceContainerHigh, CircleShape),
                 contentAlignment = Alignment.Center,
