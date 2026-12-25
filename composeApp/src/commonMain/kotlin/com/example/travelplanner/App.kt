@@ -57,7 +57,6 @@ import com.example.travelplanner.data.planning.JourneyStop
 import com.example.travelplanner.data.planning.TravelPreferences
 import com.example.travelplanner.data.planning.journeyStops
 import com.example.travelplanner.data.planning.journeyTemplates
-import com.example.travelplanner.data.planning.recommendPlaces
 import com.example.travelplanner.data.planning.selectedJourneyStops
 import com.example.travelplanner.data.trip.ThemeMode
 import com.example.travelplanner.data.trip.TripActivity
@@ -83,6 +82,8 @@ import com.example.travelplanner.resources.sync_conflict
 import com.example.travelplanner.resources.sync_expired
 import com.example.travelplanner.resources.trip_saved
 import com.example.travelplanner.resources.trip_saved_view
+import com.example.travelplanner.ui.discovery.DiscoveryViewModel
+import com.example.travelplanner.ui.discovery.TripStoreDiscoverySource
 import com.example.travelplanner.ui.layout.OrbitWindowHinge
 import com.example.travelplanner.ui.layout.OrbitWindowPane
 import com.example.travelplanner.ui.screens.CustomDestinationScreen
@@ -269,13 +270,15 @@ fun App(
     val themeMode by tripStore.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
     val travelerProfile by tripStore.travelerProfile.collectAsState(initial = null)
     val selectedCompanions by tripStore.selectedCompanions.collectAsState(initial = null)
-    val savedIds by tripStore.savedPlaceIds.collectAsState(initial = null)
-    val travelPreferences by tripStore.travelPreferences.collectAsState(initial = null)
+    // Each account has its own TripStore, so each one also gets its own ViewModel.
+    val discoveryViewModel = viewModel(key = "discovery:${account?.accountId}") {
+        DiscoveryViewModel(TripStoreDiscoverySource(tripStore), PlaceCatalog.places)
+    }
+    val discovery by discoveryViewModel.uiState.collectAsState()
     var savingTheme by remember { mutableStateOf(false) }
     val tripsViewModel = viewModel(key = "trips:${account?.accountId}") { TripsViewModel(tripStore) }
     val savingItinerary by tripsViewModel.saving.collectAsState()
     var savingDiscoveryPreference by remember { mutableStateOf(false) }
-    var savingPlaceIds by remember { mutableStateOf(emptySet<String>()) }
     var requestEditorBack by remember { mutableStateOf(false) }
     val deleteTripError = stringResource(Res.string.core_trip_delete_failed)
     val saveTripError = stringResource(Res.string.core_trip_save_failed)
@@ -283,6 +286,11 @@ fun App(
     val viewTrip = stringResource(Res.string.trip_saved_view)
     val saveThemeError = stringResource(Res.string.core_theme_save_failed)
     val savePreferenceError = stringResource(Res.string.core_preference_save_failed)
+    LaunchedEffect(discoveryViewModel, savePreferenceError) {
+        discoveryViewModel.saveFailures.collect {
+            snackbar.showSnackbar(savePreferenceError, withDismissAction = true)
+        }
+    }
     val emailUnavailable = stringResource(Res.string.journey_email_app_unavailable)
     val savedEmailUnavailable = stringResource(Res.string.journey_email_saved_no_app)
 
@@ -406,22 +414,6 @@ fun App(
         }
     }
 
-    fun toggleSavedPlace(placeId: String) {
-        if (savedIds == null || placeId in savingPlaceIds) return
-        savingPlaceIds += placeId
-        scope.launch {
-            try {
-                tripStore.toggleSavedPlace(placeId)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                scope.launch { snackbar.showSnackbar(savePreferenceError, withDismissAction = true) }
-            } finally {
-                savingPlaceIds -= placeId
-            }
-        }
-    }
-
     fun composeEmail(draft: ItineraryEmailDraft) {
         if (!onComposeItineraryEmail(draft.subject, draft.body)) {
             scope.launch { snackbar.showSnackbar(emailUnavailable, withDismissAction = true) }
@@ -495,7 +487,7 @@ fun App(
                         entry<Home> {
                             HomeScreen(
                                 travelerName = travelerProfile?.name ?: account?.username,
-                                savedIds = savedIds.orEmpty(),
+                                savedIds = discovery.savedIds.orEmpty(),
                                 places = PlaceCatalog.places,
                                 onPlaceSelected = { openScreen(PlaceDetail(it)) },
                                 onSavedPlaces = { openScreen(SavedPlaces) },
@@ -505,21 +497,15 @@ fun App(
                             )
                         }
                         entry<Recommendations> {
-                            val preferences = travelPreferences
-                            val currentSavedIds = savedIds
-                            if (preferences == null || currentSavedIds == null) {
+                            val preferences = discovery.preferences
+                            if (preferences == null) {
                                 OrbitLoadingContent()
                             } else {
-                                val recommended = remember(preferences, currentSavedIds) {
-                                    recommendPlaces(PlaceCatalog.places, preferences, currentSavedIds)
-                                }
                                 RecommendationsScreen(
-                                    recommendations = recommended,
+                                    recommendations = discovery.recommendations,
                                     selectedStyle = preferences.style,
-                                    enabled = !savingDiscoveryPreference,
-                                    onSelectTravelStyle = { style ->
-                                        saveDiscoveryPreference { tripStore.setTravelStyle(style) }
-                                    },
+                                    enabled = !discovery.savingPreference,
+                                    onSelectTravelStyle = discoveryViewModel::selectTravelStyle,
                                     onPlaceSelected = { openScreen(PlaceDetail(it)) },
                                     onSettings = { openScreen(Settings) },
                                     onBack = ::popScreen,
@@ -533,16 +519,14 @@ fun App(
                             } else {
                                 PlaceDetailScreen(
                                     place = place,
-                                    isSaved = savedIds?.contains(place.id) == true,
-                                    feedback = travelPreferences?.feedback?.get(place.id),
-                                    feedbackEnabled = travelPreferences != null && !savingDiscoveryPreference,
+                                    isSaved = discovery.savedIds?.contains(place.id) == true,
+                                    feedback = discovery.preferences?.feedback?.get(place.id),
+                                    feedbackEnabled = discovery.preferences != null && !discovery.savingPreference,
                                     onPlaceFeedback = { feedback ->
-                                        if (travelPreferences != null) {
-                                            saveDiscoveryPreference { tripStore.setPlaceFeedback(place.id, feedback) }
-                                        }
+                                        discoveryViewModel.setPlaceFeedback(place.id, feedback)
                                     },
                                     onBack = ::popScreen,
-                                    onToggleSaved = { toggleSavedPlace(place.id) },
+                                    onToggleSaved = { discoveryViewModel.toggleSavedPlace(place.id) },
                                     onEnterPlan = { openScreen(PlaceJourney(place.id)) },
                                     onGuide = { openScreen(PlaceGuide(place.id)) },
                                     onWeather = { openScreen(PlaceWeather(place.id)) },
@@ -551,7 +535,7 @@ fun App(
                                         val next = PlaceCatalog.places[(currentIndex + 1) % PlaceCatalog.places.size]
                                         backStack[backStack.lastIndex] = PlaceDetail(next.id)
                                     },
-                                    bookmarkEnabled = savedIds != null && place.id !in savingPlaceIds,
+                                    bookmarkEnabled = discovery.savedIds != null && place.id !in discovery.savingPlaceIds,
                                 )
                             }
                         }
@@ -587,12 +571,12 @@ fun App(
                             }
                         }
                         entry<SavedPlaces> {
-                            val currentSavedIds = savedIds
-                            if (currentSavedIds == null) {
+                            val savedIds = discovery.savedIds
+                            if (savedIds == null) {
                                 OrbitLoadingContent()
                             } else {
                                 SavedPlacesScreen(
-                                    places = currentSavedIds.mapNotNull(PlaceCatalog::get),
+                                    places = savedIds.mapNotNull(PlaceCatalog::get),
                                     onBack = ::popScreen,
                                     onPlaceSelected = { openScreen(PlaceDetail(it)) },
                                 )
@@ -774,16 +758,12 @@ fun App(
                         entry<Settings> {
                             SettingsScreen(
                                 themeMode = themeMode,
-                                enabled = !savingTheme && !savingDiscoveryPreference && travelPreferences != null,
+                                enabled = !savingTheme && !discovery.savingPreference && discovery.preferences != null,
                                 onBack = ::popScreen,
                                 onSelect = ::setAppearance,
-                                travelPreferences = travelPreferences ?: TravelPreferences(),
-                                onSelectTravelStyle = { style ->
-                                    saveDiscoveryPreference { tripStore.setTravelStyle(style) }
-                                },
-                                onResetTravelPreferences = {
-                                    saveDiscoveryPreference { tripStore.resetTravelPreferences() }
-                                },
+                                travelPreferences = discovery.preferences ?: TravelPreferences(),
+                                onSelectTravelStyle = discoveryViewModel::selectTravelStyle,
+                                onResetTravelPreferences = discoveryViewModel::resetTravelPreferences,
                             )
                         }
                         entry<Profile> {
