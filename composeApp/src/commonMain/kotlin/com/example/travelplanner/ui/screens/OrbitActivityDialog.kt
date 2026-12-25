@@ -36,7 +36,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.travelplanner.data.planning.Activity
 import com.example.travelplanner.data.planning.BusyTime
+import com.example.travelplanner.data.planning.isArrival
 import com.example.travelplanner.data.planning.matchesSearch
+import com.example.travelplanner.data.planning.readyMinute
 import com.example.travelplanner.data.planning.suggestedStart
 import com.example.travelplanner.data.planning.timeWarning
 import com.example.travelplanner.data.trip.TripActivity
@@ -78,9 +80,10 @@ internal fun ActivityEditor(
         suggestions.filter { matchesSearch(suggestionNames.getValue(it), name) }
     }
     // A trip only stores names and times, so the name tells how long a picked activity takes.
-    val busy = otherActivities.map { other ->
+    val busy = otherActivities.filterNot { it.isArrival() }.map { other ->
         BusyTime(other.minuteOfDay, suggestions.firstOrNull { suggestionNames[it] == other.title }?.minutes ?: 0)
     }
+    val notBefore = otherActivities.readyMinute()
     val hourError = hour.isNotEmpty() && validHour == null
     val minuteError = minute.isNotEmpty() && validMinute == null
     val colors = MaterialTheme.colorScheme
@@ -120,7 +123,7 @@ internal fun ActivityEditor(
                 )
                 if (matches.isNotEmpty()) {
                     ActivitySuggestionList(matches, suggestionNames) { activity ->
-                        val start = suggestedStart(activity, busy)
+                        val start = suggestedStart(activity, busy, notBefore)
                         name = suggestionNames.getValue(activity)
                         hour = (start / 60).toString().padStart(2, '0')
                         minute = (start % 60).toString().padStart(2, '0')
@@ -128,7 +131,7 @@ internal fun ActivityEditor(
                 }
                 if (picked != null) {
                     val time = if (validHour != null && validMinute != null) validHour * 60 + validMinute else null
-                    PickedActivityInfo(picked, time?.let { timeWarning(picked, it, busy) })
+                    PickedActivityInfo(picked, time?.let { timeWarning(picked, it, busy, notBefore) })
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -202,4 +205,4 @@ internal fun ActivityEditor(
     }
 }
 
-private fun cleanTimeInput(value: String): String = value.filter { it in '0'..'9' }.take(2)
+internal fun cleanTimeInput(value: String): String = value.filter { it in '0'..'9' }.take(2)

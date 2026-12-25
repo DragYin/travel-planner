@@ -56,4 +56,5 @@
     <string name="activity_phu_quoc_tinh_hoa_detail">A live show about Vietnamese culture at Grand World, every evening.</string>
     <string name="activity_phu_quoc_vui_fest">Vui-Fest Night Market</string>
     <string name="activity_phu_quoc_vui_fest_detail">Snacks and gifts at a night market by the sea.</string>
+    <string name="activity_warning_arrival">This is before you arrive or while you rest.</string>
 </resources>

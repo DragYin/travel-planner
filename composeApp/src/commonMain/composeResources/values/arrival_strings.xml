@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="arrival_question">When do you arrive in %1$s?</string>
+    <string name="arrival_hint">Day 1 starts after this time. Sample stops before it are left out.</string>
+    <string name="arrival_rest">Rest before going out</string>
+    <string name="arrival_rest_none">None</string>
+    <string name="arrival_rest_one">1 hour</string>
+    <string name="arrival_rest_two">2 hours</string>
+    <string name="arrival_skip">Skip</string>
+    <string name="arrival_continue">Continue</string>
+    <string name="arrival_title">Arrive in %1$s</string>
+    <string name="arrival_ready_title">Rested, ready to explore</string>
+</resources>

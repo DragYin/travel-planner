@@ -29,6 +29,7 @@ import com.example.travelplanner.resources.activity_minutes
 import com.example.travelplanner.resources.activity_price
 import com.example.travelplanner.resources.activity_price_note
 import com.example.travelplanner.resources.activity_suggested
+import com.example.travelplanner.resources.activity_warning_arrival
 import com.example.travelplanner.resources.activity_warning_fixed
 import com.example.travelplanner.resources.activity_warning_hours
 import com.example.travelplanner.resources.activity_warning_taken
@@ -99,6 +100,7 @@ internal fun PickedActivityInfo(activity: Activity, warning: ActivityTimeWarning
         if (warning != null) {
             Text(
                 when (warning) {
+                    ActivityTimeWarning.BEFORE_ARRIVAL -> stringResource(Res.string.activity_warning_arrival)
                     ActivityTimeWarning.FIXED_START ->
                         stringResource(Res.string.activity_warning_fixed, clockTime(activity.fixedStart ?: 0))
                     ActivityTimeWarning.OUTSIDE_HOURS -> stringResource(Res.string.activity_warning_hours)

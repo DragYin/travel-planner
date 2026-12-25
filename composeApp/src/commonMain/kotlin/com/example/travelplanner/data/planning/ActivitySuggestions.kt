@@ -5,7 +5,7 @@ import kotlinx.datetime.LocalDate
 /** A part of the day that is already planned. [minutes] is 0 when the length is not known. */
 internal data class BusyTime(val start: Int, val minutes: Int)
 
-internal enum class ActivityTimeWarning { FIXED_START, OUTSIDE_HOURS, TIME_TAKEN }
+internal enum class ActivityTimeWarning { BEFORE_ARRIVAL, FIXED_START, OUTSIDE_HOURS, TIME_TAKEN }
 
 private const val FirstSuggestedStart = 8 * 60
 private const val LastSuggestedStart = 23 * 60
@@ -17,16 +17,23 @@ internal fun List<Activity>.openOn(epochDay: Long): List<Activity> {
     return filter { day !in it.closedOn }
 }
 
-/** The fixed start, or else the first free time within the opening hours. */
-internal fun suggestedStart(activity: Activity, busy: List<BusyTime>): Int {
+/** The fixed start, or else the first free time within the opening hours and not before [notBefore]. */
+internal fun suggestedStart(activity: Activity, busy: List<BusyTime>, notBefore: Int = 0): Int {
     activity.fixedStart?.let { return it }
-    val starts = (FirstSuggestedStart..LastSuggestedStart step SuggestedStartStep).filter { fitsHours(activity, it) }
+    val starts = (FirstSuggestedStart..LastSuggestedStart step SuggestedStartStep)
+        .filter { it >= notBefore && fitsHours(activity, it) }
     return starts.firstOrNull { !overlaps(it, activity.minutes, busy) }
         ?: starts.firstOrNull()
-        ?: FirstSuggestedStart
+        ?: maxOf(FirstSuggestedStart, notBefore)
 }
 
-internal fun timeWarning(activity: Activity, start: Int, busy: List<BusyTime>): ActivityTimeWarning? = when {
+internal fun timeWarning(
+    activity: Activity,
+    start: Int,
+    busy: List<BusyTime>,
+    notBefore: Int = 0,
+): ActivityTimeWarning? = when {
+    start < notBefore -> ActivityTimeWarning.BEFORE_ARRIVAL
     activity.fixedStart != null && start != activity.fixedStart -> ActivityTimeWarning.FIXED_START
     activity.fixedStart == null && !fitsHours(activity, start) -> ActivityTimeWarning.OUTSIDE_HOURS
     overlaps(start, activity.minutes, busy) -> ActivityTimeWarning.TIME_TAKEN

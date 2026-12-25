@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.travelplanner.data.trip.TripDestination
 import com.example.travelplanner.data.planning.JourneyStop
+import com.example.travelplanner.data.planning.TripArrival
 import com.example.travelplanner.data.trip.TripActivity
 import com.example.travelplanner.data.trip.TripSummary
 import com.example.travelplanner.resources.Res
@@ -105,12 +106,19 @@ internal fun NewTripScreen(
     onBack: () -> Unit,
     onVisit: (Long) -> Unit,
     suggestedStops: List<JourneyStop>,
-    onNext: (start: Long, end: Long, extraStopIds: List<String>, email: ((List<TripActivity>) -> ItineraryEmailDraft)?) -> Unit,
+    onNext: (
+        start: Long,
+        end: Long,
+        extraStopIds: List<String>,
+        arrival: TripArrival?,
+        email: ((List<TripActivity>) -> ItineraryEmailDraft)?,
+    ) -> Unit,
 ) {
     var journeyQuery by rememberSaveable(place.id) { mutableStateOf("") }
     var searchedQuery by rememberSaveable(place.id) { mutableStateOf<String?>(null) }
     var selectedStopIds by rememberSaveable(place.id) { mutableStateOf(arrayListOf<String>()) }
     var sendEmail by rememberSaveable(place.id) { mutableStateOf(false) }
+    var askArrival by rememberSaveable(place.id) { mutableStateOf(false) }
 
     TripDatesLayout(
         place = place,
@@ -155,12 +163,20 @@ internal fun NewTripScreen(
                     },
                 ),
                 enabled = !isSaving && start != null && end != null,
-                onClick = {
-                    if (start != null && end != null) onNext(start, end, selectedStopIds.toList(), buildEmail)
-                },
+                onClick = { askArrival = true },
                 modifier = Modifier.padding(top = 8.dp, bottom = 14.dp),
                 planningStep = true,
             )
+            if (askArrival && start != null && end != null) {
+                ArrivalDialog(
+                    placeName = place.name,
+                    date = tripDateRange(start, start),
+                    onDismiss = { askArrival = false },
+                ) { arrival ->
+                    askArrival = false
+                    onNext(start, end, selectedStopIds.toList(), arrival, buildEmail)
+                }
+            }
         },
     )
 }

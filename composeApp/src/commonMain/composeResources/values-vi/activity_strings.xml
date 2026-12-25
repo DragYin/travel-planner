@@ -56,4 +56,5 @@
     <string name="activity_phu_quoc_tinh_hoa_detail">Show thực cảnh về văn hóa Việt Nam ở Grand World, diễn hằng ngày.</string>
     <string name="activity_phu_quoc_vui_fest">Chợ đêm Vui-Fest</string>
     <string name="activity_phu_quoc_vui_fest_detail">Ăn vặt, mua quà ở chợ đêm sát biển.</string>
+    <string name="activity_warning_arrival">Giờ này bạn chưa đến hoặc còn đang nghỉ.</string>
 </resources>
