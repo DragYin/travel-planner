@@ -181,6 +181,13 @@ internal fun NewTripScreen(
     )
 }
 
+/**
+ * A trip cannot be planned on a day that has passed. The days of a saved trip ([current]) stay available,
+ * so a trip that has already started can still be made longer or shorter.
+ */
+internal fun canTravelOn(epochDay: Long, today: Long, current: TripSummary?): Boolean =
+    epochDay >= today || (current != null && epochDay in current.startEpochDay..current.endEpochDay)
+
 @Composable
 internal fun TripDatesLayout(
     place: TripDestination,
@@ -200,6 +207,7 @@ internal fun TripDatesLayout(
     var selectedStart by rememberSaveable(place.id, initialDates?.id) { mutableStateOf(initialDates?.startEpochDay) }
     var selectedEnd by rememberSaveable(place.id, initialDates?.id) { mutableStateOf(initialDates?.endEpochDay) }
     val monthStart = LocalDate.fromEpochDays(shownMonthEpochDay)
+    val today = Clock.System.now().toLocalDateTime(place.timeZone).date.toEpochDays()
 
     fun selectDate(epochDay: Long) {
         val start = selectedStart
@@ -225,6 +233,8 @@ internal fun TripDatesLayout(
             onNextMonth = { shownMonthEpochDay = monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays() },
             onSelectDate = ::selectDate,
             enabled = !isSaving,
+            canGoBack = shownMonthEpochDay > minOf(today, initialDates?.startEpochDay ?: today),
+            isSelectable = { canTravelOn(it, today, initialDates) },
         )
     }
     val nextStep: @Composable () -> Unit = {
@@ -489,6 +499,8 @@ internal fun TripCalendar(
     onNextMonth: () -> Unit,
     onSelectDate: (Long) -> Unit,
     enabled: Boolean = true,
+    canGoBack: Boolean = true,
+    isSelectable: (Long) -> Boolean = { true },
 ) {
     val colors = MaterialTheme.colorScheme
     val months = stringArrayResource(Res.array.trip_month_names)
@@ -507,7 +519,7 @@ internal fun TripCalendar(
                 if (fitsInline) {
                     CalendarTitle(Modifier.weight(1f))
                 }
-                TripMonthControl(stringResource(Res.string.trip_previous_month), false, enabled, onPreviousMonth)
+                TripMonthControl(stringResource(Res.string.trip_previous_month), false, enabled && canGoBack, onPreviousMonth)
                 Text(
                     stringResource(Res.string.trip_month_year, months[monthStart.month.ordinal], monthStart.year),
                     color = colors.onSurface,
@@ -544,7 +556,8 @@ internal fun TripCalendar(
                         label = stringResource(Res.string.trip_date_full, months[monthStart.month.ordinal], day, monthStart.year),
                         isEndpoint = isEndpoint,
                         isInRange = isInRange,
-                        enabled = enabled,
+                        enabled = enabled && isSelectable(epochDay),
+                        isPast = !isSelectable(epochDay),
                         onClick = { onSelectDate(epochDay) },
                         modifier = Modifier.weight(1f),
                     )
@@ -574,6 +587,7 @@ private fun TripCalendarDay(
     isEndpoint: Boolean,
     isInRange: Boolean,
     enabled: Boolean,
+    isPast: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -603,6 +617,7 @@ private fun TripCalendarDay(
                 color = when {
                     isEndpoint -> OrbitControls.onGradient
                     isInRange -> colorScheme.onPrimaryContainer
+                    isPast -> colorScheme.onSurface.copy(alpha = 0.38f)
                     else -> colorScheme.onSurface
                 },
                 fontWeight = if (isEndpoint) FontWeight.Bold else FontWeight.Medium,
@@ -623,7 +638,7 @@ private fun TripMonthControl(label: String, forward: Boolean, enabled: Boolean, 
             painterResource(Res.drawable.icon_back),
             contentDescription = null,
             modifier = Modifier.size(12.dp).graphicsLayer { scaleX = if (forward) -1f else 1f },
-            colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
+            colorFilter = ColorFilter.tint(colors.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.38f)),
         )
     }
 }
