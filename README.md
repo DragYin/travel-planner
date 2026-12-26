@@ -70,13 +70,13 @@ The private server stores the current trips and bookmarks in a restricted SQLite
 
 ## Android releases
 
-Download the signed APK and the SHA-256 checksum file from the private release page. The release build keeps the original application ID `com.example.travelplanner.beta` and signing identity so installing an update preserves local trips. The debug build has a separate data directory.
+Download the signed APK and its SHA-256 checksum from [GitHub Releases](https://github.com/DragYin/travel-planner/releases/latest). Anyone can install the APK and plan trips as a guest. Sign-in and sync require access to the private network. The release build keeps the original application ID `com.example.travelplanner.beta` and signing identity so installing an update preserves local trips. The debug build has a separate data directory.
 
 For an Android release build, supply `TRAVEL_PLANNER_BETA_KEYSTORE`, `TRAVEL_PLANNER_BETA_STORE_PASSWORD`, `TRAVEL_PLANNER_BETA_KEY_ALIAS`, and `TRAVEL_PLANNER_BETA_KEY_PASSWORD` outside the repository, then run `:androidApp:assembleRelease`. Keep using the existing signing key for updates. Signing credentials and the server's TLS private key stay outside Git.
 
 ## Run the app
 
-Clone the private repository with an account that has access, then work from the project root.
+Clone the repository and run the following build commands from the project root.
 
 ```sh
 git clone https://github.com/DragYin/travel-planner.git
