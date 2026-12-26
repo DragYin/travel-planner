@@ -23,8 +23,8 @@ android {
         applicationId = "com.example.travelplanner"
         minSdk = 26
         targetSdk = 37
-        versionCode = 9
-        versionName = "1.2.1"
+        versionCode = 10
+        versionName = "1.3.0"
     }
 
     val betaReleaseSigning = if (hasBetaSigning) {
