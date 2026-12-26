@@ -33,7 +33,8 @@ kotlin {
             implementation("androidx.room:room-runtime:$roomVersion")
             implementation("androidx.sqlite:sqlite-bundled:2.6.2")
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutinesVersion")
-            implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.8.0")
+            // Trip dates and time zones are part of the API used by the Android app.
+            api("org.jetbrains.kotlinx:kotlinx-datetime:0.8.0")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
         }
         named("androidHostTest") {

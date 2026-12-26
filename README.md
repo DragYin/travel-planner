@@ -1,44 +1,43 @@
 # Travel Planner · Orbit
 
-Orbit is a travel planner for Android phones. Create a trip to any destination, choose a time zone and build a day-by-day itinerary. Plan offline as a guest or sign in to keep trips and saved places in sync across Android phones.
+Orbit is an offline trip planner for Android phones running Android 8.0 or later. Build a day around your arrival time, check the forecast and keep your itinerary on your phone. You can start as a guest. A private account adds sync between phones.
 
 [Download the signed Android APK](https://github.com/DragYin/travel-planner/releases/latest) · [Release notes](https://github.com/DragYin/travel-planner/releases) · [Account service](server/README.md)
 
+**Updating from 1.2.1?** Install the new APK over the old one to keep your local data. If you use sync, update the [account service](server/README.md) and every phone on the account before syncing new Vietnamese destinations. Trips and bookmarks for Munnar and Rohtang Tunnel still open from **Trips** and **Saved places**.
+
 <p>
-  <img src="docs/screenshots/android-home.png" width="270" alt="Travel Planner on Android showing the search bar and destination carousel">
-  <img src="docs/screenshots/android-place-details.png" width="270" alt="Destination details on Android showing a photo, travel information, and the bookmark control">
-  <img src="docs/screenshots/android-vietnamese-settings.png" width="270" alt="Language and appearance settings in Vietnamese and dark mode">
+  <img src="docs/screenshots/android-home.png" width="250" alt="Home showing Hội An and Đà Lạt in the destination list">
+  <img src="docs/screenshots/android-place-details.png" width="250" alt="Đà Lạt guide with links to weather and trip planning">
+  <img src="docs/screenshots/android-activity-suggestions.png" width="250" alt="Suggested morning activities in Đà Lạt with durations and reference prices">
 </p>
 
-*Screenshots captured on Android 16 and Android 17 emulators.*
+*Destination browsing and planning on an Android 17 emulator.*
 
 ## Plan your first trip
 
-1. Open **Trips → New trip**. Enter a city or a trip name and check the local time zone.
-2. Tap **Choose dates**. Select the first day, then choose an end date or **One day**.
-3. Add timed activities and tap **Save trip**. Orbit returns to **Home**. Tap **View** in the confirmation to open the saved itinerary.
-4. Reopen it later from **Trips**. The timeline follows the destination clock. Use **Edit itinerary** to change activities or **Change dates** to move the trip. Shorter dates are blocked when they would drop a stop.
+1. Open **Trips → New trip**. Choose Đà Lạt, Hội An or Phú Quốc for local suggestions. You can also enter your own destination and choose its time zone.
+2. Choose a start date and an end date, or tap **One day**. Select **Next step**. Enter your arrival time and an optional rest of one or two hours, or tap **Skip**.
+3. Tap **Add to morning**, **Add to afternoon** or **Add to evening**. Pick a suggestion or type your own activity, check the time and tap **Save activity**.
+4. Tap **Save trip** to return to **Home**. Tap **View** in the confirmation or reopen the plan from **Trips**. The timeline follows the destination clock, even offline.
 
-Home features Đà Lạt, Hội An and Phú Quốc. Each has a guide, weather and visit conditions. Prices and ratings are illustrative. Custom trips work offline without coordinates or a forecast.
+For example, arriving in Đà Lạt at 07:00 and resting for an hour makes 08:00 the first suggested start. A sample itinerary drops earlier stops on day one. You can edit the times later. The editor flags scheduling conflicts and shows estimated durations and reference prices for catalog activities. Check opening hours and ticket prices with the venue before traveling. Saved activity names stay in their original language. After a rename or language change, price and duration hints may no longer match.
 
-Existing trips and bookmarks for Munnar and Rohtang Tunnel stay in **Trips** and **Saved places**. Update the account server and install the compatible app on each phone before syncing trips or bookmarks that use the new destination IDs. See the [server upgrade notes](server/README.md).
+## Trip reminders
 
-## Current features
+With notifications enabled, Orbit schedules a reminder for 09:00 **on the phone’s clock** the day before departure. If you save a trip later that day, the reminder is due immediately. Android controls delivery and may delay it. A reminder that runs after the trip has started is skipped.
 
-- Splash screen and destination browsing in carousel and list views.
-- Search destinations by name or region and clear unmatched searches in one tap. Sort by rating, name or saved places first.
-- Explore destinations in the **Overview** and **Details** tabs. Sample prices and ratings come from the bundled catalog.
-- Add or remove bookmarks and revisit them in **Saved places**, with destination photos and locations. The app saves bookmark changes on the device, including when offline.
-- Create a trip from a destination, choose an inclusive date range, and add, edit, or remove timed activities for each day. Save the itinerary and find it again under **Trips**, even after restarting the app offline.
-- Preview destination itineraries by theme and day, use one as an editable starting point, and add individual stops from the calendar search. Open a saved trip to read its timeline, edit it, or open a draft in an Android email app.
-- Open **For you** from Home and choose **Explore** or **Relax**. Orbit adjusts suggestions on this device using bookmarks and places you mark visited or skip.
-- Open **Visit conditions** in a destination guide or while planning a trip. Compare recommended seasons, estimated crowds, and listed holidays, festivals, and closures for a selected date. [Planning coverage](docs/milestone-6.md)
-- Check current conditions and daily forecasts from **Weather**. Open-Meteo provides weather at the catalog’s destination coordinates, with up to 16 days of forecast data. Forecasts can use a labeled saved copy when offline. [Open-Meteo](https://open-meteo.com/)
-- Use **Profile** to edit your traveler card, choose sample companions and open Settings. Your chosen name appears on Home.
-- Edit the local traveler name and role from **Travel companions**. Open a companion’s profile to add or remove them, then see your selected companion portraits on the trip overview. [Milestone 7 journey flow](docs/milestone-7.md)
-- Choose **Follow system**, **English** or **Tiếng Việt** under **Profile → Settings → Language**, even as a guest. Both languages ship with the app. The choice stays on this phone and works offline. On Android 13 and newer, changing it in the Android app settings also updates Orbit.
-- Open **Profile → Settings → Appearance** to choose **Follow system**, **Light**, or **Dark**. The selection is saved on the device.
-- Browse and plan in adaptive layouts that respond to the usable window. On wider windows, destinations can use two columns and the trip calendar or agenda sits alongside its context. Android uses an unobstructed pane when a separating hinge is reported.
+Moving the trip changes its reminder. Deleting the trip cancels it. Orbit checks the active account again before posting a private reminder. If you decline the permission request, planning still works. You can enable notifications later in the phone’s app settings and reopen Orbit.
+
+## Explore and organize
+
+- Switch between cards and a list on **Home**. Search by name or region, sort by rating or name, or put saved places first. Sample ratings and prices are illustrative.
+- Open **For you** and choose **Explore** or **Relax**. Bookmarks, visited places and skipped suggestions influence the order on this phone.
+- Open **Visit conditions** to see recommended months, crowd estimates and notices for a chosen date. The estimates use calendar rules. For example, the guide flags the 4–10 February 2027 Tết holiday window. It has no live visitor counts. [Holiday source](https://luutru.moha.gov.vn/tin-tong-hop/lich-nghi-tet-nguyen-dan-dinh-mui-va-le-quoc-khanh-nam-2027.htm)
+- Open **Weather** for up to 16 days of forecasts from [Open-Meteo](https://open-meteo.com/en/docs). A failed refresh can use a labeled copy less than 48 hours old if the requested day is available. Custom destinations without catalog coordinates have no forecast.
+- Use a sample itinerary as a starting point or add stops individually. Open a trip to edit the itinerary, change dates or prepare an email draft. Orbit blocks shorter date ranges that would drop a stop.
+- Open **Profile** to edit your traveler card and choose sample companions. **Profile → Settings** is also available to guests. Choose English, Vietnamese or the system language and select a light, dark or system theme. Both languages ship with the app.
+- On wider phone windows, the calendar or agenda can sit beside trip details. On supported foldables, the layout avoids the separating hinge.
 
 ## Accounts and offline data
 
@@ -125,6 +124,8 @@ The wrapper pins [Gradle 9.9.4](https://docs.gradle.org/9.9.4/release-notes.html
 | `server` | Private account and sync service with isolated tests. |
 
 ## Verification
+
+The 1.3.0 release candidate passed 86 Android host tests and 17 server tests. Android Lint reported no issues in either build variant.
 
 The Android workflow runs for pull requests from this repository into `main` and on manual dispatch. Its dedicated `orbit-android` runner uses a Linux VM with JDK 21, Android SDK Platform 37.0, Build Tools 36.0.0 and Python 3. The VM has no release signing key or access to the account database. It builds an unsigned release APK for verification. Release signing runs separately.
 
