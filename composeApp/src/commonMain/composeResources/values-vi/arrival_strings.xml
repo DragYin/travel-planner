@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="arrival_question">Bạn đến %1$s lúc mấy giờ?</string>
+    <string name="arrival_hint">Ngày 1 bắt đầu sau giờ này. Các điểm mẫu trước đó sẽ được bỏ ra.</string>
+    <string name="arrival_rest">Nghỉ ngơi trước khi đi chơi</string>
+    <string name="arrival_rest_none">Đi luôn</string>
+    <string name="arrival_rest_one">1 giờ</string>
+    <string name="arrival_rest_two">2 giờ</string>
+    <string name="arrival_skip">Bỏ qua</string>
+    <string name="arrival_continue">Tiếp tục</string>
+    <string name="arrival_title">Đến %1$s</string>
+    <string name="arrival_ready_title">Nghỉ xong, bắt đầu đi chơi</string>
+</resources>

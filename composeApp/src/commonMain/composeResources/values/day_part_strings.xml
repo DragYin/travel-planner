@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="day_part_morning">Morning</string>
+    <string name="day_part_afternoon">Afternoon</string>
+    <string name="day_part_evening">Evening</string>
+    <string name="day_part_add_morning">Add to morning</string>
+    <string name="day_part_add_afternoon">Add to afternoon</string>
+    <string name="day_part_add_evening">Add to evening</string>
+    <string name="day_part_until">until %1$s</string>
+</resources>

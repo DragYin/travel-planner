@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.travelplanner.data.trip.TripDestination
 import com.example.travelplanner.data.planning.JourneyStop
+import com.example.travelplanner.data.planning.TripArrival
 import com.example.travelplanner.data.trip.TripActivity
 import com.example.travelplanner.data.trip.TripSummary
 import com.example.travelplanner.resources.Res
@@ -105,12 +106,19 @@ internal fun NewTripScreen(
     onBack: () -> Unit,
     onVisit: (Long) -> Unit,
     suggestedStops: List<JourneyStop>,
-    onNext: (start: Long, end: Long, extraStopIds: List<String>, email: ((List<TripActivity>) -> ItineraryEmailDraft)?) -> Unit,
+    onNext: (
+        start: Long,
+        end: Long,
+        extraStopIds: List<String>,
+        arrival: TripArrival?,
+        email: ((List<TripActivity>) -> ItineraryEmailDraft)?,
+    ) -> Unit,
 ) {
     var journeyQuery by rememberSaveable(place.id) { mutableStateOf("") }
     var searchedQuery by rememberSaveable(place.id) { mutableStateOf<String?>(null) }
     var selectedStopIds by rememberSaveable(place.id) { mutableStateOf(arrayListOf<String>()) }
     var sendEmail by rememberSaveable(place.id) { mutableStateOf(false) }
+    var askArrival by rememberSaveable(place.id) { mutableStateOf(false) }
 
     TripDatesLayout(
         place = place,
@@ -155,15 +163,30 @@ internal fun NewTripScreen(
                     },
                 ),
                 enabled = !isSaving && start != null && end != null,
-                onClick = {
-                    if (start != null && end != null) onNext(start, end, selectedStopIds.toList(), buildEmail)
-                },
+                onClick = { askArrival = true },
                 modifier = Modifier.padding(top = 8.dp, bottom = 14.dp),
                 planningStep = true,
             )
+            if (askArrival && start != null && end != null) {
+                ArrivalDialog(
+                    placeName = place.name,
+                    date = tripDateRange(start, start),
+                    onDismiss = { askArrival = false },
+                ) { arrival ->
+                    askArrival = false
+                    onNext(start, end, selectedStopIds.toList(), arrival, buildEmail)
+                }
+            }
         },
     )
 }
+
+/**
+ * A trip cannot be planned on a day that has passed. The days of a saved trip ([current]) stay available,
+ * so a trip that has already started can still be made longer or shorter.
+ */
+internal fun canTravelOn(epochDay: Long, today: Long, current: TripSummary?): Boolean =
+    epochDay >= today || (current != null && epochDay in current.startEpochDay..current.endEpochDay)
 
 @Composable
 internal fun TripDatesLayout(
@@ -184,6 +207,7 @@ internal fun TripDatesLayout(
     var selectedStart by rememberSaveable(place.id, initialDates?.id) { mutableStateOf(initialDates?.startEpochDay) }
     var selectedEnd by rememberSaveable(place.id, initialDates?.id) { mutableStateOf(initialDates?.endEpochDay) }
     val monthStart = LocalDate.fromEpochDays(shownMonthEpochDay)
+    val today = Clock.System.now().toLocalDateTime(place.timeZone).date.toEpochDays()
 
     fun selectDate(epochDay: Long) {
         val start = selectedStart
@@ -209,6 +233,8 @@ internal fun TripDatesLayout(
             onNextMonth = { shownMonthEpochDay = monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays() },
             onSelectDate = ::selectDate,
             enabled = !isSaving,
+            canGoBack = shownMonthEpochDay > minOf(today, initialDates?.startEpochDay ?: today),
+            isSelectable = { canTravelOn(it, today, initialDates) },
         )
     }
     val nextStep: @Composable () -> Unit = {
@@ -473,6 +499,8 @@ internal fun TripCalendar(
     onNextMonth: () -> Unit,
     onSelectDate: (Long) -> Unit,
     enabled: Boolean = true,
+    canGoBack: Boolean = true,
+    isSelectable: (Long) -> Boolean = { true },
 ) {
     val colors = MaterialTheme.colorScheme
     val months = stringArrayResource(Res.array.trip_month_names)
@@ -491,7 +519,7 @@ internal fun TripCalendar(
                 if (fitsInline) {
                     CalendarTitle(Modifier.weight(1f))
                 }
-                TripMonthControl(stringResource(Res.string.trip_previous_month), false, enabled, onPreviousMonth)
+                TripMonthControl(stringResource(Res.string.trip_previous_month), false, enabled && canGoBack, onPreviousMonth)
                 Text(
                     stringResource(Res.string.trip_month_year, months[monthStart.month.ordinal], monthStart.year),
                     color = colors.onSurface,
@@ -528,7 +556,8 @@ internal fun TripCalendar(
                         label = stringResource(Res.string.trip_date_full, months[monthStart.month.ordinal], day, monthStart.year),
                         isEndpoint = isEndpoint,
                         isInRange = isInRange,
-                        enabled = enabled,
+                        enabled = enabled && isSelectable(epochDay),
+                        isPast = !isSelectable(epochDay),
                         onClick = { onSelectDate(epochDay) },
                         modifier = Modifier.weight(1f),
                     )
@@ -558,6 +587,7 @@ private fun TripCalendarDay(
     isEndpoint: Boolean,
     isInRange: Boolean,
     enabled: Boolean,
+    isPast: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -587,6 +617,7 @@ private fun TripCalendarDay(
                 color = when {
                     isEndpoint -> OrbitControls.onGradient
                     isInRange -> colorScheme.onPrimaryContainer
+                    isPast -> colorScheme.onSurface.copy(alpha = 0.38f)
                     else -> colorScheme.onSurface
                 },
                 fontWeight = if (isEndpoint) FontWeight.Bold else FontWeight.Medium,
@@ -607,7 +638,7 @@ private fun TripMonthControl(label: String, forward: Boolean, enabled: Boolean, 
             painterResource(Res.drawable.icon_back),
             contentDescription = null,
             modifier = Modifier.size(12.dp).graphicsLayer { scaleX = if (forward) -1f else 1f },
-            colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
+            colorFilter = ColorFilter.tint(colors.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.38f)),
         )
     }
 }

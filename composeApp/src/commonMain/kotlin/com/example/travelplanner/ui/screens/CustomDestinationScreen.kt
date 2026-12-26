@@ -40,14 +40,21 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.example.travelplanner.data.PlaceCatalog
 import com.example.travelplanner.data.trip.TripDestination
+import com.example.travelplanner.data.trip.placeMentionedIn
+import com.example.travelplanner.data.trip.placeNamed
 import com.example.travelplanner.resources.Res
 import com.example.travelplanner.resources.destination_change
+import com.example.travelplanner.resources.destination_choose_suggested
 import com.example.travelplanner.resources.destination_hint
 import com.example.travelplanner.resources.destination_name
 import com.example.travelplanner.resources.destination_new_trip
+import com.example.travelplanner.resources.destination_no_suggestions
 import com.example.travelplanner.resources.destination_no_zone
 import com.example.travelplanner.resources.destination_search_zone
+import com.example.travelplanner.resources.destination_suggested
+import com.example.travelplanner.resources.destination_suggested_hint
 import com.example.travelplanner.resources.destination_time_hint
 import com.example.travelplanner.resources.destination_zone
 import com.example.travelplanner.resources.journey_use_template
@@ -62,6 +69,8 @@ internal fun CustomDestinationScreen(onBack: () -> Unit, onNext: (TripDestinatio
     val focus = LocalFocusManager.current
     var name by rememberSaveable { mutableStateOf("") }
     var zoneId by rememberSaveable { mutableStateOf(TimeZone.currentSystemDefault().id) }
+    // A catalog place brings its own suggestions, weather and time zone.
+    val suggestedPlace = remember(name) { placeNamed(name) }
     var pickingZone by rememberSaveable { mutableStateOf(false) }
     val next: @Composable () -> Unit = {
         TripPrimaryButton(
@@ -69,7 +78,10 @@ internal fun CustomDestinationScreen(onBack: () -> Unit, onNext: (TripDestinatio
             enabled = name.isNotBlank(),
             onClick = {
                 focus.clearFocus()
-                onNext(TripDestination.custom(name, TimeZone.of(zoneId)))
+                onNext(
+                    suggestedPlace?.let(TripDestination::from)
+                        ?: TripDestination.custom(name, TimeZone.of(zoneId)),
+                )
             },
             compact = true,
         )
@@ -80,6 +92,10 @@ internal fun CustomDestinationScreen(onBack: () -> Unit, onNext: (TripDestinatio
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.weight(1f)) {
                 OrbitFeatureScreen(stringResource(Res.string.destination_new_trip), onBack, compactHeader = true) {
+                    SuggestedPlaces(selectedId = suggestedPlace?.id) { placeName ->
+                        focus.clearFocus()
+                        name = placeName
+                    }
                     OutlinedTextField(
                         value = name,
                         onValueChange = { value ->
@@ -104,39 +120,53 @@ internal fun CustomDestinationScreen(onBack: () -> Unit, onNext: (TripDestinatio
                             unfocusedBorderColor = colors.outlineVariant,
                         ),
                     )
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = colors.surfaceContainerLow,
-                        border = BorderStroke(1.dp, colors.outlineVariant),
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().clickable(role = Role.Button) {
-                                focus.clearFocus()
-                                pickingZone = true
-                            }.padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(
-                                    stringResource(Res.string.destination_zone),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onSurfaceVariant,
-                                )
-                                Text(zoneId.replace('_', ' '), style = MaterialTheme.typography.titleSmall)
-                            }
+                    if (suggestedPlace == null) {
+                        if (name.isNotBlank()) {
+                            val mentioned = placeMentionedIn(name)
                             Text(
-                                stringResource(Res.string.destination_change),
-                                style = compactTripActionTextStyle(),
-                                color = tripAccent(),
+                                if (mentioned == null) {
+                                    stringResource(Res.string.destination_no_suggestions)
+                                } else {
+                                    stringResource(Res.string.destination_choose_suggested, mentioned.name)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
                             )
                         }
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = colors.surfaceContainerLow,
+                            border = BorderStroke(1.dp, colors.outlineVariant),
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                                    focus.clearFocus()
+                                    pickingZone = true
+                                }.padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(
+                                        stringResource(Res.string.destination_zone),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.onSurfaceVariant,
+                                    )
+                                    Text(zoneId.replace('_', ' '), style = MaterialTheme.typography.titleSmall)
+                                }
+                                Text(
+                                    stringResource(Res.string.destination_change),
+                                    style = compactTripActionTextStyle(),
+                                    color = tripAccent(),
+                                )
+                            }
+                        }
+                        Text(
+                            stringResource(Res.string.destination_time_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
                     }
-                    Text(
-                        stringResource(Res.string.destination_time_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                    )
                     if (!pinAction) next()
                 }
             }
@@ -152,6 +182,33 @@ internal fun CustomDestinationScreen(onBack: () -> Unit, onNext: (TripDestinatio
             zoneId = it
             pickingZone = false
         }
+    }
+}
+
+/** One button per catalog place, so the app knows the destination instead of guessing it from typed text. */
+@Composable
+private fun SuggestedPlaces(selectedId: String?, onSelect: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(Res.string.destination_suggested), style = MaterialTheme.typography.titleSmall)
+        Row(
+            Modifier.fillMaxWidth().selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PlaceCatalog.places.forEach { place ->
+                OrbitChoice(
+                    label = place.name,
+                    selected = place.id == selectedId,
+                    role = Role.RadioButton,
+                    onSelect = { onSelect(place.name) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        Text(
+            stringResource(Res.string.destination_suggested_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

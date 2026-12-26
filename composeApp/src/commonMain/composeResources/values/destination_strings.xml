@@ -8,4 +8,8 @@
     <string name="destination_time_hint">Choose the local time at your destination so your schedule follows the right clock.</string>
     <string name="destination_search_zone">Search time zones</string>
     <string name="destination_no_zone">No match. Try a nearby city.</string>
+    <string name="destination_suggested">Suggested places in Vietnam</string>
+    <string name="destination_suggested_hint">Activity suggestions cover these 3 places. You can also type another place below.</string>
+    <string name="destination_no_suggestions">No suggestions for this place yet. You can still create the trip and add your own activities.</string>
+    <string name="destination_choose_suggested">To get suggestions, choose %1$s above.</string>
 </resources>
